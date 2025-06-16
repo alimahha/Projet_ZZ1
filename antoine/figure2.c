@@ -1,6 +1,7 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 #include <math.h>
+#include <stdlib.h>
 
 typedef struct
 {
@@ -23,6 +24,12 @@ void draw_circle(SDL_Renderer *renderer, int cx, int cy, int radius)
     }
 }
 
+void random_color(Uint8 *r, Uint8 *g, Uint8 *b) {
+    *r = rand() % 256;
+    *g = rand() % 256;
+    *b = rand() % 256;
+}
+
 int main(int argc, char *argv[])
 {
     SDL_Window *window = NULL;
@@ -32,7 +39,7 @@ int main(int argc, char *argv[])
         printf("Erreur d'initialisation de SDL: %s\n", SDL_GetError());
         return 1;
     }
-    window = SDL_CreateWindow("Dessin avec SDL2",
+    window = SDL_CreateWindow("Balle rebondissante",
                               SDL_WINDOWPOS_CENTERED,
                               SDL_WINDOWPOS_CENTERED,
                               800, 600,
@@ -55,9 +62,10 @@ int main(int argc, char *argv[])
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
     int posx, posy;
-    cercle c = {50, 50, 0, 0.5, 40};  // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
+    cercle c = {5, 5, 0, 0.5, 40};  // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
     float gravityX = 0, gravityY = 0; // gravité
     float vitessemax=5;
+    Uint8 r = 0, g = 0, b = 0; //Couleur de la balle;
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -72,16 +80,16 @@ int main(int argc, char *argv[])
                 switch (event.key.keysym.sym)
                 {
                 case SDLK_UP:
-                    c.vy += -0.5;
+                    c.vy += -0.3;
                     break;
                 case SDLK_DOWN:
-                    c.vy += 0.5;
+                    c.vy += 0.3;
                     break;
                 case SDLK_LEFT:
-                    c.vx += -0.5;
+                    c.vx += -0.3;
                     break;
                 case SDLK_RIGHT:
-                    c.vx += 0.5;
+                    c.vx += 0.3;
                     break;
                 case SDLK_ESCAPE:
                     program_on = SDL_FALSE;
@@ -100,31 +108,35 @@ int main(int argc, char *argv[])
         if (c.x < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
         {
             c.x = 0;
-            c.vx = -c.vx * 0.7; 
+            c.vx = -c.vx * 0.7;
+            random_color(&r, &g, &b);
         }
         if (c.y < 0) // de la meme facon si la balle depasse le bord en haut
         {
             c.y = 0;
             c.vy = -c.vy * 0.7;
+            random_color(&r, &g, &b);
         }
         if (c.x + c.rayon > 800)
         {
             c.x = 800 - c.rayon;
             c.vx = -c.vx * 0.7;
+            random_color(&r, &g, &b);
         }
         if (c.y + c.rayon > 600)
         {
             c.y = 600 - c.rayon;
             c.vy = -c.vy * 0.7;
+            random_color(&r, &g, &b);
         }
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_SetRenderDrawColor(renderer, 255,255,255, 255);
         SDL_RenderClear(renderer);
 
         // couleur de dessin
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_SetRenderDrawColor(renderer, r,g,b, 255);
 
         // Dessiner le cercle noir
-        draw_circle(renderer,c.x,c.y,40);
+        draw_circle(renderer, c.x, c.y, c.rayon);
 
         // Afficher le rendu
         SDL_RenderPresent(renderer);
