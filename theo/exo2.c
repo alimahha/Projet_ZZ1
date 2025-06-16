@@ -79,12 +79,17 @@ int main(int argc, char **argv)
     while(program_on){
         event_utile=SDL_FALSE;
         while (SDL_PollEvent(&event) && !event_utile){
-            
+            switch(event.type){
+                case SDL_QUIT:
+                program_on=SDL_FALSE;
+                event_utile=SDL_TRUE;
+                break;
+            }
         }
     }
 
 
-    SDL_Delay(5000);
+    SDL_Delay(16);
     end_sdl(1, "Normal ending", window, renderer);
     return EXIT_SUCCESS;
 }
