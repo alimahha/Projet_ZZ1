@@ -31,3 +31,36 @@ void end_sdl(char ok, const char *msg, SDL_Window *window, SDL_Renderer *rendere
     if (!ok)
         exit(EXIT_FAILURE);
 }
+
+int main(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+
+    SDL_Window *window = NULL;
+    SDL_Renderer *renderer = NULL;
+    SDL_DisplayMode screen;
+
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+        end_sdl(0, "ERROR SDL INIT", window, renderer);
+
+    SDL_GetCurrentDisplayMode(0, &screen);
+    printf("Résolution écran\n\tw : %d\n\th : %d\n",screen.w, screen.h);
+    int win_width = screen.w * 0.66;
+    int win_height = screen.h * 0.66;
+
+    window = SDL_CreateWindow("Test renderer",
+                              SDL_WINDOWPOS_CENTERED,
+                              SDL_WINDOWPOS_CENTERED,
+                              screen.w*0.66, screen.h*0.66,
+                              SDL_WINDOW_OPENGL);
+    if (window == NULL)
+        end_sdl(0, "ERROR WINDOW CREATION", window, renderer);
+
+    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (renderer == NULL)
+        end_sdl(0, "ERROR RENDERER CREATION", window, renderer);
+    SDL_Delay(5000);
+    end_sdl(1, "Normal ending", window, renderer);
+    return EXIT_SUCCESS;
+}
