@@ -46,6 +46,7 @@ int main(int argc, char *argv[])
     snake[2].y = snake[1].y;
 
     int running = 1;
+    int gameover = 0;
     SDL_Event e;
 
     int dirX = 1;
@@ -112,9 +113,26 @@ int main(int argc, char *argv[])
             snake[i] = snake[i - 1];
         }
 
-
         snake[0].x += dirX * SEG_SIZE;
         snake[0].y += dirY * SEG_SIZE;
+
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        for (int i = 0; i < length; i++)
+        {
+            SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
+            SDL_RenderFillRect(renderer, &rect);
+        }
+
+        if (snake[0].x < 0 || snake[0].x >= 1920 || snake[0].y < 0 || snake[0].y >= 1080)
+        {
+            printf("Game Over\n");
+            running = 0;
+        }
+
+        SDL_RenderPresent(renderer);
 
         SDL_RenderPresent(renderer);
         SDL_Delay(100);
