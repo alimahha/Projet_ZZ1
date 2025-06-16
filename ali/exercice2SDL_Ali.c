@@ -1,17 +1,50 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
+
+typedef struct
+{
+    int x, y;
+} Segment;
+
 int main(int argc, char *argv[])
 {
-    SDL_Init(SDL_INIT_VIDEO);
-    // Création de la fenêtre principale
-    SDL_Window *mainWin = SDL_CreateWindow("Fenêtre principale",
-                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                           1920, 1080,
-                                           SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        printf("Erreur SDL_Init : %s\n", SDL_GetError());
+        return 1;
+    }
 
+    const int SEG_SIZE = 30;
 
-    Uint32 mainWinID = SDL_GetWindowID(mainWin);
+    SDL_Window *window = SDL_CreateWindow("Serpent",
+                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                          1920, 1080, SDL_WINDOW_SHOWN);
+    if (!window)
+    {
+        printf("Erreur SDL_CreateWindow : %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    if (!renderer)
+    {
+        printf("Erreur SDL_CreateRenderer : %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+    // Initialisation du serpent (3 segments)
+    Segment snake[100];
+    int length = 3;
+    snake[0].x = 1920 / 2;
+    snake[0].y = 1080 / 2;
+    snake[1].x = snake[0].x - SEG_SIZE;
+    snake[1].y = snake[0].y;
+    snake[2].x = snake[1].x - SEG_SIZE;
+    snake[2].y = snake[1].y;
 
     int running = 1;
     SDL_Event e;
@@ -20,12 +53,27 @@ int main(int argc, char *argv[])
     {
         while (SDL_PollEvent(&e))
         {
-            switch (e.type)
-            {
-            case SDL_QUIT: // Fermeture via la croix de la fenêtre
+            if (e.type == SDL_QUIT)
                 running = 0;
-                break;
-            }
         }
+
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        for (int i = 0; i < length; i++)
+        {
+            SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
+            SDL_RenderFillRect(renderer, &rect);
+        }
+
+        SDL_RenderPresent(renderer);
+        SDL_Delay(16);
     }
+
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
+    return 0;
 }
