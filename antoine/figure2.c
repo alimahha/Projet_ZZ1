@@ -57,6 +57,7 @@ int main(int argc, char *argv[])
     int posx, posy;
     cercle c = {50, 50, 0, 0.5, 40};  // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
     float gravityX = 0, gravityY = 0; // gravité
+    float vitessemax=5;
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -89,6 +90,11 @@ int main(int argc, char *argv[])
                 break;
             }
         }
+        //limite de la vitesse
+        if (c.vx > vitessemax) c.vx = vitessemax;
+        if (c.vx < -vitessemax) c.vx = -vitessemax;
+        if (c.vy > vitessemax) c.vy = vitessemax;
+        if (c.vy < -vitessemax) c.vy = -vitessemax;
         c.x += c.vx;
         c.y += c.vy;
         if (c.x < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
