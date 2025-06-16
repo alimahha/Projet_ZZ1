@@ -79,7 +79,6 @@ int main(int argc, char *argv[])
     snake[2].y = snake[1].y;
 
     int running = 1;
-    int gameover = 0;
     SDL_Event e;
 
     int dirX = 1;
@@ -90,17 +89,16 @@ int main(int argc, char *argv[])
     srand(time(NULL));
     for (int i = 0; i < numApples; i++)
     {
-
-        apples[i].x = (rand() % ((WINDOW_WIDTH / SEG_SIZE) - 1)) * SEG_SIZE;
-        apples[i].y = (rand() % ((WINDOW_HEIGHT / SEG_SIZE) - 1)) * SEG_SIZE;
+        apples[i].x = (rand() % ((WINDOW_WIDTH / SEG_SIZE) - 1)) * SEG_SIZE + SEG_SIZE / 2; // centré sur la case
+        apples[i].y = (rand() % ((WINDOW_HEIGHT / SEG_SIZE) - 1)) * SEG_SIZE + SEG_SIZE / 2;
     }
 
     while (running)
     {
-
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
 
+        // Dessiner le serpent en rectangles verts
         SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
         for (int i = 0; i < length; i++)
         {
@@ -108,11 +106,11 @@ int main(int argc, char *argv[])
             SDL_RenderFillRect(renderer, &rect);
         }
 
+        // Dessiner les pommes en cercles rouges
         SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
         for (int i = 0; i < numApples; i++)
         {
-            SDL_Rect rect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
-            SDL_RenderFillRect(renderer, &rect);
+            drawCircle(renderer, apples[i].x, apples[i].y, SEG_SIZE / 2);
         }
 
         while (SDL_PollEvent(&e))
@@ -161,7 +159,7 @@ int main(int argc, char *argv[])
         SDL_Rect headRect = {snake[0].x, snake[0].y, SEG_SIZE, SEG_SIZE};
         for (int i = 0; i < numApples; i++)
         {
-            SDL_Rect appleRect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
+            SDL_Rect appleRect = {apples[i].x - SEG_SIZE / 2, apples[i].y - SEG_SIZE / 2, SEG_SIZE, SEG_SIZE};
             if (SDL_HasIntersection(&headRect, &appleRect))
             {
                 for (int j = i; j < numApples - 1; j++)
