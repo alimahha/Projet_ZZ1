@@ -65,7 +65,24 @@ int main(int argc, char **argv)
     rectangle.x = 100;
     rectangle.y = 100;
     rectangle.w = 100;
-    rectangle.h = 100; 
+    rectangle.h = 100;
+
+    int move_speed_x=10;
+    int move_speed_y=10;
+
+    SDL_bool
+        program_on = SDL_TRUE,
+        paused = SDL_FALSE,
+        event_utile = SDL_FALSE;
+    SDL_Event event;
+
+    while(program_on){
+        event_utile=SDL_FALSE;
+        while (SDL_PollEvent(&event) && !event_utile){
+            
+        }
+    }
+
 
     SDL_Delay(5000);
     end_sdl(1, "Normal ending", window, renderer);
