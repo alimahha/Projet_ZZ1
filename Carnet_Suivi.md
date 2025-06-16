@@ -1,1 +1,2 @@
-Lundi 16 juin : question à propos des attentes sur l'exercice renderer => réponse : attente de changements de couleurs et de mouvements
+Lundi 16 juin : 
+Théo : question à propos des attentes sur l'exercice renderer => réponse : le rendu propoposé n'est pas assez complet, à améliorer
