@@ -67,8 +67,8 @@ int main(int argc, char **argv)
     rectangle.w = 100;
     rectangle.h = 100;
 
-    int move_speed_x = 10;
-    int move_speed_y = 10;
+    int move_speed_x = 5;
+    int move_speed_y = 5;
 
     SDL_bool
         program_on = SDL_TRUE,
