@@ -49,6 +49,9 @@ int main(int argc, char *argv[])
     int running = 1;
     SDL_Event e;
 
+    int dirX = 1;
+    int dirY = 0;
+
     while (running)
     {
         while (SDL_PollEvent(&e))
