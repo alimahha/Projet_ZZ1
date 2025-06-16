@@ -8,6 +8,36 @@ typedef struct
     int x, y;
 } Segment;
 
+
+
+void drawCircle(SDL_Renderer *renderer, int centerX, int centerY, int radius)
+{
+    int dx = 0;
+    int dy = radius;
+    int d = 3 - 2 * radius;
+
+    while (dy >= dx)
+    {
+        SDL_RenderDrawLine(renderer, centerX - dx, centerY - dy, centerX + dx, centerY - dy);
+        SDL_RenderDrawLine(renderer, centerX - dy, centerY - dx, centerX + dy, centerY - dx);
+        SDL_RenderDrawLine(renderer, centerX - dx, centerY + dy, centerX + dx, centerY + dy);
+        SDL_RenderDrawLine(renderer, centerX - dy, centerY + dx, centerX + dy, centerY + dx);
+
+        if (d < 0)
+        {
+            d = d + 4 * dx + 6;
+        }
+        else
+        {
+            d = d + 4 * (dx - dy) + 10;
+            dy--;
+        }
+        dx++;
+    }
+}
+
+
+
 int main(int argc, char *argv[])
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -60,7 +90,7 @@ int main(int argc, char *argv[])
     srand(time(NULL));
     for (int i = 0; i < numApples; i++)
     {
-        // On limite la position pour que la pomme ne soit jamais hors écran
+
         apples[i].x = (rand() % ((WINDOW_WIDTH / SEG_SIZE) - 1)) * SEG_SIZE;
         apples[i].y = (rand() % ((WINDOW_HEIGHT / SEG_SIZE) - 1)) * SEG_SIZE;
     }
@@ -162,8 +192,6 @@ int main(int argc, char *argv[])
 
         snake[0].x += dirX * SEG_SIZE;
         snake[0].y += dirY * SEG_SIZE;
-
-        // Pas besoin de re-clear ici (déjà fait en début de boucle), mais ça marche aussi
 
         if (snake[0].x < 0 || snake[0].x >= WINDOW_WIDTH || snake[0].y < 0 || snake[0].y >= WINDOW_HEIGHT)
         {
