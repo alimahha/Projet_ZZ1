@@ -35,8 +35,7 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return 1;
     }
-
-    // Initialisation du serpent (3 segments)
+    
     Segment snake[100];
     int length = 3;
     snake[0].x = 1920 / 2;
@@ -123,6 +122,33 @@ int main(int argc, char *argv[])
                     break;
                 }
             }
+        }
+
+        SDL_Rect headRect = {snake[0].x, snake[0].y, SEG_SIZE, SEG_SIZE};
+        for (int i = 0; i < numApples; i++)
+        {
+            SDL_Rect appleRect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
+            if (SDL_HasIntersection(&headRect, &appleRect))
+            {
+                for (int j = i; j < numApples - 1; j++)
+                {
+                    apples[j] = apples[j + 1];
+                }
+                numApples--;
+
+                if (length < 100)
+                {
+                    snake[length] = snake[length - 1];
+                    length++;
+                }
+                break;
+            }
+        }
+
+        if (numApples == 0)
+        {
+            printf("Bravo, tu as mangé toutes les pommes !\n");
+            running = 0;
         }
 
         for (int i = length - 1; i > 0; i--)
