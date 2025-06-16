@@ -2,23 +2,26 @@
 #include <stdio.h>
 #include <math.h>
 
-typedef struct {
+typedef struct
+{
     float x, y;
     float vx, vy;
     int rayon;
 } cercle;
 
-
-void draw_circle(SDL_Renderer* renderer, int cx, int cy, int radius) {
-    for (int y = -radius; y <= radius; y++) {
-        for (int x = -radius; x <= radius; x++) {
-            if (x*x + y*y <= radius * radius) {
+void draw_circle(SDL_Renderer *renderer, int cx, int cy, int radius)
+{
+    for (int y = -radius; y <= radius; y++)
+    {
+        for (int x = -radius; x <= radius; x++)
+        {
+            if (x * x + y * y <= radius * radius)
+            {
                 SDL_RenderDrawPoint(renderer, cx + x, cy + y);
             }
         }
     }
 }
-
 
 int main(int argc, char *argv[])
 {
@@ -58,16 +61,16 @@ int main(int argc, char *argv[])
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 
     // Dessiner un cercle noir
-    draw_circle(renderer,100,100,15);
-    
+    draw_circle(renderer, 100, 100, 15);
 
     // Afficher le rendu
     SDL_RenderPresent(renderer);
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
     int posx, posy;
-    SDL_DisplayMode dm;
-    SDL_GetCurrentDisplayMode(0, &dm);
+    cercle c = {50, 50, 0, 0.5, 40};    // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
+    float gravityX = 0, gravityY = 0; // gravité
+    float speedLimit = 5;             // vitesse maximale de la balle
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -81,13 +84,17 @@ int main(int argc, char *argv[])
             case SDL_KEYDOWN:
                 switch (event.key.keysym.sym)
                 {
-                case SDLK_LEFT:
-                    break;
                 case SDLK_UP:
+                    c.vy+=-0.5;
+                    break;
+                case SDLK_DOWN:
+                    c.vy+=0.5;
+                    break;
+                case SDLK_LEFT:
+                    c.vx+=-0.5;
                     break;
                 case SDLK_RIGHT:
-                    break;
-                case SDLK_DOWN: 
+                    c.vx+=0.5;
                     break;
                 case SDLK_ESCAPE:
                     program_on = SDL_FALSE;
@@ -96,6 +103,7 @@ int main(int argc, char *argv[])
                 break;
             }
         }
+
         SDL_Delay(16);
     }
     // Nettoyage
