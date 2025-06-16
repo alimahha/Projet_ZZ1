@@ -52,25 +52,11 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return 1;
     }
-
-    // couleur de fond
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-    SDL_RenderClear(renderer);
-
-    // couleur de dessin
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-
-    // Dessiner un cercle noir
-    draw_circle(renderer, 100, 100, 15);
-
-    // Afficher le rendu
-    SDL_RenderPresent(renderer);
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
     int posx, posy;
-    cercle c = {50, 50, 0, 0.5, 40};    // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
+    cercle c = {50, 50, 0, 0.5, 40};  // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
     float gravityX = 0, gravityY = 0; // gravité
-    float speedLimit = 5;             // vitesse maximale de la balle
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -85,16 +71,16 @@ int main(int argc, char *argv[])
                 switch (event.key.keysym.sym)
                 {
                 case SDLK_UP:
-                    c.vy+=-0.5;
+                    c.vy += -0.5;
                     break;
                 case SDLK_DOWN:
-                    c.vy+=0.5;
+                    c.vy += 0.5;
                     break;
                 case SDLK_LEFT:
-                    c.vx+=-0.5;
+                    c.vx += -0.5;
                     break;
                 case SDLK_RIGHT:
-                    c.vx+=0.5;
+                    c.vx += 0.5;
                     break;
                 case SDLK_ESCAPE:
                     program_on = SDL_FALSE;
@@ -103,8 +89,39 @@ int main(int argc, char *argv[])
                 break;
             }
         }
+        c.x += c.vx;
+        c.y += c.vy;
+        if (c.x < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
+        {
+            c.x = 0;
+            c.vx = -c.vx * 0.7; 
+        }
+        if (c.y < 0) // de la meme facon si la balle depasse le bord en haut
+        {
+            c.y = 0;
+            c.vy = -c.vy * 0.7;
+        }
+        if (c.x + c.rayon > 800)
+        {
+            c.x = 800 - c.rayon;
+            c.vx = -c.vx * 0.7;
+        }
+        if (c.y + c.rayon > 600)
+        {
+            c.y = 600 - c.rayon;
+            c.vy = -c.vy * 0.7;
+        }
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_RenderClear(renderer);
 
-        SDL_Delay(16);
+        // couleur de dessin
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+
+        // Dessiner le cercle noir
+        draw_circle(renderer,c.x,c.y,40);
+
+        // Afficher le rendu
+        SDL_RenderPresent(renderer);
     }
     // Nettoyage
     SDL_DestroyRenderer(renderer);
