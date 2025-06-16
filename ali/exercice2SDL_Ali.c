@@ -47,9 +47,9 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    const int SEG_SIZE = 40;          // Taille d'un segment / case
-    const int WINDOW_WIDTH = 1728;    // Largeur fenêtre
-    const int WINDOW_HEIGHT = 972;   // Hauteur fenêtre
+    const int SEG_SIZE = 40;       // Taille d'un segment / case
+    const int WINDOW_WIDTH = 1728; // Largeur fenêtre
+    const int WINDOW_HEIGHT = 972; // Hauteur fenêtre
 
     // Création de la fenêtre SDL
     SDL_Window *window = SDL_CreateWindow("Serpent",
@@ -84,16 +84,21 @@ int main(int argc, char *argv[])
     snake[2].x = snake[1].x - SEG_SIZE;
     snake[2].y = snake[1].y;
 
-    int running = 1;   // Variable contrôle de la boucle principale
-    SDL_Event e;       // Événements SDL (clavier, fermeture...)
+    // Couleur du serpent
+    int snakeColorR = 0;
+    int snakeColorG = 255;
+    int snakeColorB = 0;
 
-    int dirX = 1;      // Direction initiale horizontale (vers la droite)
-    int dirY = 0;      // Pas de déplacement vertical au départ
+    int running = 1; // Variable contrôle de la boucle principale
+    SDL_Event e;     // Événements SDL (clavier, fermeture...)
 
-    int numApples = 10;  // Nombre initial de pommes
-    Segment apples[25];  // Tableau des positions des pommes
+    int dirX = 1; // Direction initiale horizontale (vers la droite)
+    int dirY = 0; // Pas de déplacement vertical au départ
 
-    srand(time(NULL));   // Initialisation de la graine aléatoire
+    int numApples = 10; // Nombre initial de pommes
+    Segment apples[25]; // Tableau des positions des pommes
+
+    srand(time(NULL)); // Initialisation de la graine aléatoire
 
     // Placement aléatoire des pommes (centrées dans les cases)
     for (int i = 0; i < numApples; i++)
@@ -110,7 +115,7 @@ int main(int argc, char *argv[])
         SDL_RenderClear(renderer);
 
         // Dessiner le serpent (en vert, rectangles pleins)
-        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        SDL_SetRenderDrawColor(renderer, snakeColorR, snakeColorG, snakeColorB, 255);
         for (int i = 0; i < length; i++)
         {
             SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
@@ -188,6 +193,12 @@ int main(int argc, char *argv[])
                     snake[length] = snake[length - 1];
                     length++;
                 }
+                
+                // Changement de couleur lors de la collision
+                snakeColorR = 50 + rand() % 206;
+                snakeColorG = 50 + rand() % 206;
+                snakeColorB = 50 + rand() % 206;
+
                 break; // Sortir de la boucle pour ne pas vérifier plusieurs pommes en même temps
             }
         }
