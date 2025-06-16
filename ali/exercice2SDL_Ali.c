@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    const int SEG_SIZE = 30;
+    const int SEG_SIZE = 40;
 
     SDL_Window *window = SDL_CreateWindow("Serpent",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
