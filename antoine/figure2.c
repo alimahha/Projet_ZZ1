@@ -155,11 +155,11 @@ int main(int argc, char *argv[])
             random_color(&r, &g, &b);
         }
 
-        int trou_hauteur = c.rayon * 2;
+        int trou_hauteur = c.rayon * 3;
         int trou_y = 300 - trou_hauteur / 2;
 
         // Vérifie si le centre de la balle est bien dans le trou verticalement
-        int dans_trou = (c.y >= trou_y) && (c.y <= trou_y + trou_hauteur);
+        int dans_trou = (c.y-c.rayon >= trou_y) && (c.y+c.rayon <= trou_y + trou_hauteur);
 
         if (c.x + c.rayon > mur_x && c.x - c.rayon < mur_x + mur_largeur && !dans_trou)
         {
