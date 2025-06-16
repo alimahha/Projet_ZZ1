@@ -107,6 +107,15 @@ int main(int argc, char *argv[])
             }
         }
 
+        for (int i = length - 1; i > 0; i--)
+        {
+            snake[i] = snake[i - 1];
+        }
+
+
+        snake[0].x += dirX * SEG_SIZE;
+        snake[0].y += dirY * SEG_SIZE;
+
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }
