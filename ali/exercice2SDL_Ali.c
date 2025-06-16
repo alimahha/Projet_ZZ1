@@ -75,7 +75,34 @@ int main(int argc, char *argv[])
                 case SDLK_e:
                     running = 0;
                     break;
-
+                case SDLK_UP:
+                    if (dirY == 0)
+                    {
+                        dirX = 0;
+                        dirY = -1;
+                    }
+                    break;
+                case SDLK_DOWN:
+                    if (dirY == 0)
+                    {
+                        dirX = 0;
+                        dirY = 1;
+                    }
+                    break;
+                case SDLK_LEFT:
+                    if (dirX == 0)
+                    {
+                        dirX = -1;
+                        dirY = 0;
+                    }
+                    break;
+                case SDLK_RIGHT:
+                    if (dirX == 0)
+                    {
+                        dirX = 1;
+                        dirY = 0;
+                    }
+                    break;
                 }
             }
         }
