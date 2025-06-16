@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+
 typedef struct
 {
     int x, y;
@@ -16,10 +17,12 @@ int main(int argc, char *argv[])
     }
 
     const int SEG_SIZE = 40;
+    const int WINDOW_WIDTH = 1920;
+    const int WINDOW_HEIGHT = 1080;
 
     SDL_Window *window = SDL_CreateWindow("Serpent",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                          1920, 1080, SDL_WINDOW_SHOWN);
+                                          WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_SHOWN);
     if (!window)
     {
         printf("Erreur SDL_CreateWindow : %s\n", SDL_GetError());
@@ -35,11 +38,11 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return 1;
     }
-    
+
     Segment snake[100];
     int length = 3;
-    snake[0].x = 1920 / 2;
-    snake[0].y = 1080 / 2;
+    snake[0].x = WINDOW_WIDTH / 2;
+    snake[0].y = WINDOW_HEIGHT / 2;
     snake[1].x = snake[0].x - SEG_SIZE;
     snake[1].y = snake[0].y;
     snake[2].x = snake[1].x - SEG_SIZE;
@@ -51,14 +54,15 @@ int main(int argc, char *argv[])
 
     int dirX = 1;
     int dirY = 0;
-    int numApples = 5;
+    int numApples = 10;
     Segment apples[25];
 
     srand(time(NULL));
     for (int i = 0; i < numApples; i++)
     {
-        apples[i].x = (rand() % (1920 / SEG_SIZE)) * SEG_SIZE;
-        apples[i].y = (rand() % (1080 / SEG_SIZE)) * SEG_SIZE;
+        // On limite la position pour que la pomme ne soit jamais hors écran
+        apples[i].x = (rand() % ((WINDOW_WIDTH / SEG_SIZE) - 1)) * SEG_SIZE;
+        apples[i].y = (rand() % ((WINDOW_HEIGHT / SEG_SIZE) - 1)) * SEG_SIZE;
     }
 
     while (running)
@@ -159,24 +163,9 @@ int main(int argc, char *argv[])
         snake[0].x += dirX * SEG_SIZE;
         snake[0].y += dirY * SEG_SIZE;
 
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderClear(renderer);
+        // Pas besoin de re-clear ici (déjà fait en début de boucle), mais ça marche aussi
 
-        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
-        for (int i = 0; i < length; i++)
-        {
-            SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
-            SDL_RenderFillRect(renderer, &rect);
-        }
-
-        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-        for (int i = 0; i < numApples; i++)
-        {
-            SDL_Rect rect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
-            SDL_RenderFillRect(renderer, &rect);
-        }
-
-        if (snake[0].x < 0 || snake[0].x >= 1920 || snake[0].y < 0 || snake[0].y >= 1080)
+        if (snake[0].x < 0 || snake[0].x >= WINDOW_WIDTH || snake[0].y < 0 || snake[0].y >= WINDOW_HEIGHT)
         {
             printf("Game Over\n");
             running = 0;
