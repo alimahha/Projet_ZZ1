@@ -2,6 +2,13 @@
 #include <stdio.h>
 #include <math.h>
 
+typedef struct {
+    float x, y;
+    float vx, vy;
+    int rayon;
+} cercle;
+
+
 void draw_circle(SDL_Renderer* renderer, int cx, int cy, int radius) {
     for (int y = -radius; y <= radius; y++) {
         for (int x = -radius; x <= radius; x++) {
