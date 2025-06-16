@@ -1,7 +1,6 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
-
 typedef struct
 {
     int x, y;
@@ -54,11 +53,6 @@ int main(int argc, char *argv[])
 
     while (running)
     {
-        while (SDL_PollEvent(&e))
-        {
-            if (e.type == SDL_QUIT || e.key.keysym.sym == SDLK_e)
-                running = 0;
-        }
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
@@ -68,6 +62,22 @@ int main(int argc, char *argv[])
         {
             SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
             SDL_RenderFillRect(renderer, &rect);
+        }
+
+        while (SDL_PollEvent(&e))
+        {
+            if (e.type == SDL_QUIT)
+                running = 0;
+            else if (e.type == SDL_KEYDOWN)
+            {
+                switch (e.key.keysym.sym)
+                {
+                case SDLK_e:
+                    running = 0;
+                    break;
+
+                }
+            }
         }
 
         SDL_RenderPresent(renderer);
