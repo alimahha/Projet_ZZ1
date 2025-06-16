@@ -124,15 +124,15 @@ int main(int argc, char *argv[])
             c.vy = -vitessemax;
         c.x += c.vx;
         c.y += c.vy;
-        if (c.x < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
+        if (c.x -c.rayon < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
         {
-            c.x = 0;
+            c.x = c.rayon;
             c.vx = -c.vx * 0.7;
             random_color(&r, &g, &b);
         }
-        if (c.y < 0) // de la meme facon si la balle depasse le bord en haut
+        if (c.y - c.rayon< 0) // de la meme facon si la balle depasse le bord en haut
         {
-            c.y = 0;
+            c.y = c.rayon;
             c.vy = -c.vy * 0.7;
             random_color(&r, &g, &b);
         }
