@@ -62,8 +62,8 @@ int main(int argc, char **argv)
         end_sdl(0, "ERROR RENDERER CREATION", window, renderer);
 
     SDL_Rect rectangle;
-    rectangle.x = 100;
-    rectangle.y = 100;
+    rectangle.x = 0;
+    rectangle.y = 0;
     rectangle.w = 100;
     rectangle.h = 100;
 
@@ -84,7 +84,12 @@ int main(int argc, char **argv)
                 program_on=SDL_FALSE;
                 event_utile=SDL_TRUE;
                 break;
+                default:
+                break;
             }
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        SDL_RenderFillRect(renderer, &rectangle);
+        SDL_RenderPresent(renderer);
         }
     }
 
