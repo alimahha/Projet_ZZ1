@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
     {
         while (SDL_PollEvent(&e))
         {
-            if (e.type == SDL_QUIT)
+            if (e.type == SDL_QUIT || e.key.keysym.sym == SDLK_e)
                 running = 0;
         }
 
