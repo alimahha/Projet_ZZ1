@@ -67,7 +67,7 @@ int main(int argc, char **argv)
     rectangle.w = 100;
     rectangle.h = 100; 
 
-    SDL_Delay(50);
+    SDL_Delay(5000);
     end_sdl(1, "Normal ending", window, renderer);
     return EXIT_SUCCESS;
 }
