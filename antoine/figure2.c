@@ -24,7 +24,8 @@ void draw_circle(SDL_Renderer *renderer, int cx, int cy, int radius)
     }
 }
 
-void random_color(Uint8 *r, Uint8 *g, Uint8 *b) {
+void random_color(Uint8 *r, Uint8 *g, Uint8 *b)
+{
     *r = rand() % 256;
     *g = rand() % 256;
     *b = rand() % 256;
@@ -62,10 +63,10 @@ int main(int argc, char *argv[])
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
     int posx, posy;
-    cercle c = {5, 5, 0, 0.5, 40};  // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
+    cercle c = {5, 5, 0, 0.5, 40};    // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
     float gravityX = 0, gravityY = 0; // gravité
-    float vitessemax=5;
-    Uint8 r = 0, g = 0, b = 0; //Couleur de la balle;
+    float vitessemax = 5;
+    Uint8 r = 0, g = 0, b = 0; // Couleur de la balle;
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -74,6 +75,20 @@ int main(int argc, char *argv[])
             {
             case SDL_QUIT:
                 program_on = SDL_FALSE;
+                break;
+            case SDL_MOUSEWHEEL:
+                if (event.wheel.y < 0)
+                {
+                    if (c.rayon>5){
+                        c.rayon=c.rayon-5;
+                    }
+                }
+                else if (event.wheel.y > 0)
+                {
+                    if (c.rayon<200){
+                        c.rayon=c.rayon+5;
+                    }
+                }
                 break;
 
             case SDL_KEYDOWN:
@@ -98,11 +113,15 @@ int main(int argc, char *argv[])
                 break;
             }
         }
-        //limite de la vitesse
-        if (c.vx > vitessemax) c.vx = vitessemax;
-        if (c.vx < -vitessemax) c.vx = -vitessemax;
-        if (c.vy > vitessemax) c.vy = vitessemax;
-        if (c.vy < -vitessemax) c.vy = -vitessemax;
+        // limite de la vitesse
+        if (c.vx > vitessemax)
+            c.vx = vitessemax;
+        if (c.vx < -vitessemax)
+            c.vx = -vitessemax;
+        if (c.vy > vitessemax)
+            c.vy = vitessemax;
+        if (c.vy < -vitessemax)
+            c.vy = -vitessemax;
         c.x += c.vx;
         c.y += c.vy;
         if (c.x < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
@@ -129,11 +148,11 @@ int main(int argc, char *argv[])
             c.vy = -c.vy * 0.7;
             random_color(&r, &g, &b);
         }
-        SDL_SetRenderDrawColor(renderer, 255,255,255, 255);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         SDL_RenderClear(renderer);
 
         // couleur de dessin
-        SDL_SetRenderDrawColor(renderer, r,g,b, 255);
+        SDL_SetRenderDrawColor(renderer, r, g, b, 255);
 
         // Dessiner le cercle noir
         draw_circle(renderer, c.x, c.y, c.rayon);
