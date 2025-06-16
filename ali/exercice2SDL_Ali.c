@@ -117,7 +117,7 @@ int main(int argc, char *argv[])
         snake[0].y += dirY * SEG_SIZE;
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);
+        SDL_Delay(100);
     }
 
     SDL_DestroyRenderer(renderer);
