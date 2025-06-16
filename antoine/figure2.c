@@ -70,6 +70,7 @@ int main(int argc, char *argv[])
     int mur_x = 400;
     int mur_largeur = 10;
     int mur_hauteur = 600;
+
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -89,7 +90,7 @@ int main(int argc, char *argv[])
                 }
                 else if (event.wheel.y > 0)
                 {
-                    if (c.rayon < 200)
+                    if (c.rayon < 100)
                     {
                         c.rayon = c.rayon + 5;
                     }
@@ -153,7 +154,14 @@ int main(int argc, char *argv[])
             c.vy = -c.vy * 0.7;
             random_color(&r, &g, &b);
         }
-        if (c.x + c.rayon > mur_x && c.x - c.rayon < mur_x + mur_largeur)
+
+        int trou_hauteur = c.rayon * 2;
+        int trou_y = 300 - trou_hauteur / 2;
+
+        // Vérifie si le centre de la balle est bien dans le trou verticalement
+        int dans_trou = (c.y >= trou_y) && (c.y <= trou_y + trou_hauteur);
+
+        if (c.x + c.rayon > mur_x && c.x - c.rayon < mur_x + mur_largeur && !dans_trou)
         {
             // Si la balle va vers la droite
             if (c.vx > 0 && c.x < mur_x)
@@ -173,10 +181,15 @@ int main(int argc, char *argv[])
 
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         SDL_RenderClear(renderer);
-        // Dessiner le mur central (en gris foncé par exemple)
+        // Mur haut
         SDL_SetRenderDrawColor(renderer, 100, 100, 100, 255);
-        SDL_Rect mur = {mur_x, 0, mur_largeur, mur_hauteur};
-        SDL_RenderFillRect(renderer, &mur);
+        SDL_Rect mur_haut = {mur_x, 0, mur_largeur, trou_y};
+        SDL_RenderFillRect(renderer, &mur_haut);
+
+        // Mur bas
+        SDL_Rect mur_bas = {mur_x, trou_y + trou_hauteur, mur_largeur, mur_hauteur - (trou_y + trou_hauteur)};
+        SDL_RenderFillRect(renderer, &mur_bas);
+
         // couleur de dessin
         SDL_SetRenderDrawColor(renderer, r, g, b, 255);
 
