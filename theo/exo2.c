@@ -87,17 +87,16 @@ int main(int argc, char **argv)
                 default:
                 break;
             }
+        }
 
         rectangle.x += move_speed_x;
         rectangle.y += move_speed_y;
         SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
         SDL_RenderFillRect(renderer, &rectangle);
         SDL_RenderPresent(renderer);
+        SDL_Delay(50);
         }
-    }
 
-
-    SDL_Delay(50);
     end_sdl(1, "Normal ending", window, renderer);
     return EXIT_SUCCESS;
 }
