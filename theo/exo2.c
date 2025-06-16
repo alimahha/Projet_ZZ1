@@ -45,14 +45,14 @@ int main(int argc, char **argv)
         end_sdl(0, "ERROR SDL INIT", window, renderer);
 
     SDL_GetCurrentDisplayMode(0, &screen);
-    printf("Résolution écran\n\tw : %d\n\th : %d\n",screen.w, screen.h);
+    printf("Résolution écran\n\tw : %d\n\th : %d\n", screen.w, screen.h);
     int win_width = screen.w * 0.66;
     int win_height = screen.h * 0.66;
 
     window = SDL_CreateWindow("Test renderer",
                               SDL_WINDOWPOS_CENTERED,
                               SDL_WINDOWPOS_CENTERED,
-                              screen.w*0.66, screen.h*0.66,
+                              screen.w * 0.66, screen.h * 0.66,
                               SDL_WINDOW_OPENGL);
     if (window == NULL)
         end_sdl(0, "ERROR WINDOW CREATION", window, renderer);
@@ -60,7 +60,14 @@ int main(int argc, char **argv)
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (renderer == NULL)
         end_sdl(0, "ERROR RENDERER CREATION", window, renderer);
-    SDL_Delay(5000);
+
+    SDL_Rect rectangle;
+    rectangle.x = 100;
+    rectangle.y = 100;
+    rectangle.w = 100;
+    rectangle.h = 100; 
+
+    SDL_Delay(50);
     end_sdl(1, "Normal ending", window, renderer);
     return EXIT_SUCCESS;
 }
