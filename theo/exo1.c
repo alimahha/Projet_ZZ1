@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define MAX_WINDOWS 9
-#define MOVE_STEP 20
+#define MAX_WINDOWS 9 // Constante de préprocesseur qui vaut le nombre max de fenêtres
+#define MOVE_STEP 20 // Constante de préprocesseur qui indique le pas de déplacement des fenêtres
 
 int main(int argc, char *argv[])
 {
@@ -17,8 +17,8 @@ int main(int argc, char *argv[])
     }
 
     SDL_Window *windows[MAX_WINDOWS] = {NULL};
-    int window_count = 0;
-    int selected_window = -1;
+    int window_count = 0; // Compteur de nombre de fenêtres
+    int selected_window = -1; // Entier valant la fenêtre actuelle sélectionnée, -1 par défaut
     int w,h;
     int x,y;
     SDL_bool running = SDL_TRUE;
@@ -37,6 +37,7 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return EXIT_FAILURE;
     }
+    // Création d'une fenêtre initiale
     window_count = 1;
     SDL_Log("Fenêtre 0 créée.\n");
 
@@ -52,7 +53,7 @@ int main(int argc, char *argv[])
 
             case SDL_KEYDOWN:
             {
-                // Gestion sélection fenêtre par touche 0-9 hors switch
+                // Gestion sélection fenêtre par touche 0-9 (attention, pas les touches du pavé numérique)
                 if (event.key.keysym.sym >= SDLK_0 && event.key.keysym.sym <= SDLK_9)
                 {
                     selected_window = event.key.keysym.sym - SDLK_0;
@@ -75,7 +76,9 @@ int main(int argc, char *argv[])
                     running = SDL_FALSE;
                     break;
 
+                // Cas permettant de créer de nouvelles fenêtres
                 case SDLK_n:
+                    // Si le maximum est atteint, on ferme toutes les fenêtres
                     if (window_count > MAX_WINDOWS)
                     {
                         for (int i = 0; i < window_count; ++i)
@@ -92,6 +95,7 @@ int main(int argc, char *argv[])
                     }
                     else
                     {
+                        // Sinon, on crée une nouvelle fenêtre en la décalant par rapport aux précédentes grâce à window_count
                         char title[64];
                         snprintf(title, sizeof(title), "Fenêtre %d", window_count);
                         SDL_Window *new_window = SDL_CreateWindow(
@@ -111,6 +115,7 @@ int main(int argc, char *argv[])
                         }
                     }
                     break;
+                // Gestion des déplacements de la fenêtre sélectionnée avec les flèches du clavier
                 case SDLK_LEFT:
                 case SDLK_RIGHT:
                 case SDLK_UP:
@@ -165,6 +170,7 @@ int main(int argc, char *argv[])
                 break;
             }
 
+            // Agrandissement ou rétrécissement de la fenêtre sélectionnée grâce à la molette
             case SDL_MOUSEWHEEL:
                 if (selected_window >= 0 && selected_window < window_count)
                 {
