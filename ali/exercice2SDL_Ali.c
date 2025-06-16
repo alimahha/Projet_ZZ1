@@ -1,6 +1,7 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
-
+#include <stdlib.h>
+#include <time.h>
 typedef struct
 {
     int x, y;
@@ -51,6 +52,15 @@ int main(int argc, char *argv[])
 
     int dirX = 1;
     int dirY = 0;
+    int numApples = 5;
+    Segment apples[25];
+
+    srand(time(NULL));
+    for (int i = 0; i < numApples; i++)
+    {
+        apples[i].x = (rand() % (1920 / SEG_SIZE)) * SEG_SIZE;
+        apples[i].y = (rand() % (1080 / SEG_SIZE)) * SEG_SIZE;
+    }
 
     while (running)
     {
@@ -62,6 +72,13 @@ int main(int argc, char *argv[])
         for (int i = 0; i < length; i++)
         {
             SDL_Rect rect = {snake[i].x, snake[i].y, SEG_SIZE, SEG_SIZE};
+            SDL_RenderFillRect(renderer, &rect);
+        }
+
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        for (int i = 0; i < numApples; i++)
+        {
+            SDL_Rect rect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
             SDL_RenderFillRect(renderer, &rect);
         }
 
@@ -126,13 +143,18 @@ int main(int argc, char *argv[])
             SDL_RenderFillRect(renderer, &rect);
         }
 
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        for (int i = 0; i < numApples; i++)
+        {
+            SDL_Rect rect = {apples[i].x, apples[i].y, SEG_SIZE, SEG_SIZE};
+            SDL_RenderFillRect(renderer, &rect);
+        }
+
         if (snake[0].x < 0 || snake[0].x >= 1920 || snake[0].y < 0 || snake[0].y >= 1080)
         {
             printf("Game Over\n");
             running = 0;
         }
-
-        SDL_RenderPresent(renderer);
 
         SDL_RenderPresent(renderer);
         SDL_Delay(100);
