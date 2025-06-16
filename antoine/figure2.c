@@ -67,6 +67,10 @@ int main(int argc, char *argv[])
     float gravityX = 0, gravityY = 0; // gravité
     float vitessemax = 5;
     Uint8 r = 0, g = 0, b = 0; // Couleur de la balle;
+    int mur_x = 400;
+    int mur_largeur = 10;
+    int mur_hauteur = 600;
+
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -79,14 +83,16 @@ int main(int argc, char *argv[])
             case SDL_MOUSEWHEEL:
                 if (event.wheel.y < 0)
                 {
-                    if (c.rayon>5){
-                        c.rayon=c.rayon-5;
+                    if (c.rayon > 5)
+                    {
+                        c.rayon = c.rayon - 5;
                     }
                 }
                 else if (event.wheel.y > 0)
                 {
-                    if (c.rayon<200){
-                        c.rayon=c.rayon+5;
+                    if (c.rayon < 100)
+                    {
+                        c.rayon = c.rayon + 5;
                     }
                 }
                 break;
@@ -124,13 +130,13 @@ int main(int argc, char *argv[])
             c.vy = -vitessemax;
         c.x += c.vx;
         c.y += c.vy;
-        if (c.x -c.rayon < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
+        if (c.x - c.rayon < 0) // si la balle dépasse le bord gauche alors la valeur en x=0 et la vitesse en x est opposée mais moins vite (*0,7) pour permettre un rebond
         {
             c.x = c.rayon;
             c.vx = -c.vx * 0.7;
             random_color(&r, &g, &b);
         }
-        if (c.y - c.rayon< 0) // de la meme facon si la balle depasse le bord en haut
+        if (c.y - c.rayon < 0) // de la meme facon si la balle depasse le bord en haut
         {
             c.y = c.rayon;
             c.vy = -c.vy * 0.7;
@@ -148,8 +154,41 @@ int main(int argc, char *argv[])
             c.vy = -c.vy * 0.7;
             random_color(&r, &g, &b);
         }
+
+        int trou_hauteur = c.rayon * 2;
+        int trou_y = 300 - trou_hauteur / 2;
+
+        // Vérifie si le centre de la balle est bien dans le trou verticalement
+        int dans_trou = (c.y >= trou_y) && (c.y <= trou_y + trou_hauteur);
+
+        if (c.x + c.rayon > mur_x && c.x - c.rayon < mur_x + mur_largeur && !dans_trou)
+        {
+            // Si la balle va vers la droite
+            if (c.vx > 0 && c.x < mur_x)
+            {
+                c.x = mur_x - c.rayon;
+                c.vx = -c.vx * 0.7;
+                random_color(&r, &g, &b);
+            }
+            // Si la balle va vers la gauche
+            else if (c.vx < 0 && c.x > mur_x + mur_largeur)
+            {
+                c.x = mur_x + mur_largeur + c.rayon;
+                c.vx = -c.vx * 0.7;
+                random_color(&r, &g, &b);
+            }
+        }
+
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         SDL_RenderClear(renderer);
+        // Mur haut
+        SDL_SetRenderDrawColor(renderer, 100, 100, 100, 255);
+        SDL_Rect mur_haut = {mur_x, 0, mur_largeur, trou_y};
+        SDL_RenderFillRect(renderer, &mur_haut);
+
+        // Mur bas
+        SDL_Rect mur_bas = {mur_x, trou_y + trou_hauteur, mur_largeur, mur_hauteur - (trou_y + trou_hauteur)};
+        SDL_RenderFillRect(renderer, &mur_bas);
 
         // couleur de dessin
         SDL_SetRenderDrawColor(renderer, r, g, b, 255);
