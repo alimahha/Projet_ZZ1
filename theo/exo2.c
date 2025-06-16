@@ -72,7 +72,6 @@ int main(int argc, char **argv)
 
     SDL_bool
         program_on = SDL_TRUE,
-        paused = SDL_FALSE,
         event_utile = SDL_FALSE;
     SDL_Event event;
 
@@ -87,6 +86,14 @@ int main(int argc, char **argv)
                 program_on = SDL_FALSE;
                 event_utile = SDL_TRUE;
                 break;
+            
+            case SDL_KEYDOWN:
+                switch(event.key.keysym.sym){
+                    case SDLK_ESCAPE:
+                        program_on = 0;
+                        event_utile = SDL_TRUE;
+                }
+
             default:
                 break;
             }
