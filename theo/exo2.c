@@ -67,8 +67,8 @@ int main(int argc, char **argv)
     rectangle.w = 100;
     rectangle.h = 100;
 
-    int move_speed_x=10;
-    int move_speed_y=10;
+    int move_speed_x = 10;
+    int move_speed_y = 10;
 
     SDL_bool
         program_on = SDL_TRUE,
@@ -76,28 +76,36 @@ int main(int argc, char **argv)
         event_utile = SDL_FALSE;
     SDL_Event event;
 
-    while(program_on){
-        event_utile=SDL_FALSE;
-        while (SDL_PollEvent(&event) && !event_utile){
-            switch(event.type){
-                case SDL_QUIT:
-                program_on=SDL_FALSE;
-                event_utile=SDL_TRUE;
+    while (program_on)
+    {
+        event_utile = SDL_FALSE;
+        while (SDL_PollEvent(&event) && !event_utile)
+        {
+            switch (event.type)
+            {
+            case SDL_QUIT:
+                program_on = SDL_FALSE;
+                event_utile = SDL_TRUE;
                 break;
-                default:
+            default:
                 break;
             }
         }
 
         rectangle.x += move_speed_x;
         rectangle.y += move_speed_y;
+
+        if (rectangle.x <= 0 || rectangle.x + rectangle.w >= win_width)
+            move_speed_x = -move_speed_x;
+        if (rectangle.y <= 0 || rectangle.y + rectangle.h >= win_height)
+            move_speed_y = -move_speed_y;
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
         SDL_RenderFillRect(renderer, &rectangle);
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
-        }
+    }
 
     end_sdl(1, "Normal ending", window, renderer);
     return EXIT_SUCCESS;
