@@ -86,12 +86,37 @@ int main(int argc, char **argv)
                 program_on = SDL_FALSE;
                 event_utile = SDL_TRUE;
                 break;
-            
+
             case SDL_KEYDOWN:
-                switch(event.key.keysym.sym){
-                    case SDLK_ESCAPE:
-                        program_on = 0;
-                        event_utile = SDL_TRUE;
+                switch (event.key.keysym.sym)
+                {
+                case SDLK_ESCAPE:
+                    program_on = 0;
+                    event_utile = SDL_TRUE;
+                    break;
+                case SDLK_UP:
+                    if (abs(move_speed_x) < 20 && abs(move_speed_y) < 20)
+                    {
+                        move_speed_x += (move_speed_x > 0) ? 1 : -1;
+                        move_speed_y += (move_speed_y > 0) ? 1 : -1;
+                    }
+                    else
+                    {
+                        SDL_Log("Vitesse maximale atteinte\n");
+                    }
+                    break;
+
+                case SDLK_DOWN:
+                    if (abs(move_speed_x) > 1 && abs(move_speed_y) > 1)
+                    {
+                        move_speed_x += (move_speed_x > 0) ? -1 : 1;
+                        move_speed_y += (move_speed_y > 0) ? -1 : 1;
+                    }
+                    else
+                    {
+                        SDL_Log("Vitesse minimale atteinte\n");
+                    }
+                    break;
                 }
 
             default:
