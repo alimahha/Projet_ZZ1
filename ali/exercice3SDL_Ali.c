@@ -261,7 +261,7 @@ int main()
 
         // Affichage final
         SDL_RenderPresent(renderer);
-        SDL_Delay(16); // Limite à ~60 FPS
+        SDL_Delay(16);
     }
 
     // Nettoyage
