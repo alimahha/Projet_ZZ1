@@ -124,5 +124,15 @@ int main(int argc, char *argv[])
             SDL_Rect dst = {-hillsOffset + i * hillsW, WINDOW_HEIGHT - hillsHeightScaled, hillsW, hillsHeightScaled};
             SDL_RenderCopy(renderer, hillsTex, NULL, &dst);
         }
+        SDL_RenderPresent(renderer);
     }
+    SDL_DestroyTexture(cloudsTex);
+    SDL_DestroyTexture(mountainsTex);
+    SDL_DestroyTexture(hillsTex);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    IMG_Quit();
+    SDL_Quit();
+
+    return 0;
 }
