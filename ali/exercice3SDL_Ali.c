@@ -93,13 +93,19 @@ int main()
     Uint32 last_frame_time = SDL_GetTicks();
 
     bool toggle_walk = false;
+    bool toggle_climb = false;
 
     Uint32 last_walk_toggle_time = 0;
+    Uint32 last_climb_toggle_time = 0;
+    bool onGround = true;
 
     bool running = true;
     SDL_Event event;
 
-    SDL_Rect dest = {100, 0, 128, 128};
+    float ground_level = (float)(SCREEN_HEIGHT - 128 - 100);
+    SDL_Rect dest = {100, (int)ground_level, 128, 128};
+    float posY = ground_level;
+
 
     while (running)
     {
@@ -134,6 +140,11 @@ int main()
                 last_walk_toggle_time = now;
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
+        }
+
+        else if (keys[SDL_SCANCODE_A])
+        {
+            current_animation = HIT;
         }
 
         Animation anim = animations[current_animation];
