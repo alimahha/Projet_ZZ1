@@ -141,7 +141,7 @@ int main()
         {
             current_animation = HIT;
         }
-        else if (keys[SDL_SCANCODE_LEFT])
+        else if (keys[SDL_SCANCODE_RIGHT])
         {
             dest.x += 3;
             if (now - last_walk_toggle_time > 150)
@@ -151,7 +151,7 @@ int main()
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
         }
-        else if (keys[SDL_SCANCODE_RIGHT])
+        else if (keys[SDL_SCANCODE_LEFT])
         {
             dest.x -= 3;
             if (now - last_walk_toggle_time > 150)
@@ -220,7 +220,7 @@ int main()
         // Rendu des couches de parallaxe (hors sol)
         for (int i = 0; i < NUM_LAYERS - 1; ++i)
         {
-            layers[i].offset = fmodf(-camera_x * layers[i].scroll_factor, (float)SCREEN_WIDTH);
+            layers[i].offset = fmodf(camera_x * layers[i].scroll_factor, (float)SCREEN_WIDTH);
             if (layers[i].offset < 0)
                 layers[i].offset += SCREEN_WIDTH;
 
@@ -233,7 +233,7 @@ int main()
 
         // Rendu de la couche du sol
         int i = sol_layer_index;
-        layers[i].offset = fmodf(camera_x * layers[i].scroll_factor, (float)layers[i].width);
+        layers[i].offset = fmodf(-camera_x * layers[i].scroll_factor, (float)layers[i].width);
         if (layers[i].offset < 0)
             layers[i].offset += layers[i].width;
 
