@@ -1,18 +1,47 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include <stdio.h>
 #include <stdbool.h>
-#define SCREEN_WIDTH 800
-#define SCREEN_HEIGHT 600
 
-void parallax(SDL_Texture *bg_static,
-              SDL_Texture *bg_foreground,
-              SDL_Window *window,
-              SDL_Renderer *renderer)
-{
-    SDL_Rect window_dimensions = {0};
-    SDL_GetWindowSize(window, &window_dimensions.w, &window_dimensions.h);
+#define WINDOW_WIDTH 800
+#define WINDOW_HEIGHT 600
 
-    int texW_bg, texH_bg, texW_fg, texH_fg;
-    SDL_QueryTexture(bg_static, NULL, NULL, &texW_bg, &texH_bg);
-    SDL_QueryTexture(bg_foreground, NULL, NULL, &texW_fg, &texH_fg);
+int main(int argc, char* argv[]) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        printf("SDL_Init Error: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG)) {
+        printf("IMG_Init Error: %s\n", IMG_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Window *window = SDL_CreateWindow("Parallax 3 Couches",
+                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                          WINDOW_WIDTH, WINDOW_HEIGHT,
+                                          SDL_WINDOW_OPENGL);
+    if (!window) {
+        printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
+        IMG_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
+                                                SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (!renderer) {
+        SDL_DestroyWindow(window);
+        printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
+        IMG_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    // Chargement des surfaces
+    SDL_Surface *cloudsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/cloudLayerB1.png");
+    SDL_Surface *mountainsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/mountains.png");
+    SDL_Surface *hillsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/hills.png");
+
 }
