@@ -50,7 +50,7 @@ void ajoutefond(
     if (*scroll_x > 0)
     {
         SDL_Rect src2 = {
-            0,         // on commence tout au début de la texture
+            posxsrc,   // on commence tout au début de la texture
             posysrc,   // même Y d'origine
             *scroll_x, // largeur déjà "défilée"
             heightsrc};
@@ -95,7 +95,7 @@ void font(SDL_Renderer *renderer, SDL_Texture *background, int *bg_1, int *bg_2,
     SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
     SDL_RenderClear(renderer);
     ajoutefond(bg_3, 1, 0, 208, 1000, 377 - 208, 340, background, renderer, 200, 200, 200);
-    ajoutefond(bg_2, 2, 208, 380, 1000, 120, 440, background, renderer, 0, 200, 0);
+    ajoutefond(bg_2, 2, 0, 380, 1000, 120, 440, background, renderer, 0, 200, 0);
     SDL_SetTextureColorMod(background, 255, 255, 255);
 
     afficheElementScroll(
@@ -106,7 +106,7 @@ void font(SDL_Renderer *renderer, SDL_Texture *background, int *bg_1, int *bg_2,
         background,
         renderer,
         1000);
-    ajoutefond(bg_1, 4, 0, 380, 999, 120, 480, background, renderer, 0, 255, 0);
+    ajoutefond(bg_1, 4, 1, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
 }
 
 int main()
@@ -123,7 +123,6 @@ int main()
         SDL_Quit();
         return 1;
     }
-
     SDL_Window *window_1 = SDL_CreateWindow(
         "parallaxe", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
 
@@ -154,7 +153,7 @@ int main()
         return 1;
     }
 
-
+    int descend = 0;
     int *bg_1 = NULL;   // couche avant
     int *bg_2 = NULL;   // couche arrière
     int *bg_3 = NULL;   // nuages
@@ -178,8 +177,8 @@ int main()
     mybird->x = 100;
     mybird->y = 100;
     mybird->spritenumber = 0;
+    int depbirdx = -200;
     int count=0;
-    int depbirdx=-200;
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -192,42 +191,74 @@ int main()
             case SDL_KEYDOWN:
                 switch (event.key.keysym.sym)
                 {
+                case SDLK_UP:
+                    descend = 1;
+                    break;
+                case SDLK_DOWN:
+                    descend = -1;
+                    break;
                 case SDLK_SPACE:
-
+                    descend = 0;
                     break;
                 }
             }
         }
         font(renderer, background, bg_1, bg_2, bg_3, maison, src_maison);
-        
+        if (descend == -1)
+        {
+            depbirdx++;
+            if (mybird->y < 300)
+            {
+                mybird->y += 5;
+            }
+            else
+            {
+                descend = 0;
+            }
+        }
+        else if (descend == 1)
+        {
+            depbirdx++;
+            if (mybird->y > 0)
+            {
+                mybird->y -= 5;
+            }
+            else
+            {
+                descend = 0;
+            }
+        }
+        else
+        {
+            depbirdx += 5;
+        }
+        count++;
+        if (count>=7){
+            mybird->spritenumber=(1+mybird->spritenumber)%6;
+            count=0;
+        }
+        if (depbirdx > 900)
+        {
+            depbirdx = -200;
+        }
         SDL_Rect src1 = {
-            (mybird->spritenumber % 3) * 1000,            // point de départ horizontal dans la texture
-            (mybird->spritenumber / 3) * 1000,            // point de départ vertical dans la texture
-            1000, // largeur restante à afficher
-            1000             // hauteur du sprite
+            (mybird->spritenumber % 3) * 1000, // point de départ horizontal dans la texture
+            (mybird->spritenumber / 3) * 1000, // point de départ vertical dans la texture
+            1000,                              // largeur restante à afficher
+            1000                               // hauteur du sprite
         };
         SDL_Rect dest1 = {
-            depbirdx,                    // destination X à l'écran (on commence à gauche)
-            100, // destination Y à l'écran
-            200, // même largeur que src1
-            210             // même hauteur que src1
+            depbirdx,  // destination X à l'écran (on commence à gauche)
+            mybird->y, // destination Y à l'écran
+            200,       // même largeur que src1
+            210        // même hauteur que src1
         };
         SDL_RenderCopy(renderer, imgbirds, &src1, &dest1);
         SDL_RenderPresent(renderer);
-        if (count==7){
-           mybird->spritenumber=(mybird->spritenumber+1)%6;
-            count=0;
-        }
-
-        depbirdx+=5;
-        count++;
-        if(depbirdx>900){
-          depbirdx=-200;
-        }
         SDL_Delay(16);
     }
 
-    //free(mybird);
+    // free(mybird);
     free(bg_1);
     free(bg_2);
     free(bg_3);
