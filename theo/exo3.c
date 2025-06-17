@@ -185,6 +185,8 @@ int main(int argc, char *argv[])
     }
 
     // Nettoyage
+    for (int i = 0; i < BIRD_FRAME_COUNT; ++i)
+        SDL_DestroyTexture(bird_frames[i]);
     for (int i = 0; i < LAYER_COUNT; ++i)
         SDL_DestroyTexture(textures[i]);
     SDL_DestroyRenderer(renderer);
