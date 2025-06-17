@@ -156,7 +156,7 @@ int main()
             current_animation = HIT;
         }
 
-                else if (keys[SDL_SCANCODE_UP])
+        else if (keys[SDL_SCANCODE_UP])
         {
             dest.y -= 3;
 
@@ -168,9 +168,7 @@ int main()
             current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
         }
 
-
-
-                if (!onGround)
+        if (!onGround)
         {
             velY += gravity;
             posY += velY;
@@ -187,8 +185,6 @@ int main()
         {
             posY = (float)dest.y;
         }
-
-        
 
         Animation anim = animations[current_animation];
 
