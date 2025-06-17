@@ -2,6 +2,11 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
+struct bird{
+    int x,y;
+    int spritenumber;
+}bird;
+
 void ajoutefond(
     int *scroll_x,               // Pointeur vers la position de défilement horizontale (modifiée à chaque frame)
     int speed,                   // Vitesse de défilement du fond (plus la valeur est grande, plus le mouvement est rapide)
@@ -168,7 +173,7 @@ int main()
     src_maison->h=122;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-
+    
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -187,10 +192,13 @@ int main()
                 }
             }
         }
-
         font(renderer,background,bg_1,bg_2,bg_3,maison,src_maison);
+
         SDL_Delay(16);
     }
+
+
+
     free(bg_1);
     free(bg_2);
     free(bg_3);
