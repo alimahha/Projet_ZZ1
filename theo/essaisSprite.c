@@ -6,13 +6,16 @@
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
 
-int main(int argc, char* argv[]) {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+int main(int argc, char *argv[])
+{
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
         printf("SDL_Init Error: %s\n", SDL_GetError());
         return 1;
     }
 
-    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG)) {
+    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG))
+    {
         printf("IMG_Init Error: %s\n", IMG_GetError());
         SDL_Quit();
         return 1;
@@ -22,7 +25,8 @@ int main(int argc, char* argv[]) {
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           WINDOW_WIDTH, WINDOW_HEIGHT,
                                           SDL_WINDOW_SHOWN);
-    if (!window) {
+    if (!window)
+    {
         printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
         IMG_Quit();
         SDL_Quit();
@@ -31,7 +35,8 @@ int main(int argc, char* argv[]) {
 
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
                                                 SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    if (!renderer) {
+    if (!renderer)
+    {
         SDL_DestroyWindow(window);
         printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
         IMG_Quit();
@@ -44,7 +49,8 @@ int main(int argc, char* argv[]) {
     SDL_Surface *mountains = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/mountains.png");
     SDL_Surface *hills = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/hills.png");
 
-    if (!clouds || !mountains || !hills) {
+    if (!clouds || !mountains || !hills)
+    {
         printf("IMG_Load Error: %s\n", IMG_GetError());
         SDL_FreeSurface(clouds);
         SDL_FreeSurface(mountains);
@@ -66,7 +72,7 @@ int main(int argc, char* argv[]) {
 
     // Configuration des blend modes et alpha
     SDL_SetTextureBlendMode(cloudsTex, SDL_BLENDMODE_BLEND);
-    SDL_SetTextureAlphaMod(cloudsTex, 100); // plus transparent
+    SDL_SetTextureAlphaMod(cloudsTex, 100);      // plus transparent
     SDL_SetTextureColorMod(hillsTex, 0, 200, 0); // teinte verte
 
     int cloudsW, cloudsH, mountainsW, mountainsH, hillsW, hillsH;
@@ -79,10 +85,19 @@ int main(int argc, char* argv[]) {
 
     bool running = true;
 
-    while (running) {
+    while (running)
+    {
         SDL_Event event;
-        while (SDL_PollEvent(&event)) {
+        while (SDL_PollEvent(&event))
+        {
             if (event.type == SDL_QUIT)
                 running = false;
         }
+
+        cameraX += cameraSpeedPerFrame;
+
+        int cloudsOffset = ((int)(cameraX * 0.2f)) % cloudsW;
+        int mountainsOffset = ((int)(cameraX * 0.5f)) % mountainsW;
+        int hillsOffset = ((int)(cameraX * 1.0f)) % hillsW;
+    }
 }
