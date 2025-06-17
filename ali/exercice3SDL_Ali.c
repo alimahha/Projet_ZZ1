@@ -5,13 +5,15 @@
 #define SCREEN_WIDTH 1920
 #define SCREEN_HEIGHT 1080
 
+// Structure pour une animation
 typedef struct
 {
-    SDL_Texture **frames; // tableau des frames
-    int frame_count;
-    int frame_duration; // en ms
+    SDL_Texture **frames; // tableau de textures (les images de l'animation)
+    int frame_count;      // nombre de frames
+    int frame_duration;   // durée d'affichage de chaque frame (en ms)
 } Animation;
 
+// Types d'animations disponibles
 enum AnimType
 {
     IDLE,
@@ -21,16 +23,19 @@ enum AnimType
     CLIMB_B,
     JUMP,
     HIT,
-    NUM_ANIMATIONS
+    NUM_ANIMATIONS // sert à définir la taille du tableau d'animations
 };
 
 int main()
 {
+    // Initialisation SDL
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
         SDL_Log("SDL_Init error: %s", SDL_GetError());
         return 1;
     }
+
+    // Initialisation de SDL_image pour PNG
     if (IMG_Init(IMG_INIT_PNG) != IMG_INIT_PNG)
     {
         SDL_Log("IMG_Init error: %s", IMG_GetError());
@@ -38,6 +43,7 @@ int main()
         return 1;
     }
 
+    // Création de la fenêtre
     SDL_Window *window = SDL_CreateWindow("Multiple Animations",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           SCREEN_WIDTH, SCREEN_HEIGHT, 0);
@@ -49,6 +55,7 @@ int main()
         return 1;
     }
 
+    // Création du renderer
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     if (!renderer)
     {
@@ -59,7 +66,7 @@ int main()
         return 1;
     }
 
-    // Chargement des textures (1 frame par animation)
+    // Chargement des frames de chaque animation (1 image par animation ici)
     SDL_Texture *idle_frames[1];
     idle_frames[0] = IMG_LoadTexture(renderer, "character_yellow_idle.png");
 
@@ -81,7 +88,7 @@ int main()
     SDL_Texture *hit_frames[1];
     hit_frames[0] = IMG_LoadTexture(renderer, "character_yellow_hit.png");
 
-    // Vérification du chargement
+    // Vérification que toutes les textures ont bien été chargées
     SDL_Texture *all_textures[] = {
         idle_frames[0],
         walk_a_frames[0],
@@ -107,6 +114,7 @@ int main()
         }
     }
 
+    // Initialisation des animations
     Animation animations[NUM_ANIMATIONS] = {
         [IDLE] = {idle_frames, 1, 1000},
         [WALK_A] = {walk_a_frames, 1, 150},
@@ -116,41 +124,46 @@ int main()
         [JUMP] = {jump_frames, 1, 1000},
         [HIT] = {hit_frames, 1, 1000}};
 
-    float ground_level = (float)(SCREEN_HEIGHT - 128 - 100);
-    SDL_Rect dest = {100, (int)ground_level, 128, 128};
-    float posY = ground_level;
+    // Position du personnage
+    float ground_level = (float)(SCREEN_HEIGHT - 128 - 100); // position Y du sol
+    SDL_Rect dest = {100, (int)ground_level, 128, 128};       // rectangle de destination pour afficher le sprite
+    float posY = ground_level;                                // position Y réelle (float pour le saut)
 
+    // Animation courante
     enum AnimType current_animation = IDLE;
     int current_frame = 0;
-    Uint32 last_frame_time = SDL_GetTicks();
+    Uint32 last_frame_time = SDL_GetTicks(); // pour l'animation
 
-    // Variables pour toggle animation marche / grimpe
+    // Variables pour alterner marche/grimpe
     bool toggle_walk = false;
     bool toggle_climb = false;
 
-    // Pour contrôle timing animation
     Uint32 last_walk_toggle_time = 0;
     Uint32 last_climb_toggle_time = 0;
 
-    // Variables saut
+    // Variables du saut
     float velY = 0.0f;
     const float gravity = 0.5f;
     bool onGround = true;
 
+    // Boucle principale
     bool running = true;
     SDL_Event event;
 
     while (running)
     {
+        // Gestion des événements
         while (SDL_PollEvent(&event))
         {
             if (event.type == SDL_QUIT)
                 running = false;
         }
 
-        const Uint8 *keys = SDL_GetKeyboardState(NULL);
+        const Uint8 *keys = SDL_GetKeyboardState(NULL); // récupération des touches
 
         Uint32 now = SDL_GetTicks();
+
+        // Gestion des mouvements
 
         // Saut
         if (keys[SDL_SCANCODE_SPACE] && onGround)
@@ -159,11 +172,12 @@ int main()
             onGround = false;
             current_animation = JUMP;
         }
+        // Attaque
         else if (keys[SDL_SCANCODE_A])
         {
             current_animation = HIT;
         }
-        // Déplacement horizontal marche
+        // Marche à droite
         else if (keys[SDL_SCANCODE_RIGHT])
         {
             dest.x += 3;
@@ -175,6 +189,7 @@ int main()
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
         }
+        // Marche à gauche
         else if (keys[SDL_SCANCODE_LEFT])
         {
             dest.x -= 3;
@@ -186,7 +201,7 @@ int main()
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
         }
-        // Déplacement vertical grimpe (limité par le sol)
+        // Monter (grimper)
         else if (keys[SDL_SCANCODE_UP])
         {
             dest.y -= 3;
@@ -198,9 +213,9 @@ int main()
             }
             current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
         }
+        // Descendre (jusqu’au sol)
         else if (keys[SDL_SCANCODE_DOWN])
         {
-
             if (dest.y + 3 <= (int)ground_level)
             {
                 dest.y += 3;
@@ -214,10 +229,10 @@ int main()
             }
             else
             {
-
                 dest.y = (int)ground_level;
             }
         }
+        // Sinon, état par défaut (idle)
         else
         {
             if (onGround)
@@ -227,7 +242,7 @@ int main()
             toggle_climb = false;
         }
 
-        // Mise à jour verticale saut
+        // Gestion du saut (physique)
         if (!onGround)
         {
             velY += gravity;
@@ -246,6 +261,7 @@ int main()
             posY = (float)dest.y;
         }
 
+        // Mise à jour des frames d'animation
         Animation anim = animations[current_animation];
 
         if (anim.frame_count > 1)
@@ -261,6 +277,7 @@ int main()
             current_frame = 0;
         }
 
+        // Rendu
         SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, anim.frames[current_frame], NULL, &dest);
         SDL_RenderPresent(renderer);
@@ -268,7 +285,7 @@ int main()
         SDL_Delay(16); // ~60 FPS
     }
 
-    // Nettoyage
+    // Libération des textures
     for (int i = 0; i < 1; i++)
         SDL_DestroyTexture(idle_frames[i]);
     for (int i = 0; i < 1; i++)
@@ -284,6 +301,7 @@ int main()
         SDL_DestroyTexture(hit_frames[i]);
     }
 
+    // Libération des ressources SDL
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     IMG_Quit();
