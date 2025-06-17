@@ -120,6 +120,15 @@ int main(int argc, char *argv[])
         SDL_FreeSurface(surface);
     }
 
+    Uint32 last_frame_time = SDL_GetTicks();
+    Uint32 frame_delay = 100; // 100 ms par frame
+    int current_bird_frame = 0;
+    SDL_Rect bird_dst = {
+        WINDOW_WIDTH / 2 - bird_w,
+        WINDOW_HEIGHT / 2 - bird_h,
+        bird_w,
+        bird_h};
+
     // Variable qui simule une caméra, en réalité elle permet juste d'implémenter le décalage des différentes images vers la gauche
     float cameraX = 0.0f;
     float cameraSpeedPerFrame = 20.0f; // Vitesse d'avancement de la caméra par frame
@@ -161,6 +170,16 @@ int main(int argc, char *argv[])
                 SDL_RenderCopy(renderer, textures[i], NULL, &dst);
             }
         }
+
+        // Mise à jour de l’animation de l’oiseau
+        Uint32 current_time = SDL_GetTicks();
+        if (current_time - last_frame_time >= frame_delay)
+        {
+            current_bird_frame = (current_bird_frame + 1) % BIRD_FRAME_COUNT;
+            last_frame_time = current_time;
+        }
+
+        SDL_RenderCopy(renderer, bird_frames[current_bird_frame], NULL, &bird_dst);
 
         SDL_RenderPresent(renderer);
     }
