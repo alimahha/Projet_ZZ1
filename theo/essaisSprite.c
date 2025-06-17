@@ -69,4 +69,14 @@ int main(int argc, char *argv[])
     SDL_FreeSurface(clouds);
     SDL_FreeSurface(mountains);
     SDL_FreeSurface(hills);
+
+    // Configuration des blend modes et alpha
+    SDL_SetTextureBlendMode(cloudsTex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureAlphaMod(cloudsTex, 100); // plus transparent
+    SDL_SetTextureColorMod(hillsTex, 0, 200, 0); // teinte verte
+
+    int cloudsW, cloudsH, mountainsW, mountainsH, hillsW, hillsH;
+    SDL_QueryTexture(cloudsTex, NULL, NULL, &cloudsW, &cloudsH);
+    SDL_QueryTexture(mountainsTex, NULL, NULL, &mountainsW, &mountainsH);
+    SDL_QueryTexture(hillsTex, NULL, NULL, &hillsW, &hillsH);
 }
