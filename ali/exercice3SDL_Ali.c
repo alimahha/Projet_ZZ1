@@ -64,6 +64,12 @@ int main()
         return 1;
     }
 
+    const char *filenames[NUM_LAYERS] = {
+        "0.png", "1.png", "2.png",
+        "3.png", "4.png", "5.png"};
+
+    ParallaxLayer layers[NUM_LAYERS];
+
     // Création du renderer
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     if (!renderer)
@@ -73,6 +79,23 @@ int main()
         IMG_Quit();
         SDL_Quit();
         return 1;
+    }
+
+    for (int i = 0; i < NUM_LAYERS; ++i)
+    {
+        SDL_Surface *surface = IMG_Load(filenames[i]);
+        if (!surface)
+        {
+            SDL_Log("Erreur de chargement %s : %s", filenames[i], IMG_GetError());
+            return 1;
+        }
+
+        layers[i].texture = SDL_CreateTextureFromSurface(renderer, surface);
+        SDL_FreeSurface(surface);
+
+        SDL_QueryTexture(layers[i].texture, NULL, NULL, &layers[i].width, &layers[i].height);
+        layers[i].offset = 0;
+        layers[i].scroll_speed = 0.2f + 0.15f * i;
     }
 
     // Chargement des frames de chaque animation (1 image par animation ici)
@@ -158,6 +181,7 @@ int main()
     // Boucle principale
     bool running = true;
     SDL_Event event;
+    Uint32 last_time = SDL_GetTicks();
 
     while (running)
     {
@@ -171,6 +195,11 @@ int main()
         const Uint8 *keys = SDL_GetKeyboardState(NULL); // récupération des touches
 
         Uint32 now = SDL_GetTicks();
+        Uint32 current_time = SDL_GetTicks();
+        float delta_time = (current_time - last_time) / 1000.0f;
+        last_time = current_time;
+        SDL_RenderClear(renderer);
+
 
         // Gestion des mouvements
 
