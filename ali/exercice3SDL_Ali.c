@@ -106,6 +106,8 @@ int main()
     SDL_Rect dest = {100, (int)ground_level, 128, 128};
     float posY = ground_level;
 
+    float velY = 0.0f;
+    const float gravity = 0.5f;
 
     while (running)
     {
@@ -119,7 +121,14 @@ int main()
 
         Uint32 now = SDL_GetTicks();
 
-        if (keys[SDL_SCANCODE_RIGHT])
+        if (keys[SDL_SCANCODE_SPACE] && onGround)
+        {
+            velY = -10.0f;
+            onGround = false;
+            current_animation = JUMP;
+        }
+
+        else if (keys[SDL_SCANCODE_RIGHT])
         {
             dest.x += 3;
 
