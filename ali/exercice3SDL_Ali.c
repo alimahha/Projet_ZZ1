@@ -88,7 +88,76 @@ int main()
         [JUMP] = {jump_frames, 1, 1000},
         [HIT] = {hit_frames, 1, 1000}};
 
-    // Nettoyage
+    enum AnimType current_animation = IDLE;
+    int current_frame = 0;
+    Uint32 last_frame_time = SDL_GetTicks();
+
+    bool toggle_walk = false;
+
+    Uint32 last_walk_toggle_time = 0;
+
+    bool running = true;
+    SDL_Event event;
+
+    SDL_Rect dest = {100, 0, 128, 128};
+
+    while (running)
+    {
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_QUIT)
+                running = false;
+        }
+
+        const Uint8 *keys = SDL_GetKeyboardState(NULL);
+
+        Uint32 now = SDL_GetTicks();
+
+        if (keys[SDL_SCANCODE_RIGHT])
+        {
+            dest.x += 3;
+
+            if (now - last_walk_toggle_time > 150)
+            {
+                toggle_walk = !toggle_walk;
+                last_walk_toggle_time = now;
+            }
+            current_animation = toggle_walk ? WALK_A : WALK_B;
+        }
+        else if (keys[SDL_SCANCODE_LEFT])
+        {
+            dest.x -= 3;
+
+            if (now - last_walk_toggle_time > 150)
+            {
+                toggle_walk = !toggle_walk;
+                last_walk_toggle_time = now;
+            }
+            current_animation = toggle_walk ? WALK_A : WALK_B;
+        }
+
+        Animation anim = animations[current_animation];
+
+        if (anim.frame_count > 1)
+        {
+            if (now - last_frame_time >= (Uint32)anim.frame_duration)
+            {
+                current_frame = (current_frame + 1) % anim.frame_count;
+                last_frame_time = now;
+            }
+        }
+        else
+        {
+            current_frame = 0;
+        }
+
+        SDL_RenderClear(renderer);
+        SDL_RenderCopy(renderer, anim.frames[current_frame], NULL, &dest);
+        SDL_RenderPresent(renderer);
+
+        SDL_Delay(16);
+    }
+
     for (int i = 0; i < 1; i++)
         SDL_DestroyTexture(idle_frames[i]);
     for (int i = 0; i < 1; i++)
