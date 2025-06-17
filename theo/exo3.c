@@ -23,7 +23,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    SDL_Window *window = SDL_CreateWindow("Parallax 6 Couches",
+    SDL_Window *window = SDL_CreateWindow("assets 6 Couches",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           WINDOW_WIDTH, WINDOW_HEIGHT,
                                           SDL_WINDOW_OPENGL);
@@ -46,15 +46,17 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    const char *layerFiles[LAYER_COUNT] = {
-        "parallax/forest/forest_moon.png",
-        "parallax/forest/forest_mountain.png",
-        "parallax/forest/forest_back.png",
-        "parallax/forest/forest_mid.png",
-        "parallax/forest/forest_long.png",
-        "parallax/forest/forest_short.png"};
+    // Tableau contenant les chemins pour accéder aux différentes images
+    char *layerFiles[LAYER_COUNT] = {
+        "assets/forest/forest_moon.png",
+        "assets/forest/forest_mountain.png",
+        "assets/forest/forest_back.png",
+        "assets/forest/forest_mid.png",
+        "assets/forest/forest_long.png",
+        "assets/forest/forest_short.png"};
 
-    float parallaxSpeeds[LAYER_COUNT] = {
+    // Tableau contenant les vitesses de déplacement de chaque couche
+    float assetsSpeeds[LAYER_COUNT] = {
         0.05f,  // moon
         0.2f,   // mountain
         0.4f,   // back
@@ -63,6 +65,7 @@ int main(int argc, char *argv[])
         1.0f    // short (avant-plan)
     };
 
+    // On déclare un tableau de textures et deux tableaux contenants les dimensions de chaque texture
     SDL_Texture *textures[LAYER_COUNT];
     int texWidths[LAYER_COUNT], texHeights[LAYER_COUNT];
 
@@ -70,6 +73,7 @@ int main(int argc, char *argv[])
     for (int i = 0; i < LAYER_COUNT; ++i)
     {
         SDL_Surface *surface = IMG_Load(layerFiles[i]);
+        // Traitement en cas d'erreur
         if (!surface)
         {
             printf("IMG_Load Error on %s: %s\n", layerFiles[i], IMG_GetError());
@@ -81,14 +85,15 @@ int main(int argc, char *argv[])
             SDL_Quit();
             return 1;
         }
-
+        // Si tout s'est bien passé, on remplit le tableau de textures avec la surface chargée
         textures[i] = SDL_CreateTextureFromSurface(renderer, surface);
         SDL_QueryTexture(textures[i], NULL, NULL, &texWidths[i], &texHeights[i]);
         SDL_FreeSurface(surface);
     }
 
+    // Variable qui simule une caméra, en réalité elle permet juste d'implémenter le décalage des différentes images vers la gauche
     float cameraX = 0.0f;
-    float cameraSpeedPerFrame = 20.0f;
+    float cameraSpeedPerFrame = 20.0f; // Vitesse d'avancement de la caméra par frame
     bool running = true;
 
     while (running)
@@ -109,11 +114,14 @@ int main(int argc, char *argv[])
         // Rendu de chaque couche
         for (int i = 0; i < LAYER_COUNT; ++i)
         {
-            int offset = ((int)(cameraX * parallaxSpeeds[i])) % texWidths[i];
+            // Calcul de l'offset (décalage) pour chaque couche, le coefficient multiplicateur permet d'implémenter l'effet parallaxe avec différentes vitesses
+            int offset = ((int)(cameraX * assetsSpeeds[i])) % texWidths[i]; // Le modulo permet de cycler l'offset pour qu'il ne dépasse pas la weight de la texture
 
-            int w = texWidths[i] * SCALE;
+            // Mise à l'échelle des dimensions
+            int w = texWidths[i] * SCALE; 
             int h = texHeights[i] * SCALE;
 
+            // La boucle permet de faire 3 copies décalées tout les w, de manière à ce qu'il y ait toujours quelque chose d'affiché
             for (int j = -1; j <= 1; ++j)
             {
                 SDL_Rect dst = {
