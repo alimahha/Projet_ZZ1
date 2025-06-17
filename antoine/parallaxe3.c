@@ -2,6 +2,36 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
+void ajoutefond(
+    int *scroll_x,
+    int speed,
+    int posxsrc, int posysrc,
+    int widthsrc, int heightsrc,
+    int heightdest, // -> hauteur Y du sprite a ajouter 
+    SDL_Texture *sprite,
+    SDL_Renderer *renderer,
+    Uint8 r, Uint8 g, Uint8 b)
+{
+    *scroll_x += speed;
+    if (*scroll_x >= widthsrc)
+    {
+        *scroll_x = 0;
+    }
+
+    SDL_SetTextureColorMod(sprite, r, g, b);
+
+    SDL_Rect src1 = {*scroll_x, posysrc, widthsrc - *scroll_x, heightsrc};
+    SDL_Rect dest1 = {0, heightdest, widthsrc - *scroll_x, heightsrc};
+    SDL_RenderCopy(renderer, sprite, &src1, &dest1);
+
+    if (*scroll_x > 0)
+    {
+        SDL_Rect src2 = {0, posysrc, *scroll_x, heightsrc};
+        SDL_Rect dest2 = {widthsrc - *scroll_x, heightdest, *scroll_x, heightsrc};
+        SDL_RenderCopy(renderer, sprite, &src2, &dest2);
+    }
+}
+
 int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -9,6 +39,7 @@ int main()
         SDL_Log("Error : SDL initialisation - %s\n", SDL_GetError());
         return 1;
     }
+
     if (IMG_Init(IMG_INIT_PNG) == 0)
     {
         SDL_Log("Erreur IMG_Init: %s\n", IMG_GetError());
@@ -17,14 +48,11 @@ int main()
     }
 
     SDL_Window *window_1 = SDL_CreateWindow(
-        "ma window",
-        100, 100,
-        800, 600,
-        SDL_WINDOW_SHOWN);
+        "ma window", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
 
-    if (window_1 == NULL)
+    if (!window_1)
     {
-        SDL_Log("Error : SDL window 1 creation - %s\n", SDL_GetError());
+        SDL_Log("Error : SDL window creation - %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
@@ -47,8 +75,10 @@ int main()
         SDL_Quit();
         return 1;
     }
-    float bg_scroll = 0.0f;
-    float bg_scroll_speed = 7;
+
+    int bg_1 = 0; // couche avant
+    int bg_2 = 0; // couche arrière
+    int bg_3 = 0; // nuages
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
@@ -64,50 +94,14 @@ int main()
 
         SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
         SDL_RenderClear(renderer);
-        // couche arriere
-        int bg_scroll_back = 0;
-        int bg_scroll_speed_back = 2;
-        bg_scroll_back += bg_scroll_speed_back;
-        if (bg_scroll_back >= 1000)
-            bg_scroll_back = 0;
-
-        SDL_SetTextureColorMod(background, 0, 240, 0);
-
-        SDL_Rect src_back1 = {bg_scroll_back, 380, 1000 - bg_scroll_back, 120};
-        SDL_Rect dest_back1 = {0, 440, 1000 - bg_scroll_back, 120}; // -> couche arriere qui est a une hauteur de 440
-
-        SDL_RenderCopy(renderer, background, &src_back1, &dest_back1);
-
-        if (bg_scroll_back > 0)
-        {
-            SDL_Rect src_back2 = {0, 380, bg_scroll_back, 120};
-            SDL_Rect dest_back2 = {1000 - bg_scroll_back, 440, bg_scroll_back, 120};
-            SDL_RenderCopy(renderer, background, &src_back2, &dest_back2);
-        }
-
-        // couche avant
-        static float bg_scroll_front = 0;
-        float bg_scroll_speed_front = 7;
-        bg_scroll_front += bg_scroll_speed_front;
-        if (bg_scroll_front >= 1000)
-            bg_scroll_front = 0;
-
-
-        SDL_Rect src_front1 = {(int)bg_scroll_front, 380, 1000 - (int)bg_scroll_front, 120};
-        SDL_Rect dest_front1 = {0, 480, 1000 - (int)bg_scroll_front, 120};
-        SDL_SetTextureColorMod(background, 0, 255, 0);
-        SDL_RenderCopy(renderer, background, &src_front1, &dest_front1);
-
-        if (bg_scroll_front > 0)
-        {
-            SDL_Rect src_front2 = {0, 380, bg_scroll_front, 120};
-            SDL_Rect dest_front2 = {1000 - bg_scroll_front, 480, bg_scroll_front, 120};
-            SDL_RenderCopy(renderer, background, &src_front2, &dest_front2);
-        }
+        ajoutefond(&bg_3, 1, 0, 380, 1000, 120, 420, background, renderer, 200, 200, 200);
+        ajoutefond(&bg_2, 2, 0, 380, 1000, 120, 440, background, renderer, 0, 200, 0);
+        ajoutefond(&bg_1, 4, 0, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);
+        SDL_Delay(16); // ~60 FPS
     }
+
     SDL_DestroyTexture(background);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window_1);
