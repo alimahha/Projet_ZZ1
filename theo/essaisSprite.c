@@ -6,13 +6,16 @@
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
 
-int main(int argc, char* argv[]) {
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+int main(int argc, char *argv[])
+{
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
         printf("SDL_Init Error: %s\n", SDL_GetError());
         return 1;
     }
 
-    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG)) {
+    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG))
+    {
         printf("IMG_Init Error: %s\n", IMG_GetError());
         SDL_Quit();
         return 1;
@@ -22,7 +25,8 @@ int main(int argc, char* argv[]) {
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           WINDOW_WIDTH, WINDOW_HEIGHT,
                                           SDL_WINDOW_OPENGL);
-    if (!window) {
+    if (!window)
+    {
         printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
         IMG_Quit();
         SDL_Quit();
@@ -31,7 +35,8 @@ int main(int argc, char* argv[]) {
 
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
                                                 SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    if (!renderer) {
+    if (!renderer)
+    {
         SDL_DestroyWindow(window);
         printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
         IMG_Quit();
@@ -40,8 +45,28 @@ int main(int argc, char* argv[]) {
     }
 
     // Chargement des surfaces
-    SDL_Surface *cloudsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/cloudLayerB1.png");
-    SDL_Surface *mountainsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/mountains.png");
-    SDL_Surface *hillsSurf = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/hills.png");
+    SDL_Surface *clouds = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/cloudLayerB1.png");
+    SDL_Surface *mountains = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/mountains.png");
+    SDL_Surface *hills = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/hills.png");
 
+    if (!clouds || !mountains || !hills)
+    {
+        printf("IMG_Load Error: %s\n", IMG_GetError());
+        SDL_FreeSurface(clouds);
+        SDL_FreeSurface(mountains);
+        SDL_FreeSurface(hills);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window);
+        IMG_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    // Création des textures
+    SDL_Texture *cloudsTex = SDL_CreateTextureFromSurface(renderer, clouds);
+    SDL_Texture *mountainsTex = SDL_CreateTextureFromSurface(renderer, mountains);
+    SDL_Texture *hillsTex = SDL_CreateTextureFromSurface(renderer, hills);
+    SDL_FreeSurface(clouds);
+    SDL_FreeSurface(mountains);
+    SDL_FreeSurface(hills);
 }
