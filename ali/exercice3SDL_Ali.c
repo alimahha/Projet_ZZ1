@@ -157,9 +157,12 @@ int main()
         [HIT] = {hit_frames, 1, 1000}};
 
     // Position du personnage
-    float ground_level = (float)(SCREEN_HEIGHT - 128 - 100); // position Y du sol
-    SDL_Rect dest = {100, (int)ground_level, 128, 128};      // rectangle de destination pour afficher le sprite
-    float posY = ground_level;                               // position Y réelle (float pour le saut)
+    int sol_layer_index = NUM_LAYERS - 1; // Layer 5
+    int sol_y = SCREEN_HEIGHT - layers[sol_layer_index].height + 8;
+    float ground_level = (float)(sol_y - 128 + 18);
+
+    SDL_Rect dest = {100, (int)ground_level, 128, 128}; // rectangle de destination pour afficher le sprite
+    float posY = ground_level;                          // position Y réelle (float pour le saut)
 
     // Animation courante
     enum AnimType current_animation = IDLE;
@@ -318,7 +321,7 @@ int main()
         if (layers[i].offset >= layers[i].width)
             layers[i].offset -= layers[i].width;
 
-        int sol_y = SCREEN_HEIGHT - layers[i].height + 8;
+        int sol_y = SCREEN_HEIGHT - layers[i].height + 18;
 
         for (int x = -layers[i].width + (int)layers[i].offset; x < SCREEN_WIDTH; x += layers[i].width)
         {
