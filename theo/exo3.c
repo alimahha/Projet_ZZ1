@@ -56,15 +56,14 @@ int main(int argc, char *argv[])
         "assets/forest/forest_long.png",
         "assets/forest/forest_short.png"};
 
-    // Tableau contenant les vitesses de déplacement de chaque couche
+    // Tableau contenant les vitesses de déplacement de chaque couche        
     float assetsSpeeds[LAYER_COUNT] = {
-        0.05f, // moon
-        0.2f,  // mountain
-        0.4f,  // back
-        0.6f,  // mid
-        0.8f,  // long
-        1.0f   // short (avant-plan)
-    };
+        0.05f,
+        0.2f,
+        0.4f,
+        0.6f,
+        0.8f,
+        1.0f};
 
     // On déclare un tableau de textures et deux tableaux contenants les dimensions de chaque texture
     SDL_Texture *textures[LAYER_COUNT];
@@ -93,15 +92,17 @@ int main(int argc, char *argv[])
     }
 
     // Chargement des 9 sprites de l'oiseau
-    SDL_Texture *bird_frames[BIRD_FRAME_COUNT];
+    SDL_Texture *bird_frames[BIRD_FRAME_COUNT]; // Tableau qui va contenir les 9 textures
     int bird_w, bird_h;
 
+    // Boucle permettant de load les surfaces grâces aux différentes tiles
     for (int i = 0; i < BIRD_FRAME_COUNT; ++i)
     {
         char filename[64];
-        sprintf(filename, sizeof(filename), "sprite/t%d.png", i + 1);
+        snprintf(filename, sizeof(filename), "sprite/t%d.png", i + 1);
 
         SDL_Surface *surface = IMG_Load(filename);
+        // Traitement en cas d'erreur
         if (!surface)
         {
             printf("IMG_Load Error on %s: %s\n", filename, IMG_GetError());
@@ -115,6 +116,7 @@ int main(int argc, char *argv[])
             SDL_Quit();
             return 1;
         }
+        // Si tout s'est bien passé on crée les textures grâce aux surfaces
         bird_frames[i] = SDL_CreateTextureFromSurface(renderer, surface);
         SDL_QueryTexture(bird_frames[i], NULL, NULL, &bird_w, &bird_h);
         SDL_FreeSurface(surface);
@@ -123,15 +125,17 @@ int main(int argc, char *argv[])
     Uint32 last_frame_time = SDL_GetTicks();
     Uint32 frame_delay = 100; // 100 ms par frame
     int current_bird_frame = 0;
+
+    // Création de l'oiseau en le centrant
     SDL_Rect bird_dst = {
-        WINDOW_WIDTH / 2 - bird_w,
-        WINDOW_HEIGHT / 2 - bird_h,
+        WINDOW_WIDTH / 2 - bird_w / 2,
+        WINDOW_HEIGHT / 2 - bird_h / 2,
         bird_w,
         bird_h};
 
-    // Variable qui simule une caméra, en réalité elle permet juste d'implémenter le décalage des différentes images vers la gauche
+    // Variable simulant une caméra, en réalité elle permet juste d'implémenter le décalage des différentes images vers la gauche
     float cameraX = 0.0f;
-    float cameraSpeedPerFrame = 20.0f; // Vitesse d'avancement de la caméra par frame
+    float cameraSpeedPerFrame = 15.0f; // vitesse de défilement
     bool running = true;
 
     while (running)
@@ -144,17 +148,32 @@ int main(int argc, char *argv[])
                 running = false;
         }
 
-        cameraX += cameraSpeedPerFrame;
+        const Uint8 *keyboard = SDL_GetKeyboardState(NULL);
 
-        SDL_SetRenderDrawColor(renderer, 135, 206, 255, 255); // ciel bleu clair
+        // Déplacement vertical de l'oiseau
+        if (keyboard[SDL_SCANCODE_UP])
+            bird_dst.y -= 5;
+        if (keyboard[SDL_SCANCODE_DOWN])
+            bird_dst.y += 5;
+
+        // Empêche l'oiseau de sortir de l'écran
+        if (bird_dst.y < 0)
+            bird_dst.y = 0;
+        if (bird_dst.y + bird_dst.h > WINDOW_HEIGHT)
+            bird_dst.y = WINDOW_HEIGHT - bird_dst.h;
+
+        // Avance le fond uniquement si flèche droite pressée
+        if (keyboard[SDL_SCANCODE_RIGHT])
+            cameraX += cameraSpeedPerFrame;
+
+        SDL_SetRenderDrawColor(renderer, 135, 206, 255, 255); // bleu ciel
         SDL_RenderClear(renderer);
 
-        // Rendu de chaque couche
+        // Rendu des couches avec effet parallaxe
         for (int i = 0; i < LAYER_COUNT; ++i)
         {
             // Calcul de l'offset (décalage) pour chaque couche, le coefficient multiplicateur permet d'implémenter l'effet parallaxe avec différentes vitesses
             int offset = ((int)(cameraX * assetsSpeeds[i])) % texWidths[i]; // Le modulo permet de cycler l'offset pour qu'il ne dépasse pas la weight de la texture
-
             // Mise à l'échelle des dimensions
             int w = texWidths[i] * SCALE;
             int h = texHeights[i] * SCALE;
@@ -171,20 +190,22 @@ int main(int argc, char *argv[])
             }
         }
 
-        // Mise à jour de l’animation de l’oiseau
+        // Mise à jour animation oiseau
         Uint32 current_time = SDL_GetTicks();
         if (current_time - last_frame_time >= frame_delay)
         {
+            // Si assez de temps s'est écoulé, on change l'indice de frame de l'oiseau, on utilise le modulo pour cycler
             current_bird_frame = (current_bird_frame + 1) % BIRD_FRAME_COUNT;
             last_frame_time = current_time;
         }
 
+        // On affiche la frame actuelle
         SDL_RenderCopy(renderer, bird_frames[current_bird_frame], NULL, &bird_dst);
 
         SDL_RenderPresent(renderer);
     }
 
-    // Nettoyage
+    // On supprime les différentes textures, renderer et window avant de quitter le programme
     for (int i = 0; i < BIRD_FRAME_COUNT; ++i)
         SDL_DestroyTexture(bird_frames[i]);
     for (int i = 0; i < LAYER_COUNT; ++i)
