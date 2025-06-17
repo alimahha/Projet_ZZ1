@@ -168,6 +168,26 @@ int main()
             current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
         }
 
+
+
+                if (!onGround)
+        {
+            velY += gravity;
+            posY += velY;
+
+            if (posY >= ground_level)
+            {
+                posY = ground_level;
+                velY = 0;
+                onGround = true;
+            }
+            dest.y = (int)posY;
+        }
+        else
+        {
+            posY = (float)dest.y;
+        }
+
         
 
         Animation anim = animations[current_animation];
