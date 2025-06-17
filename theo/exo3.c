@@ -1,0 +1,140 @@
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include <stdio.h>
+#include <stdbool.h>
+
+#define WINDOW_WIDTH 800
+#define WINDOW_HEIGHT 600
+#define SCALE 0.25f  // Zoom arrière
+#define LAYER_COUNT 6
+
+int main(int argc, char *argv[])
+{
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        printf("SDL_Init Error: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG))
+    {
+        printf("IMG_Init Error: %s\n", IMG_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Window *window = SDL_CreateWindow("Parallax 6 Couches",
+                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                          WINDOW_WIDTH, WINDOW_HEIGHT,
+                                          SDL_WINDOW_OPENGL);
+    if (!window)
+    {
+        printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
+        IMG_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
+                                                SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    if (!renderer)
+    {
+        SDL_DestroyWindow(window);
+        printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
+        IMG_Quit();
+        SDL_Quit();
+        return 1;
+    }
+
+    const char *layerFiles[LAYER_COUNT] = {
+        "parallax/forest/forest_moon.png",
+        "parallax/forest/forest_mountain.png",
+        "parallax/forest/forest_back.png",
+        "parallax/forest/forest_mid.png",
+        "parallax/forest/forest_long.png",
+        "parallax/forest/forest_short.png"};
+
+    float parallaxSpeeds[LAYER_COUNT] = {
+        0.05f,  // moon
+        0.2f,   // mountain
+        0.4f,   // back
+        0.6f,   // mid
+        0.8f,   // long
+        1.0f    // short (avant-plan)
+    };
+
+    SDL_Texture *textures[LAYER_COUNT];
+    int texWidths[LAYER_COUNT], texHeights[LAYER_COUNT];
+
+    // Chargement des textures
+    for (int i = 0; i < LAYER_COUNT; ++i)
+    {
+        SDL_Surface *surface = IMG_Load(layerFiles[i]);
+        if (!surface)
+        {
+            printf("IMG_Load Error on %s: %s\n", layerFiles[i], IMG_GetError());
+            for (int j = 0; j < i; ++j)
+                SDL_DestroyTexture(textures[j]);
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            IMG_Quit();
+            SDL_Quit();
+            return 1;
+        }
+
+        textures[i] = SDL_CreateTextureFromSurface(renderer, surface);
+        SDL_QueryTexture(textures[i], NULL, NULL, &texWidths[i], &texHeights[i]);
+        SDL_FreeSurface(surface);
+    }
+
+    float cameraX = 0.0f;
+    float cameraSpeedPerFrame = 20.0f;
+    bool running = true;
+
+    while (running)
+    {
+        // Gestion des événements
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_QUIT)
+                running = false;
+        }
+
+        cameraX += cameraSpeedPerFrame;
+
+        SDL_SetRenderDrawColor(renderer, 135, 206, 255, 255); // ciel bleu clair
+        SDL_RenderClear(renderer);
+
+        // Rendu de chaque couche
+        for (int i = 0; i < LAYER_COUNT; ++i)
+        {
+            int offset = ((int)(cameraX * parallaxSpeeds[i])) % texWidths[i];
+
+            int w = texWidths[i] * SCALE;
+            int h = texHeights[i] * SCALE;
+
+            for (int j = -1; j <= 1; ++j)
+            {
+                SDL_Rect dst = {
+                    -offset * SCALE + j * w,
+                    WINDOW_HEIGHT - h,
+                    w,
+                    h};
+                SDL_RenderCopy(renderer, textures[i], NULL, &dst);
+            }
+        }
+
+        SDL_RenderPresent(renderer);
+    }
+
+    // Nettoyage
+    for (int i = 0; i < LAYER_COUNT; ++i)
+        SDL_DestroyTexture(textures[i]);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    IMG_Quit();
+    SDL_Quit();
+
+    return 0;
+}
