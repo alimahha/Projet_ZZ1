@@ -100,7 +100,7 @@ int main()
     }
 
     SDL_Window *window_1 = SDL_CreateWindow(
-        "ma window", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
+        "parallaxe", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
 
     if (!window_1)
     {
@@ -140,11 +140,21 @@ int main()
     {
         while (SDL_PollEvent(&event))
         {
-            if (event.type == SDL_QUIT ||
-                (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE))
+            switch (event.type)
+            {
+            case SDL_QUIT:
                 program_on = SDL_FALSE;
-        }
+                break;
+            case SDL_KEYDOWN:
+                switch (event.key.keysym.sym)
+                {
+                    case SDLK_SPACE:
+                    
+                        break;
+                }
+            }
 
+        }
         SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
         SDL_RenderClear(renderer);
         ajoutefond(&bg_3, 1, 0, 208, 1000, 377 - 208, 340, background, renderer, 200, 200, 200);
@@ -152,23 +162,21 @@ int main()
         SDL_SetTextureColorMod(background, 255, 255, 255);
 
         afficheElementScroll(
-            &maison, 2, // même vitesse que le fond avant ?
-            500,               // position dans le fond où est posée la maison
-            400,         // position à l'écran (sur les vagues de hauteur 480)
+            &maison, 2,
+            500,
+            400,
             &src_maison,
             background,
             renderer,
-            1000 // largeur du fond
-        );
+            1000);
         ajoutefond(&bg_1, 4, 0, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
-    }
 
-    SDL_DestroyTexture(background);
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window_1);
-    SDL_Quit();
-    return 0;
-}
+        SDL_DestroyTexture(background);
+        SDL_DestroyRenderer(renderer);
+        SDL_DestroyWindow(window_1);
+        SDL_Quit();
+        return 0;
+    }
