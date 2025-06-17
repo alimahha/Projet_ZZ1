@@ -9,13 +9,11 @@ typedef struct bird {
     int spritenumber;
 } bird;
 
-typedef struct coin {
+typedef struct pomme {
     int x, y;
     int speed;
     SDL_Rect src;
-} coin;
-
-// Ajoute ici les fonctions `ajoutefond`, `afficheElementScroll`, et `font` (identiques à celles de ton code précédent)
+} pomme;
 
 void ajoutefond(
     int *scroll_x, int speed,
@@ -87,7 +85,7 @@ int main() {
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
 
-    SDL_Window *window = SDL_CreateWindow("Oiseau & Pièces", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
+    SDL_Window *window = SDL_CreateWindow("Oiseau & Pommes", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     SDL_Texture *background = IMG_LoadTexture(renderer, "bgElements_spritesheet.png");
     SDL_Texture *imgbirds = IMG_LoadTexture(renderer, "birds.png");
@@ -105,12 +103,12 @@ int main() {
     bird *mybird = malloc(sizeof(bird));
     *mybird = (bird){100, 100, 0};
 
-    coin *coins = malloc(sizeof(coin) * 5);
+    pomme *pommes = malloc(sizeof(pomme) * 5);
     for (int i = 0; i < 5; i++) {
-        coins[i].x = rand() % 800;
-        coins[i].y = rand() % 200 - 300; // Position initiale au-dessus de l'écran
-        coins[i].speed = 3 + rand() % 3;
-        coins[i].src = (SDL_Rect){0, 0, 360, 360}; // ajuster selon la taille réelle de votre sprite
+        pommes[i].x = rand() % 800;
+        pommes[i].y = rand() % 200 - 300; // Position initiale au-dessus de l'écran
+        pommes[i].speed = 3 + rand() % 3;
+        pommes[i].src = (SDL_Rect){0, 0, 360, 360}; // ajuster selon la taille réelle de votre sprite
     }
 
     SDL_Event event;
@@ -159,18 +157,18 @@ int main() {
 
         // Dessin des pomme
         for (int i = 0; i < 5; i++) {
-            coins[i].y += coins[i].speed;
-            if (coins[i].y > 600) {
-                coins[i].y = -rand() % 300;
-                coins[i].x = rand() % 800;
+            pommes[i].y += pommes[i].speed;
+            if (pommes[i].y > 600) {
+                pommes[i].y = -rand() % 300;
+                pommes[i].x = rand() % 800;
             }
 
-            SDL_Rect dest_coin = {coins[i].x, coins[i].y, 40, 40};
-            SDL_RenderCopy(renderer, imgapple, &coins[i].src, &dest_coin);
+            SDL_Rect dest_pomme = {pommes[i].x, pommes[i].y, 40, 40};
+            SDL_RenderCopy(renderer, imgapple, &pommes[i].src, &dest_pomme);
 
-            if (check_collision(dest1, dest_coin)) {
-                coins[i].y = -rand() % 300;
-                coins[i].x = rand() % 800;
+            if (check_collision(dest1, dest_pomme)) {
+                pommes[i].y = -rand() % 300;
+                pommes[i].x = rand() % 800;
                 printf("Pomme attrapée !\n");
             }
         }
@@ -179,7 +177,7 @@ int main() {
         SDL_Delay(16);
     }
 
-    free(bg_1); free(bg_2); free(bg_3); free(maison); free(src_maison); free(mybird); free(coins);
+    free(bg_1); free(bg_2); free(bg_3); free(maison); free(src_maison); free(mybird); free(pommes);
     SDL_DestroyTexture(background);
     SDL_DestroyTexture(imgbirds);
     SDL_DestroyTexture(imgapple);
