@@ -6,16 +6,13 @@
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
 
-int main(int argc, char *argv[])
-{
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
-    {
+int main(int argc, char* argv[]) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         printf("SDL_Init Error: %s\n", SDL_GetError());
         return 1;
     }
 
-    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG))
-    {
+    if (!(IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG)) {
         printf("IMG_Init Error: %s\n", IMG_GetError());
         SDL_Quit();
         return 1;
@@ -24,9 +21,8 @@ int main(int argc, char *argv[])
     SDL_Window *window = SDL_CreateWindow("Parallax 3 Couches",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           WINDOW_WIDTH, WINDOW_HEIGHT,
-                                          SDL_WINDOW_OPENGL);
-    if (!window)
-    {
+                                          SDL_WINDOW_SHOWN);
+    if (!window) {
         printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
         IMG_Quit();
         SDL_Quit();
@@ -35,8 +31,7 @@ int main(int argc, char *argv[])
 
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1,
                                                 SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    if (!renderer)
-    {
+    if (!renderer) {
         SDL_DestroyWindow(window);
         printf("SDL_CreateRenderer Error: %s\n", SDL_GetError());
         IMG_Quit();
@@ -49,8 +44,7 @@ int main(int argc, char *argv[])
     SDL_Surface *mountains = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/mountains.png");
     SDL_Surface *hills = IMG_Load("kenney_background-elements-redux/Backgrounds/Elements/hills.png");
 
-    if (!clouds || !mountains || !hills)
-    {
+    if (!clouds || !mountains || !hills) {
         printf("IMG_Load Error: %s\n", IMG_GetError());
         SDL_FreeSurface(clouds);
         SDL_FreeSurface(mountains);
@@ -79,4 +73,16 @@ int main(int argc, char *argv[])
     SDL_QueryTexture(cloudsTex, NULL, NULL, &cloudsW, &cloudsH);
     SDL_QueryTexture(mountainsTex, NULL, NULL, &mountainsW, &mountainsH);
     SDL_QueryTexture(hillsTex, NULL, NULL, &hillsW, &hillsH);
+
+    float cameraX = 0.0f;
+    float cameraSpeedPerFrame = 2.0f;
+
+    bool running = true;
+
+    while (running) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT)
+                running = false;
+        }
 }
