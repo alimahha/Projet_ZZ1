@@ -88,6 +88,21 @@ int main()
         [JUMP] = {jump_frames, 1, 1000},
         [HIT] = {hit_frames, 1, 1000}};
 
+    // Nettoyage
+    for (int i = 0; i < 1; i++)
+        SDL_DestroyTexture(idle_frames[i]);
+    for (int i = 0; i < 1; i++)
+    {
+        SDL_DestroyTexture(walk_a_frames[i]);
+        SDL_DestroyTexture(walk_b_frames[i]);
+        SDL_DestroyTexture(climb_a_frames[i]);
+        SDL_DestroyTexture(climb_b_frames[i]);
+    }
+    for (int i = 0; i < 1; i++)
+    {
+        SDL_DestroyTexture(jump_frames[i]);
+        SDL_DestroyTexture(hit_frames[i]);
+    }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     IMG_Quit();
