@@ -156,6 +156,20 @@ int main()
             current_animation = HIT;
         }
 
+                else if (keys[SDL_SCANCODE_UP])
+        {
+            dest.y -= 3;
+
+            if (now - last_climb_toggle_time > 200)
+            {
+                toggle_climb = !toggle_climb;
+                last_climb_toggle_time = now;
+            }
+            current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
+        }
+
+        
+
         Animation anim = animations[current_animation];
 
         if (anim.frame_count > 1)
