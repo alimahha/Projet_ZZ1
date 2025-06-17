@@ -136,7 +136,7 @@ int main(int argc, char *argv[])
     SDL_Texture *textures[LAYER_COUNT];
     int texWidths[LAYER_COUNT], texHeights[LAYER_COUNT];
 
-    // Chargement des textures
+    // Chargement des textures pour le fond
     for (int i = 0; i < LAYER_COUNT; i++)
     {
         SDL_Surface *surface = IMG_Load(layerFiles[i]);
@@ -298,7 +298,7 @@ int main(int argc, char *argv[])
             int h = texHeights[i] * SCALE;
             
             // La boucle permet de faire 3 copies décalées tout les w, de manière à ce qu'il y ait toujours quelque chose d'affiché
-            for (int j = -1; j <= 1; j++)
+            for (int j = 0; j <= 1; j++)
             {
                 SDL_Rect dst = {
                     -offset * SCALE + j * w,
