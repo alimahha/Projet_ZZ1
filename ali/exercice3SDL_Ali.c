@@ -168,7 +168,7 @@ int main()
         // Saut
         if (keys[SDL_SCANCODE_SPACE] && onGround)
         {
-            velY = -10.0f;
+            velY = -15.0f;
             onGround = false;
             current_animation = JUMP;
         }
