@@ -5,7 +5,7 @@
 
 #define WINDOW_WIDTH 800
 #define WINDOW_HEIGHT 600
-#define SCALE 0.25f  // Zoom arrière
+#define SCALE 0.25f // Zoom arrière
 #define LAYER_COUNT 6
 #define BIRD_FRAME_COUNT 9
 
@@ -58,12 +58,12 @@ int main(int argc, char *argv[])
 
     // Tableau contenant les vitesses de déplacement de chaque couche
     float assetsSpeeds[LAYER_COUNT] = {
-        0.05f,  // moon
-        0.2f,   // mountain
-        0.4f,   // back
-        0.6f,   // mid
-        0.8f,   // long
-        1.0f    // short (avant-plan)
+        0.05f, // moon
+        0.2f,  // mountain
+        0.4f,  // back
+        0.6f,  // mid
+        0.8f,  // long
+        1.0f   // short (avant-plan)
     };
 
     // On déclare un tableau de textures et deux tableaux contenants les dimensions de chaque texture
@@ -89,6 +89,34 @@ int main(int argc, char *argv[])
         // Si tout s'est bien passé, on remplit le tableau de textures avec la surface chargée
         textures[i] = SDL_CreateTextureFromSurface(renderer, surface);
         SDL_QueryTexture(textures[i], NULL, NULL, &texWidths[i], &texHeights[i]);
+        SDL_FreeSurface(surface);
+    }
+
+    // Chargement des 9 sprites de l'oiseau
+    SDL_Texture *bird_frames[BIRD_FRAME_COUNT];
+    int bird_w, bird_h;
+
+    for (int i = 0; i < BIRD_FRAME_COUNT; ++i)
+    {
+        char filename[64];
+        sprintf(filename, sizeof(filename), "sprite/t%d.png", i + 1);
+
+        SDL_Surface *surface = IMG_Load(filename);
+        if (!surface)
+        {
+            printf("IMG_Load Error on %s: %s\n", filename, IMG_GetError());
+            for (int j = 0; j < i; ++j)
+                SDL_DestroyTexture(bird_frames[j]);
+            for (int j = 0; j < LAYER_COUNT; ++j)
+                SDL_DestroyTexture(textures[j]);
+            SDL_DestroyRenderer(renderer);
+            SDL_DestroyWindow(window);
+            IMG_Quit();
+            SDL_Quit();
+            return 1;
+        }
+        bird_frames[i] = SDL_CreateTextureFromSurface(renderer, surface);
+        SDL_QueryTexture(bird_frames[i], NULL, NULL, &bird_w, &bird_h);
         SDL_FreeSurface(surface);
     }
 
@@ -119,7 +147,7 @@ int main(int argc, char *argv[])
             int offset = ((int)(cameraX * assetsSpeeds[i])) % texWidths[i]; // Le modulo permet de cycler l'offset pour qu'il ne dépasse pas la weight de la texture
 
             // Mise à l'échelle des dimensions
-            int w = texWidths[i] * SCALE; 
+            int w = texWidths[i] * SCALE;
             int h = texHeights[i] * SCALE;
 
             // La boucle permet de faire 3 copies décalées tout les w, de manière à ce qu'il y ait toujours quelque chose d'affiché
