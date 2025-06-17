@@ -2,10 +2,11 @@
 #include <SDL2/SDL.h>
 #include <stdio.h>
 
-struct bird{
-    int x,y;
+typedef struct bird
+{
+    int x, y;
     int spritenumber;
-}bird;
+} bird;
 
 void ajoutefond(
     int *scroll_x,               // Pointeur vers la position de défilement horizontale (modifiée à chaque frame)
@@ -89,7 +90,7 @@ void afficheElementScroll(
     }
 }
 
-void font(SDL_Renderer *renderer,SDL_Texture *background,int *bg_1,int *bg_2,int *bg_3,int *maison,SDL_Rect *src_maison)
+void font(SDL_Renderer *renderer, SDL_Texture *background, int *bg_1, int *bg_2, int *bg_3, int *maison, SDL_Rect *src_maison)
 {
     SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
     SDL_RenderClear(renderer);
@@ -105,9 +106,7 @@ void font(SDL_Renderer *renderer,SDL_Texture *background,int *bg_1,int *bg_2,int
         background,
         renderer,
         1000);
-    ajoutefond(bg_1, 4, 0, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
-
-    SDL_RenderPresent(renderer);
+    ajoutefond(bg_1, 4, 0, 380, 999, 120, 480, background, renderer, 0, 255, 0);
 }
 
 int main()
@@ -145,6 +144,7 @@ int main()
     }
 
     SDL_Texture *background = IMG_LoadTexture(renderer, "bgElements_spritesheet.png");
+    SDL_Texture *imgbirds = IMG_LoadTexture(renderer, "birds.png");
     if (!background)
     {
         printf("Erreur chargement sprite : %s\n", SDL_GetError());
@@ -154,26 +154,32 @@ int main()
         return 1;
     }
 
+
     int *bg_1 = NULL;   // couche avant
     int *bg_2 = NULL;   // couche arrière
     int *bg_3 = NULL;   // nuages
     int *maison = NULL; // maison
-    bg_1=(int*)malloc(sizeof(int));
-    bg_2=(int*)malloc(sizeof(int));
-    bg_3=(int*)malloc(sizeof(int));
-    maison=(int*)malloc(sizeof(int));
-    (*bg_1)=0;
-    (*bg_2)=0;
-    (*bg_3)=0;
-    (*maison)=0;
-    SDL_Rect *src_maison=(SDL_Rect*)malloc(sizeof(SDL_Rect));
-    src_maison->x=535;
-    src_maison->y=885;
-    src_maison->w=188;
-    src_maison->h=122;
+    bg_1 = malloc(sizeof(int));
+    bg_2 = malloc(sizeof(int));
+    bg_3 = malloc(sizeof(int));
+    maison = malloc(sizeof(int));
+    (*bg_1) = 0;
+    (*bg_2) = 0;
+    (*bg_3) = 0;
+    (*maison) = 0;
+    SDL_Rect *src_maison = malloc(sizeof(SDL_Rect));
+    src_maison->x = 535;
+    src_maison->y = 885;
+    src_maison->w = 188;
+    src_maison->h = 122;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    
+    bird *mybird = malloc(sizeof(bird));
+    mybird->x = 100;
+    mybird->y = 100;
+    mybird->spritenumber = 0;
+    int count=0;
+    int depbirdx=-200;
     while (program_on)
     {
         while (SDL_PollEvent(&event))
@@ -192,13 +198,36 @@ int main()
                 }
             }
         }
-        font(renderer,background,bg_1,bg_2,bg_3,maison,src_maison);
+        font(renderer, background, bg_1, bg_2, bg_3, maison, src_maison);
+        
+        SDL_Rect src1 = {
+            (mybird->spritenumber % 3) * 1000,            // point de départ horizontal dans la texture
+            (mybird->spritenumber / 3) * 1000,            // point de départ vertical dans la texture
+            1000, // largeur restante à afficher
+            1000             // hauteur du sprite
+        };
+        SDL_Rect dest1 = {
+            depbirdx,                    // destination X à l'écran (on commence à gauche)
+            100, // destination Y à l'écran
+            200, // même largeur que src1
+            210             // même hauteur que src1
+        };
+        SDL_RenderCopy(renderer, imgbirds, &src1, &dest1);
+        SDL_RenderPresent(renderer);
+        if (count==7){
+           mybird->spritenumber=(mybird->spritenumber+1)%6;
+            count=0;
+        }
 
+        depbirdx+=5;
+        count++;
+        if(depbirdx>900){
+          depbirdx=-200;
+        }
         SDL_Delay(16);
     }
 
-
-
+    //free(mybird);
     free(bg_1);
     free(bg_2);
     free(bg_3);
