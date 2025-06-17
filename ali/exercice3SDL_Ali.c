@@ -4,6 +4,25 @@
 #define SCREEN_WIDTH 1920
 #define SCREEN_HEIGHT 1080
 
+typedef struct
+{
+    SDL_Texture **frames;
+    int frame_count;
+    int frame_duration;
+} Animation;
+
+enum AnimType
+{
+    IDLE,
+    WALK_A,
+    WALK_B,
+    CLIMB_A,
+    CLIMB_B,
+    JUMP,
+    HIT,
+    NUM_ANIMATIONS
+};
+
 int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -39,6 +58,35 @@ int main()
         return 1;
     }
 
+    SDL_Texture *idle_frames[1];
+    idle_frames[0] = IMG_LoadTexture(renderer, "character_yellow_idle.png");
+
+    SDL_Texture *walk_a_frames[1];
+    walk_a_frames[0] = IMG_LoadTexture(renderer, "character_yellow_walk_a.png");
+
+    SDL_Texture *walk_b_frames[1];
+    walk_b_frames[0] = IMG_LoadTexture(renderer, "character_yellow_walk_b.png");
+
+    SDL_Texture *climb_a_frames[1];
+    climb_a_frames[0] = IMG_LoadTexture(renderer, "character_yellow_climb_a.png");
+
+    SDL_Texture *climb_b_frames[1];
+    climb_b_frames[0] = IMG_LoadTexture(renderer, "character_yellow_climb_b.png");
+
+    SDL_Texture *jump_frames[1];
+    jump_frames[0] = IMG_LoadTexture(renderer, "character_yellow_jump.png");
+
+    SDL_Texture *hit_frames[1];
+    hit_frames[0] = IMG_LoadTexture(renderer, "character_yellow_hit.png");
+
+    Animation animations[NUM_ANIMATIONS] = {
+        [IDLE] = {idle_frames, 1, 1000},
+        [WALK_A] = {walk_a_frames, 1, 150},
+        [WALK_B] = {walk_b_frames, 1, 150},
+        [CLIMB_A] = {climb_a_frames, 1, 200},
+        [CLIMB_B] = {climb_b_frames, 1, 200},
+        [JUMP] = {jump_frames, 1, 1000},
+        [HIT] = {hit_frames, 1, 1000}};
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
