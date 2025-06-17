@@ -148,13 +148,13 @@ int main()
             case SDL_KEYDOWN:
                 switch (event.key.keysym.sym)
                 {
-                    case SDLK_SPACE:
-                    
-                        break;
+                case SDLK_SPACE:
+
+                    break;
                 }
             }
-
         }
+
         SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
         SDL_RenderClear(renderer);
         ajoutefond(&bg_3, 1, 0, 208, 1000, 377 - 208, 340, background, renderer, 200, 200, 200);
@@ -173,10 +173,10 @@ int main()
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
-
-        SDL_DestroyTexture(background);
-        SDL_DestroyRenderer(renderer);
-        SDL_DestroyWindow(window_1);
-        SDL_Quit();
-        return 0;
     }
+    SDL_DestroyTexture(background);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window_1);
+    SDL_Quit();
+    return 0;
+}
