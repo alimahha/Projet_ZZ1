@@ -7,6 +7,7 @@
 #define WINDOW_HEIGHT 600
 #define SCALE 0.25f  // Zoom arrière
 #define LAYER_COUNT 6
+#define BIRD_FRAME_COUNT 9
 
 int main(int argc, char *argv[])
 {
