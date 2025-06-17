@@ -1,311 +1,344 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include <SDL2/SDL_ttf.h>
 #include <stdbool.h>
+#include <stdlib.h>
+#include <time.h>
+#include <math.h>
 
-#define SCREEN_WIDTH 1920
-#define SCREEN_HEIGHT 1080
+// Dimensions de l’écran
+#define SCREEN_WIDTH    800
+#define SCREEN_HEIGHT   600
 
-// Structure pour une animation
-typedef struct
-{
-    SDL_Texture **frames; // tableau de textures (les images de l'animation)
-    int frame_count;      // nombre de frames
-    int frame_duration;   // durée d'affichage de chaque frame (en ms)
+// Parallaxe
+#define NUM_LAYERS      6       
+
+// Objectifs du jeu
+#define REQUIRED_COINS  15     
+#define TIME_LIMIT_MS   30000
+
+// Pièces
+#define MAX_COINS               20      
+#define LEVEL_WIDTH             (SCREEN_WIDTH * 5)
+#define COIN_SPREAD             (LEVEL_WIDTH / MAX_COINS)
+#define COIN_SIZE               24      // taille de la hitbox/texture des pièces
+#define MAX_COIN_HEIGHT_OFFSET  200     // hauteur max au-dessus du sol
+
+typedef enum {
+    STATE_PLAYING,
+    STATE_WON,
+    STATE_LOST
+} GameState;
+
+typedef struct {
+    SDL_Texture *texture;
+    float scroll_factor;
+    float offset;
+    int width, height;
+} ParallaxLayer;
+
+typedef struct {
+    SDL_Texture **frames;
+    int frame_count;
+    int frame_duration;
 } Animation;
 
-// Types d'animations disponibles
-enum AnimType
-{
-    IDLE,
-    WALK_A,
-    WALK_B,
-    CLIMB_A,
-    CLIMB_B,
-    JUMP,
-    HIT,
-    NUM_ANIMATIONS // sert à définir la taille du tableau d'animations
-};
+enum AnimType { IDLE, WALK_A, WALK_B, CLIMB_A, CLIMB_B, JUMP, HIT, NUM_ANIMATIONS };
 
-int main()
-{
-    // Initialisation SDL
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
-    {
-        SDL_Log("SDL_Init error: %s", SDL_GetError());
-        return 1;
-    }
+typedef struct {
+    SDL_Rect rect;
+    SDL_Texture *tex;
+    bool collected;
+} Coin;
 
-    // Initialisation de SDL_image pour PNG
-    if (IMG_Init(IMG_INIT_PNG) != IMG_INIT_PNG)
-    {
-        SDL_Log("IMG_Init error: %s", IMG_GetError());
-        SDL_Quit();
-        return 1;
-    }
+int main() {
+    SDL_Init(SDL_INIT_VIDEO);
+    IMG_Init(IMG_INIT_PNG);
+    TTF_Init();
+    srand((unsigned)time(NULL));
 
-    // Création de la fenêtre
-    SDL_Window *window = SDL_CreateWindow("Multiple Animations",
-                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                          SCREEN_WIDTH, SCREEN_HEIGHT, 0);
-    if (!window)
-    {
-        SDL_Log("SDL_CreateWindow error: %s", SDL_GetError());
-        IMG_Quit();
-        SDL_Quit();
-        return 1;
-    }
-
-    // Création du renderer
+    SDL_Window *window = SDL_CreateWindow("Camera & Parallax with Coins",
+        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        SCREEN_WIDTH, SCREEN_HEIGHT, 0);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    if (!renderer)
-    {
-        SDL_Log("SDL_CreateRenderer error: %s", SDL_GetError());
-        SDL_DestroyWindow(window);
-        IMG_Quit();
-        SDL_Quit();
+
+    // Chargement de la police
+    TTF_Font *font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 24);
+    if (!font) {
+        SDL_Log("Échec de TTF_OpenFont: %s", TTF_GetError());
         return 1;
     }
+    SDL_Color white = {255,255,255,255};
 
-    // Chargement des frames de chaque animation (1 image par animation ici)
-    SDL_Texture *idle_frames[1];
-    idle_frames[0] = IMG_LoadTexture(renderer, "character_yellow_idle.png");
-
-    SDL_Texture *walk_a_frames[1];
-    walk_a_frames[0] = IMG_LoadTexture(renderer, "character_yellow_walk_a.png");
-
-    SDL_Texture *walk_b_frames[1];
-    walk_b_frames[0] = IMG_LoadTexture(renderer, "character_yellow_walk_b.png");
-
-    SDL_Texture *climb_a_frames[1];
-    climb_a_frames[0] = IMG_LoadTexture(renderer, "character_yellow_climb_a.png");
-
-    SDL_Texture *climb_b_frames[1];
-    climb_b_frames[0] = IMG_LoadTexture(renderer, "character_yellow_climb_b.png");
-
-    SDL_Texture *jump_frames[1];
-    jump_frames[0] = IMG_LoadTexture(renderer, "character_yellow_jump.png");
-
-    SDL_Texture *hit_frames[1];
-    hit_frames[0] = IMG_LoadTexture(renderer, "character_yellow_hit.png");
-
-    // Vérification que toutes les textures ont bien été chargées
-    SDL_Texture *all_textures[] = {
-        idle_frames[0],
-        walk_a_frames[0],
-        walk_b_frames[0],
-        climb_a_frames[0],
-        climb_b_frames[0],
-        jump_frames[0],
-        hit_frames[0]};
-    int num_textures = sizeof(all_textures) / sizeof(all_textures[0]);
-
-    for (int i = 0; i < num_textures; i++)
-    {
-        if (!all_textures[i])
-        {
-            SDL_Log("Erreur chargement texture %d : %s", i, SDL_GetError());
-            for (int j = 0; j < i; j++)
-                SDL_DestroyTexture(all_textures[j]);
-            SDL_DestroyRenderer(renderer);
-            SDL_DestroyWindow(window);
-            IMG_Quit();
-            SDL_Quit();
-            return 1;
-        }
+    // Couches parallaxe
+    const char *filenames[NUM_LAYERS] = {"0.png","1.png","2.png","3.png","4.png","5.png"};
+    ParallaxLayer layers[NUM_LAYERS];
+    for (int i = 0; i < NUM_LAYERS; ++i) {
+        SDL_Surface *surf = IMG_Load(filenames[i]);
+        layers[i].texture = SDL_CreateTextureFromSurface(renderer, surf);
+        SDL_FreeSurface(surf);
+        SDL_QueryTexture(layers[i].texture, NULL, NULL, &layers[i].width, &layers[i].height);
+        layers[i].scroll_factor = 0.2f + 0.15f * i;
+        layers[i].offset = 0;
     }
 
-    // Initialisation des animations
+    // Sol
+    int sol_layer_index = NUM_LAYERS - 1;
+    int sol_y = SCREEN_HEIGHT - layers[sol_layer_index].height + 23;
+    float ground_level = (float)(sol_y - 128 + 10);
+
+    // Animations personnage (inchangé)
+    SDL_Texture *idle_frames[1]   = { IMG_LoadTexture(renderer, "character_yellow_idle.png") };
+    SDL_Texture *walk_a_frames[1] = { IMG_LoadTexture(renderer, "character_yellow_walk_a.png") };
+    SDL_Texture *walk_b_frames[1] = { IMG_LoadTexture(renderer, "character_yellow_walk_b.png") };
+    SDL_Texture *climb_a_frames[1]= { IMG_LoadTexture(renderer, "character_yellow_climb_a.png") };
+    SDL_Texture *climb_b_frames[1]= { IMG_LoadTexture(renderer, "character_yellow_climb_b.png") };
+    SDL_Texture *jump_frames[1]    = { IMG_LoadTexture(renderer, "character_yellow_jump.png") };
+    SDL_Texture *hit_frames[1]     = { IMG_LoadTexture(renderer, "character_yellow_hit.png") };
+
     Animation animations[NUM_ANIMATIONS] = {
-        [IDLE] = {idle_frames, 1, 1000},
-        [WALK_A] = {walk_a_frames, 1, 150},
-        [WALK_B] = {walk_b_frames, 1, 150},
+        [IDLE]    = {idle_frames, 1, 1000},
+        [WALK_A]  = {walk_a_frames, 1, 150},
+        [WALK_B]  = {walk_b_frames, 1, 150},
         [CLIMB_A] = {climb_a_frames, 1, 200},
         [CLIMB_B] = {climb_b_frames, 1, 200},
-        [JUMP] = {jump_frames, 1, 1000},
-        [HIT] = {hit_frames, 1, 1000}};
+        [JUMP]    = {jump_frames, 1, 1000},
+        [HIT]     = {hit_frames, 1, 1000}
+    };
 
-    // Position du personnage
-    float ground_level = (float)(SCREEN_HEIGHT - 128 - 100); // position Y du sol
-    SDL_Rect dest = {100, (int)ground_level, 128, 128};       // rectangle de destination pour afficher le sprite
-    float posY = ground_level;                                // position Y réelle (float pour le saut)
+    // Initialisation des pièces avec hauteur aléatoire
+    SDL_Texture *coinTex = IMG_LoadTexture(renderer, "coin.png");
+    Coin coins[MAX_COINS];
+    for (int i = 0; i < MAX_COINS; i++) {
+        coins[i].tex       = coinTex;
+        coins[i].collected = false;
+        coins[i].rect.w    = COIN_SIZE;
+        coins[i].rect.h    = COIN_SIZE;
 
-    // Animation courante
+        // position X échelonnée + jitter
+        int baseX  = i * COIN_SPREAD + COIN_SPREAD/2;
+        int jitterX = (rand() % (COIN_SPREAD/3)) - (COIN_SPREAD/6);
+        coins[i].rect.x = baseX + jitterX;
+
+        // position Y variable : jusqu'à MAX_COIN_HEIGHT_OFFSET au-dessus du sol
+        int offsetY = rand() % MAX_COIN_HEIGHT_OFFSET;
+        coins[i].rect.y = (int)ground_level - COIN_SIZE - offsetY;
+        if (coins[i].rect.y < 0) coins[i].rect.y = 0;
+    }
+
+    GameState gameState    = STATE_PLAYING;
+    int coinsCollected     = 0;
+    Uint32 startTime       = SDL_GetTicks();
+
+    SDL_Rect dest = {100, (int)ground_level + 5, 128, 128};
+    float posY = ground_level;
     enum AnimType current_animation = IDLE;
     int current_frame = 0;
-    Uint32 last_frame_time = SDL_GetTicks(); // pour l'animation
-
-    // Variables pour alterner marche/grimpe
-    bool toggle_walk = false;
-    bool toggle_climb = false;
-
-    Uint32 last_walk_toggle_time = 0;
-    Uint32 last_climb_toggle_time = 0;
-
-    // Variables du saut
-    float velY = 0.0f;
-    const float gravity = 0.5f;
+    Uint32 last_frame_time    = SDL_GetTicks();
+    bool toggle_walk = false, toggle_climb = false;
+    Uint32 last_walk_toggle_time = 0, last_climb_toggle_time = 0;
+    float velY = 0.0f, gravity = 0.5f;
     bool onGround = true;
 
-    // Boucle principale
+    float camera_x = 0;
     bool running = true;
     SDL_Event event;
+    Uint32 last_time = SDL_GetTicks();
 
-    while (running)
-    {
-        // Gestion des événements
-        while (SDL_PollEvent(&event))
-        {
+    while (running) {
+        while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT)
                 running = false;
         }
 
-        const Uint8 *keys = SDL_GetKeyboardState(NULL); // récupération des touches
+        if (gameState != STATE_PLAYING) {
+            // écran de fin
+            SDL_SetRenderDrawColor(renderer, 0,0,0,255);
+            SDL_RenderClear(renderer);
+            const char *msg = (gameState == STATE_WON) ? "You Win!" : "Game Over";
+            SDL_Surface *surf = TTF_RenderText_Blended(font, msg, white);
+            SDL_Texture *tex  = SDL_CreateTextureFromSurface(renderer, surf);
+            SDL_FreeSurface(surf);
+            SDL_Rect r = {SCREEN_WIDTH/2 - 100, SCREEN_HEIGHT/2 - 24, 200, 48};
+            SDL_RenderCopy(renderer, tex, NULL, &r);
+            SDL_DestroyTexture(tex);
+            SDL_RenderPresent(renderer);
+            while (SDL_WaitEvent(&event)) {
+                if (event.type == SDL_QUIT || event.type == SDL_KEYDOWN) {
+                    running = false;
+                    break;
+                }
+            }
+            break;
+        }
 
-        Uint32 now = SDL_GetTicks();
+        // delta time & timer
+        Uint32 now     = SDL_GetTicks();
+        float delta    = (now - last_time) / 1000.0f;
+        last_time      = now;
+        Uint32 elapsed = now - startTime;
+        if (elapsed >= TIME_LIMIT_MS) {
+            gameState = STATE_LOST;
+            continue;
+        }
 
-        // Gestion des mouvements
-
-        // Saut
-        if (keys[SDL_SCANCODE_SPACE] && onGround)
-        {
-            velY = -15.0f;
-            onGround = false;
+        // gestion des entrées et animations (inchangé)
+        const Uint8 *keys = SDL_GetKeyboardState(NULL);
+        if (keys[SDL_SCANCODE_SPACE] && onGround) {
+            velY = -15.0f; onGround = false;
             current_animation = JUMP;
-        }
-        // Attaque
-        else if (keys[SDL_SCANCODE_A])
-        {
+        } else if (keys[SDL_SCANCODE_A]) {
             current_animation = HIT;
-        }
-        // Marche à droite
-        else if (keys[SDL_SCANCODE_RIGHT])
-        {
+        } else if (keys[SDL_SCANCODE_RIGHT]) {
             dest.x += 3;
-
-            if (now - last_walk_toggle_time > 150)
-            {
+            if (now - last_walk_toggle_time > 150) {
                 toggle_walk = !toggle_walk;
                 last_walk_toggle_time = now;
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
-        }
-        // Marche à gauche
-        else if (keys[SDL_SCANCODE_LEFT])
-        {
+        } else if (keys[SDL_SCANCODE_LEFT]) {
             dest.x -= 3;
-
-            if (now - last_walk_toggle_time > 150)
-            {
+            if (now - last_walk_toggle_time > 150) {
                 toggle_walk = !toggle_walk;
                 last_walk_toggle_time = now;
             }
             current_animation = toggle_walk ? WALK_A : WALK_B;
-        }
-        // Monter (grimper)
-        else if (keys[SDL_SCANCODE_UP])
-        {
+        } else if (keys[SDL_SCANCODE_UP]) {
             dest.y -= 3;
-
-            if (now - last_climb_toggle_time > 200)
-            {
+            if (now - last_climb_toggle_time > 200) {
                 toggle_climb = !toggle_climb;
                 last_climb_toggle_time = now;
             }
             current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
-        }
-        // Descendre (jusqu’au sol)
-        else if (keys[SDL_SCANCODE_DOWN])
-        {
-            if (dest.y + 3 <= (int)ground_level)
-            {
+        } else if (keys[SDL_SCANCODE_DOWN]) {
+            if (dest.y + 3 <= (int)ground_level) {
                 dest.y += 3;
-
-                if (now - last_climb_toggle_time > 200)
-                {
+                if (now - last_climb_toggle_time > 200) {
                     toggle_climb = !toggle_climb;
                     last_climb_toggle_time = now;
                 }
                 current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
-            }
-            else
-            {
+            } else {
                 dest.y = (int)ground_level;
             }
-        }
-        // Sinon, état par défaut (idle)
-        else
-        {
-            if (onGround)
-                current_animation = IDLE;
-
-            toggle_walk = false;
-            toggle_climb = false;
+        } else {
+            if (onGround) current_animation = IDLE;
+            toggle_walk = toggle_climb = false;
         }
 
-        // Gestion du saut (physique)
-        if (!onGround)
-        {
+        // gravité
+        if (!onGround) {
             velY += gravity;
             posY += velY;
-
-            if (posY >= ground_level)
-            {
-                posY = ground_level;
-                velY = 0;
-                onGround = true;
+            if (posY >= ground_level) {
+                posY = ground_level; velY = 0; onGround = true;
             }
             dest.y = (int)posY;
-        }
-        else
-        {
+        } else {
             posY = (float)dest.y;
         }
 
-        // Mise à jour des frames d'animation
-        Animation anim = animations[current_animation];
-
-        if (anim.frame_count > 1)
-        {
-            if (now - last_frame_time >= (Uint32)anim.frame_duration)
-            {
-                current_frame = (current_frame + 1) % anim.frame_count;
-                last_frame_time = now;
+        // collision & collecte (hitbox réduite)
+        SDL_Rect playerBox = {
+            dest.x + dest.w/4,
+            dest.y + dest.h/4,
+            dest.w/2,
+            dest.h/2
+        };
+        for (int i = 0; i < MAX_COINS; i++) {
+            if (!coins[i].collected && SDL_HasIntersection(&coins[i].rect, &playerBox)) {
+                coins[i].collected = true;
+                coinsCollected++;
+                if (coinsCollected >= REQUIRED_COINS) {
+                    gameState = STATE_WON;
+                    break;
+                }
             }
         }
-        else
+
+        // caméra
+        camera_x = dest.x - SCREEN_WIDTH/2 + dest.w/2;
+
+        // rendu
+        SDL_RenderClear(renderer);
+        // parallaxe
+        for (int i = 0; i < NUM_LAYERS-1; ++i) {
+            layers[i].offset = fmodf(camera_x * layers[i].scroll_factor, SCREEN_WIDTH);
+            if (layers[i].offset < 0) layers[i].offset += SCREEN_WIDTH;
+            for (int x = -(int)layers[i].offset; x < SCREEN_WIDTH; x += SCREEN_WIDTH) {
+                SDL_Rect dr = {x, 0, SCREEN_WIDTH, SCREEN_HEIGHT};
+                SDL_RenderCopy(renderer, layers[i].texture, NULL, &dr);
+            }
+        }
+        // sol
         {
+            int i = sol_layer_index;
+            layers[i].offset = fmodf(-camera_x * layers[i].scroll_factor, layers[i].width);
+            if (layers[i].offset < 0) layers[i].offset += layers[i].width;
+            for (int x = -layers[i].width + (int)layers[i].offset;
+                 x < SCREEN_WIDTH; x += layers[i].width) {
+                SDL_Rect dr = {x, sol_y, layers[i].width, layers[i].height};
+                SDL_RenderCopy(renderer, layers[i].texture, NULL, &dr);
+            }
+        }
+        // pièces
+        for (int j = 0; j < MAX_COINS; j++) {
+            if (!coins[j].collected) {
+                SDL_Rect screenPos = coins[j].rect;
+                screenPos.x -= (int)camera_x;
+                SDL_RenderCopy(renderer, coins[j].tex, NULL, &screenPos);
+            }
+        }
+        // personnage
+        Animation anim = animations[current_animation];
+        if (anim.frame_count > 1 && now - last_frame_time >= (Uint32)anim.frame_duration) {
+            current_frame = (current_frame + 1) % anim.frame_count;
+            last_frame_time = now;
+        } else {
             current_frame = 0;
         }
+        SDL_Rect screen_dest = {SCREEN_WIDTH/2 - dest.w/2, dest.y, dest.w, dest.h};
+        SDL_RenderCopy(renderer, anim.frames[current_frame], NULL, &screen_dest);
 
-        // Rendu
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, anim.frames[current_frame], NULL, &dest);
+        // HUD : timer MM:SS
+        {
+            int remainingMs = (int)(TIME_LIMIT_MS - elapsed);
+            if (remainingMs < 0) remainingMs = 0;
+            int remMin = remainingMs / 60000;
+            int remSec = (remainingMs % 60000) / 1000;
+            char buf[64];
+            sprintf(buf, "Time: %02d:%02d", remMin, remSec);
+            SDL_Surface *tf = TTF_RenderText_Blended(font, buf, white);
+            SDL_Texture *tt = SDL_CreateTextureFromSurface(renderer, tf);
+            SDL_FreeSurface(tf);
+            SDL_Rect tr = {10, 10, 0, 0};
+            SDL_QueryTexture(tt,NULL,NULL,&tr.w,&tr.h);
+            SDL_RenderCopy(renderer, tt, NULL, &tr);
+            SDL_DestroyTexture(tt);
+        }
+
+        // HUD : compteur de pièces
+        {
+            char buf[64];
+            sprintf(buf, "Coins: %d/%d", coinsCollected, REQUIRED_COINS);
+            SDL_Surface *tf = TTF_RenderText_Blended(font, buf, white);
+            SDL_Texture *tt = SDL_CreateTextureFromSurface(renderer, tf);
+            SDL_FreeSurface(tf);
+            SDL_Rect tr = {10, 10 + 24 + 5, 0,0};
+            SDL_QueryTexture(tt,NULL,NULL,&tr.w,&tr.h);
+            SDL_RenderCopy(renderer, tt, NULL, &tr);
+            SDL_DestroyTexture(tt);
+        }
+
         SDL_RenderPresent(renderer);
-
-        SDL_Delay(16); // ~60 FPS
+        SDL_Delay(16);
     }
 
-    // Libération des textures
-    for (int i = 0; i < 1; i++)
-        SDL_DestroyTexture(idle_frames[i]);
-    for (int i = 0; i < 1; i++)
-    {
-        SDL_DestroyTexture(walk_a_frames[i]);
-        SDL_DestroyTexture(walk_b_frames[i]);
-        SDL_DestroyTexture(climb_a_frames[i]);
-        SDL_DestroyTexture(climb_b_frames[i]);
-    }
-    for (int i = 0; i < 1; i++)
-    {
-        SDL_DestroyTexture(jump_frames[i]);
-        SDL_DestroyTexture(hit_frames[i]);
-    }
-
-    // Libération des ressources SDL
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    // cleanup
+    SDL_DestroyTexture(coinTex);
+    TTF_CloseFont(font);
     IMG_Quit();
+    TTF_Quit();
     SDL_Quit();
-
     return 0;
 }
