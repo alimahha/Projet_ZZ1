@@ -200,7 +200,6 @@ int main()
         last_time = current_time;
         SDL_RenderClear(renderer);
 
-
         // Gestion des mouvements
 
         // Saut
@@ -299,6 +298,38 @@ int main()
             posY = (float)dest.y;
         }
 
+        // Affichage des 5 fonds étirés (layers 0 à 4)
+        for (int i = 0; i < NUM_LAYERS - 1; ++i)
+        {
+            layers[i].offset += layers[i].scroll_speed;
+            if (layers[i].offset >= SCREEN_WIDTH)
+                layers[i].offset -= SCREEN_WIDTH;
+
+            SDL_Rect dest1 = {-(int)layers[i].offset, 0, SCREEN_WIDTH, SCREEN_HEIGHT};
+            SDL_Rect dest2 = {SCREEN_WIDTH - (int)layers[i].offset, 0, SCREEN_WIDTH, SCREEN_HEIGHT};
+
+            SDL_RenderCopy(renderer, layers[i].texture, NULL, &dest1);
+            SDL_RenderCopy(renderer, layers[i].texture, NULL, &dest2);
+        }
+
+        // Affichage du sol (layer 5) avec taille réelle, répété horizontalement
+        int i = NUM_LAYERS - 1;
+        layers[i].offset += layers[i].scroll_speed;
+        if (layers[i].offset >= layers[i].width)
+            layers[i].offset -= layers[i].width;
+
+        int sol_y = SCREEN_HEIGHT - layers[i].height + 8;
+
+        for (int x = -layers[i].width + (int)layers[i].offset; x < SCREEN_WIDTH; x += layers[i].width)
+        {
+            SDL_Rect dest = {
+                x,
+                sol_y,
+                layers[i].width,
+                layers[i].height};
+            SDL_RenderCopy(renderer, layers[i].texture, NULL, &dest);
+        }
+
         // Mise à jour des frames d'animation
         Animation anim = animations[current_animation];
 
@@ -316,7 +347,6 @@ int main()
         }
 
         // Rendu
-        SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, anim.frames[current_frame], NULL, &dest);
         SDL_RenderPresent(renderer);
 
@@ -337,6 +367,11 @@ int main()
     {
         SDL_DestroyTexture(jump_frames[i]);
         SDL_DestroyTexture(hit_frames[i]);
+    }
+
+    for (int i = 0; i < NUM_LAYERS; ++i)
+    {
+        SDL_DestroyTexture(layers[i].texture);
     }
 
     // Libération des ressources SDL
