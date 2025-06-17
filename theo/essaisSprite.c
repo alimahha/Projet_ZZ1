@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
     SDL_Window *window = SDL_CreateWindow("Parallax 3 Couches",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           WINDOW_WIDTH, WINDOW_HEIGHT,
-                                          SDL_WINDOW_SHOWN);
+                                          SDL_WINDOW_OPENGL);
     if (!window)
     {
         printf("SDL_CreateWindow Error: %s\n", SDL_GetError());
@@ -51,6 +51,7 @@ int main(int argc, char *argv[])
 
     if (!clouds || !mountains || !hills)
     {
+        // Gestion des erreurs de chargement des surfaces
         printf("IMG_Load Error: %s\n", IMG_GetError());
         SDL_FreeSurface(clouds);
         SDL_FreeSurface(mountains);
@@ -70,23 +71,26 @@ int main(int argc, char *argv[])
     SDL_FreeSurface(mountains);
     SDL_FreeSurface(hills);
 
-    // Configuration des blend modes et alpha
+    // Configuration esthétique des différentes textures
     SDL_SetTextureBlendMode(cloudsTex, SDL_BLENDMODE_BLEND);
-    SDL_SetTextureAlphaMod(cloudsTex, 100);      // plus transparent
-    SDL_SetTextureColorMod(hillsTex, 0, 200, 0); // teinte verte
+    SDL_SetTextureAlphaMod(cloudsTex, 50);      // plus transparent
+    SDL_SetTextureColorMod(hillsTex, 0, 200, 0); // teinte verte pour la colline
 
+    // Récupération des dimensions des textures
     int cloudsW, cloudsH, mountainsW, mountainsH, hillsW, hillsH;
     SDL_QueryTexture(cloudsTex, NULL, NULL, &cloudsW, &cloudsH);
     SDL_QueryTexture(mountainsTex, NULL, NULL, &mountainsW, &mountainsH);
     SDL_QueryTexture(hillsTex, NULL, NULL, &hillsW, &hillsH);
 
+    // Variable qui simule une caméra, en réalité elle permet juste d'implémenter le décalage des différentes images vers la gauche
     float cameraX = 0.0f;
-    float cameraSpeedPerFrame = 2.0f;
+    float cameraSpeedPerFrame = 2.0f; // Vitesse d'avancement de la caméra par frame
 
     bool running = true;
 
     while (running)
     {
+        // Gestion des événements
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
@@ -96,36 +100,39 @@ int main(int argc, char *argv[])
 
         cameraX += cameraSpeedPerFrame;
 
-        int cloudsOffset = ((int)(cameraX * 0.2f)) % cloudsW;
-        int mountainsOffset = ((int)(cameraX * 0.5f)) % mountainsW;
+        // Calcul de l'offset (décalage) pour chaque couche, le coefficient multiplicateur permet d'implémenter l'effet parallaxe avec différentes vitesses
+        int cloudsOffset = ((int)(cameraX * 0.1f)) % cloudsW; // Le modulo permet de cycler l'offset pour qu'il ne dépasse pas la weight de la texture
+        int mountainsOffset = ((int)(cameraX * 0.3f)) % mountainsW;
         int hillsOffset = ((int)(cameraX * 1.0f)) % hillsW;
 
         SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255); // ciel bleu clair
         SDL_RenderClear(renderer);
 
-        // Nuages (haut)
+        // Nuages (arrière plan)
         for (int i = -1; i <= 1; ++i)
         {
-            SDL_Rect dst = {-cloudsOffset + i * cloudsW, 0, cloudsW, cloudsH};
+            // La boucle permet de faire 3 copies décalées tout les cloudsW, de manière à ce qu'il y ait toujours quelque chose d'affiché
+            SDL_Rect dst = {-cloudsOffset + i * cloudsW, 0, cloudsW, cloudsH}; // On place le nuage en haut
             SDL_RenderCopy(renderer, cloudsTex, NULL, &dst);
         }
 
         // Montagnes (milieu)
         for (int i = -1; i <= 1; ++i)
         {
-            SDL_Rect dst = {-mountainsOffset + i * mountainsW, WINDOW_HEIGHT - mountainsH - 100, mountainsW, mountainsH};
+            SDL_Rect dst = {-mountainsOffset + i * mountainsW, WINDOW_HEIGHT - mountainsH - 100, mountainsW, mountainsH}; // On place les montagnes un peu au milieu
             SDL_RenderCopy(renderer, mountainsTex, NULL, &dst);
         }
 
-        // Collines (premier plan) réduites à 80% de leur hauteur
-        int hillsHeightScaled = hillsH * 0.8;
+        // Collines (premier plan) réduites à 50% de leur hauteur
+        int hillsHeightScaled = hillsH * 0.5;
         for (int i = -1; i <= 1; ++i)
         {
-            SDL_Rect dst = {-hillsOffset + i * hillsW, WINDOW_HEIGHT - hillsHeightScaled, hillsW, hillsHeightScaled};
+            SDL_Rect dst = {-hillsOffset + i * hillsW, WINDOW_HEIGHT - hillsHeightScaled, hillsW, hillsHeightScaled}; // On place les 
             SDL_RenderCopy(renderer, hillsTex, NULL, &dst);
         }
         SDL_RenderPresent(renderer);
     }
+    // Nettoyage
     SDL_DestroyTexture(cloudsTex);
     SDL_DestroyTexture(mountainsTex);
     SDL_DestroyTexture(hillsTex);
