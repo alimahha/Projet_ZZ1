@@ -167,6 +167,26 @@ int main()
             }
             current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
         }
+        else if (keys[SDL_SCANCODE_DOWN])
+        {
+
+            if (dest.y + 3 <= (int)ground_level)
+            {
+                dest.y += 3;
+
+                if (now - last_climb_toggle_time > 200)
+                {
+                    toggle_climb = !toggle_climb;
+                    last_climb_toggle_time = now;
+                }
+                current_animation = toggle_climb ? CLIMB_A : CLIMB_B;
+            }
+            else
+            {
+
+                dest.y = (int)ground_level;
+            }
+        }
 
         if (!onGround)
         {
