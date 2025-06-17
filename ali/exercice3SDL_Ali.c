@@ -2,8 +2,17 @@
 #include <SDL2/SDL_image.h>
 #include <stdbool.h>
 
-#define SCREEN_WIDTH 1920
-#define SCREEN_HEIGHT 1080
+#define SCREEN_WIDTH 800
+#define SCREEN_HEIGHT 600
+#define NUM_LAYERS 6
+
+typedef struct
+{
+    SDL_Texture *texture;
+    float scroll_speed;
+    float offset;
+    int width, height;
+} ParallaxLayer;
 
 // Structure pour une animation
 typedef struct
@@ -126,8 +135,8 @@ int main()
 
     // Position du personnage
     float ground_level = (float)(SCREEN_HEIGHT - 128 - 100); // position Y du sol
-    SDL_Rect dest = {100, (int)ground_level, 128, 128};       // rectangle de destination pour afficher le sprite
-    float posY = ground_level;                                // position Y réelle (float pour le saut)
+    SDL_Rect dest = {100, (int)ground_level, 128, 128};      // rectangle de destination pour afficher le sprite
+    float posY = ground_level;                               // position Y réelle (float pour le saut)
 
     // Animation courante
     enum AnimType current_animation = IDLE;
