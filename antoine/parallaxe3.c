@@ -84,6 +84,27 @@ void afficheElementScroll(
     }
 }
 
+void font(SDL_Renderer *renderer,SDL_Texture *background,int *bg_1,int *bg_2,int *bg_3,int *maison,SDL_Rect *src_maison)
+{
+    SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
+    SDL_RenderClear(renderer);
+    ajoutefond(bg_3, 1, 0, 208, 1000, 377 - 208, 340, background, renderer, 200, 200, 200);
+    ajoutefond(bg_2, 2, 208, 380, 1000, 120, 440, background, renderer, 0, 200, 0);
+    SDL_SetTextureColorMod(background, 255, 255, 255);
+
+    afficheElementScroll(
+        maison, 2,
+        500,
+        400,
+        src_maison,
+        background,
+        renderer,
+        1000);
+    ajoutefond(bg_1, 4, 0, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
+
+    SDL_RenderPresent(renderer);
+}
+
 int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -128,11 +149,23 @@ int main()
         return 1;
     }
 
-    int bg_1 = 0;   // couche avant
-    int bg_2 = 0;   // couche arrière
-    int bg_3 = 0;   // nuages
-    int maison = 0; // maison
-    SDL_Rect src_maison = {535, 885, 188, 122};
+    int *bg_1 = NULL;   // couche avant
+    int *bg_2 = NULL;   // couche arrière
+    int *bg_3 = NULL;   // nuages
+    int *maison = NULL; // maison
+    bg_1=(int*)malloc(sizeof(int));
+    bg_2=(int*)malloc(sizeof(int));
+    bg_3=(int*)malloc(sizeof(int));
+    maison=(int*)malloc(sizeof(int));
+    (*bg_1)=0;
+    (*bg_2)=0;
+    (*bg_3)=0;
+    (*maison)=0;
+    SDL_Rect *src_maison=(SDL_Rect*)malloc(sizeof(SDL_Rect));
+    src_maison->x=535;
+    src_maison->y=885;
+    src_maison->w=188;
+    src_maison->h=122;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
 
@@ -155,25 +188,14 @@ int main()
             }
         }
 
-        SDL_SetRenderDrawColor(renderer, 135, 206, 235, 255);
-        SDL_RenderClear(renderer);
-        ajoutefond(&bg_3, 1, 0, 208, 1000, 377 - 208, 340, background, renderer, 200, 200, 200);
-        ajoutefond(&bg_2, 2, 208, 380, 1000, 120, 440, background, renderer, 0, 200, 0);
-        SDL_SetTextureColorMod(background, 255, 255, 255);
-
-        afficheElementScroll(
-            &maison, 2,
-            500,
-            400,
-            &src_maison,
-            background,
-            renderer,
-            1000);
-        ajoutefond(&bg_1, 4, 0, 380, 1000, 120, 480, background, renderer, 0, 255, 0);
-
-        SDL_RenderPresent(renderer);
+        font(renderer,background,bg_1,bg_2,bg_3,maison,src_maison);
         SDL_Delay(16);
     }
+    free(bg_1);
+    free(bg_2);
+    free(bg_3);
+    free(maison);
+    free(src_maison);
     SDL_DestroyTexture(background);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window_1);
