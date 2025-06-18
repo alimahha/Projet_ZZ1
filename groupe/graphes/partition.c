@@ -69,3 +69,36 @@ void fusion(Partition *p, int x, int y) {
         p->hauteur[racine_x]++;
     }
 }
+
+void lister_classe(Partition *p, int etiquette, int **elements, int *taille) {
+    if (etiquette < 0 || etiquette >= p->n) {
+        *elements = NULL;
+        *taille = 0;
+        return;
+    }
+    
+    // Compter d'abord le nombre d'éléments dans la classe
+    int count = 0;
+    for (int i = 0; i < p->n; i++) {
+        if (recuperer_classe(p, i) == etiquette) {
+            count++;
+        }
+    }
+    
+    // Allouer le tableau et le remplir
+    *elements = malloc(count * sizeof(int));
+    *taille = count;
+    
+    if (!*elements) {
+        *taille = 0;
+        return;
+    }
+    
+    int index = 0;
+    for (int i = 0; i < p->n; i++) {
+        if (recuperer_classe(p, i) == etiquette) {
+            (*elements)[index] = i;
+            index++;
+        }
+    }
+}
