@@ -195,7 +195,42 @@ void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
 }
 
 
+void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                        double theta, complexe z0, SDL_Rect zone,
+                        Uint32 default_color, SDL_PixelFormat *format)
+{
+    cartesien centre = z0.data.cart;
 
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            // Si le pixel est dans la zone de rotation
+            if (j >= zone.x && j < zone.x + zone.w &&
+                i >= zone.y && i < zone.y + zone.h)
+            {
+                cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+                cartesien z = transformation_rotation(z_prime, theta, centre);
+
+                double uf = height - z.b;
+                double vf = z.a;
+
+                int u0 = (int)floor(uf);
+                int v0 = (int)floor(vf);
+
+                if (u0 >= 0 && u0 < height && v0 >= 0 && v0 < width)
+                    dst_pixels[i * width + j] = src_pixels[u0 * width + v0];
+                else
+                    dst_pixels[i * width + j] = default_color;
+            }
+            else
+            {
+                // Sinon on copie le pixel original
+                dst_pixels[i * width + j] = src_pixels[i * width + j];
+            }
+        }
+    }
+}
 
 
 
