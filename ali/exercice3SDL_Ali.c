@@ -57,7 +57,7 @@ int main() {
     TTF_Init();
     srand((unsigned)time(NULL));
 
-    SDL_Window *window = SDL_CreateWindow("Camera & Parallax with Coins",
+    SDL_Window *window = SDL_CreateWindow("Jeu parallaxe",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         SCREEN_WIDTH, SCREEN_HEIGHT, 0);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
