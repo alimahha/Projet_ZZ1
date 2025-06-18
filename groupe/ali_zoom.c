@@ -90,6 +90,32 @@ cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0)
     return z;
 }
 
+void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                    double theta, complexe z0, Uint32 default_color, SDL_PixelFormat *format)
+{
+    cartesien centre = z0.data.cart;
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_rotation(z_prime, theta, centre);
+
+            double uf = height - z.b;
+            double vf = z.a;
+
+            int u0 = (int)floor(uf);
+            int v0 = (int)floor(vf);
+
+            if (u0 >= 0 && u0 < height && v0 >= 0 && v0 < width)
+                dst_pixels[i * width + j] = src_pixels[u0 * width + v0];
+            else
+                dst_pixels[i * width + j] = default_color;
+        }
+    }
+}
+
+
 
 
 
