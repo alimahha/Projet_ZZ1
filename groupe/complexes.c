@@ -1,37 +1,8 @@
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include "complexes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-
-typedef struct
-{
-    double a;
-    double b;
-} cartesien;
-
-typedef struct
-{
-    double r;
-    double theta;
-} polaire;
-
-typedef union
-{
-    cartesien cart;
-    polaire pol;
-} complexeunion;
-
-typedef struct
-{
-    complexeunion x;
-    int etat; // 0 pour cartésien, 1 pour polaire
-} complexe;
-
-typedef struct
-{
-    Uint8 r, g, b, a;
-} color;
+#include <string.h>
 
 cartesien pol_to_cart(polaire p)
 {
@@ -221,51 +192,4 @@ SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, 
     }
 
     return rotated;
-}
-int main()
-{
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
-    {
-        printf("Erreur SDL: %s\n", SDL_GetError());
-        return 1;
-    }
-
-    if (!IMG_Init(IMG_INIT_PNG))
-    {
-        printf("Erreur SDL_image\n");
-        return 1;
-    }
-
-    SDL_Window *window = SDL_CreateWindow("Rotation", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
-    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    SDL_Event e;
-    int quit = 0;
-    double angle = 0;
-    double zoom_level = 1.0;
-    int cx = 600, cy = 315;
-    SDL_Surface *image = IMG_Load("image.png");
-    while (!quit)
-    {
-        while (SDL_PollEvent(&e))
-            if (e.type == SDL_QUIT)
-                quit = 1;
-        SDL_Rect r={200,200,200,200};
-        SDL_Surface *rotated = rotationpartielle(image, angle, cx,cy,&r);
-
-        SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, rotated);
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, NULL);
-        SDL_RenderPresent(renderer);
-
-        SDL_FreeSurface(rotated);
-        SDL_DestroyTexture(texture);
-
-        angle += 1.0;
-    }
-
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
-    IMG_Quit();
-    SDL_Quit();
-    return 0;
 }
