@@ -5,42 +5,33 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 
+// === Définition d'une structure pour les nombres complexes ===
+typedef struct {
+    double a; // Partie réelle
+    double b; // Partie imaginaire
+} Complexe;
 
-void coordonnee_image_vers_complexe(int i, int j, int height, double *a, double *b) {
-    *a = j + 0.5;
-    *b = height - i - 0.5;
+// === Conversion coordonnées image -> complexe ===
+Complexe coordonnee_image_vers_complexe(int i, int j, int height) {
+    Complexe z;
+    z.a = j + 0.5;
+    z.b = height - i - 0.5;
+    return z;
 }
 
-void complexe_vers_coordonnee_image(double a, double b, int height, int *i, int *j) {
-    *i = (int)(height - b);
-    *j = (int)(a);
+// === Conversion complexe -> coordonnées image ===
+void complexe_vers_coordonnee_image(Complexe z, int height, int *i, int *j) {
+    *i = (int)(height - z.b);
+    *j = (int)(z.a);
 }
 
-void transformation_inverse(double ap, double bp, double alpha, double az0, double bz0, double *a, double *b) {
-    *a = (ap - az0) / alpha + az0;
-    *b = (bp - bz0) / alpha + bz0;
+// === Transformation inverse du zoom ===
+Complexe transformation_inverse(Complexe z_prime, double alpha, Complexe z0) {
+    Complexe z;
+    z.a = (z_prime.a - z0.a) / alpha + z0.a;
+    z.b = (z_prime.b - z0.b) / alpha + z0.b;
+    return z;
 }
-
-
-void applique_transformation(Uint32 *originale, Uint32 *destination, int width, int height, double alpha, double az0, double bz0, Uint32 couleur_par_defaut, SDL_PixelFormat *format) {
-    for (int i = 0; i < height; ++i) {
-        for (int j = 0; j < width; ++j) {
-            double ap, bp, a, b;
-            coordonnee_image_vers_complexe(i, j, height, &ap, &bp);
-            transformation_inverse(ap, bp, alpha, az0, bz0, &a, &b);
-
-            int u, v;
-            complexe_vers_coordonnee_image(a, b, height, &u, &v);
-
-            if (u >= 0 && u < height && v >= 0 && v < width) {
-                destination[i * width + j] = originale[u * width + v];
-            } else {
-                destination[i * width + j] = couleur_par_defaut;
-            }
-        }
-    }
-}
-
 
 int main() {
     SDL_Init(SDL_INIT_VIDEO);
@@ -76,20 +67,19 @@ int main() {
     Uint32 *pixels_dst = malloc(sizeof(Uint32) * width * height);
 
     double alpha = 4.0;
-    double az0 = width / 2.0;
-    double bz0 = height / 2.0;
+    Complexe z0 = { width / 2.0, height / 2.0 };
+
+    Uint32 default_color = SDL_MapRGBA(original_surface->format, 0, 0, 0, 255);
 
     // === 4. Appliquer transformation ===
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
-            double ap, bp, a, b;
-            coordonnee_image_vers_complexe(i, j, height, &ap, &bp);
-            transformation_inverse(ap, bp, alpha, az0, bz0, &a, &b);
+            Complexe z_prime = coordonnee_image_vers_complexe(i, j, height);
+            Complexe z = transformation_inverse(z_prime, alpha, z0);
 
             int u, v;
-            complexe_vers_coordonnee_image(a, b, height, &u, &v);
+            complexe_vers_coordonnee_image(z, height, &u, &v);
 
-            Uint32 default_color = SDL_MapRGBA(original_surface->format, 0, 0, 0, 255);
             if (u >= 0 && u < height && v >= 0 && v < width) {
                 pixels_dst[i * width + j] = pixels_src[u * width + v];
             } else {
@@ -136,4 +126,3 @@ int main() {
 
     return 0;
 }
-
