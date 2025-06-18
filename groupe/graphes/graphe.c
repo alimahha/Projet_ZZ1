@@ -190,6 +190,13 @@ void libere_partition(partition* part) {
     }
 }
 
+void libere_graphe_aretes(graphe_aretes* g) {
+    if (g) {
+        free(g->aretes);
+        free(g);
+    }
+}
+
 int main() {
     int n = 15;
     int **mat = matrice_adjacence(n);
