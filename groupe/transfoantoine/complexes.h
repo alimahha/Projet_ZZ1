@@ -49,12 +49,6 @@ SDL_Surface* zoom(SDL_Surface* image, double facteur, int cx, int cy);
 SDL_Surface* translation(SDL_Surface* image, int dx, int dy);
 SDL_Surface* rotate(SDL_Surface* original, double angle_deg, int cx, int cy);
 SDL_Surface* rotationpartielle(SDL_Surface* original, double angle_deg, int cx, int cy, SDL_Rect* rect);
-
-// Fonction pour créer une surface vide avec les mêmes propriétés qu'une surface source
-SDL_Surface* create_similar_surface(SDL_Surface* source);
-
-// Fonctions utilitaires pour l'initialisation et le nettoyage
-int init_image_library(void);
-void cleanup_image_library(void);
+SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL_Rect *rect);
 
 #endif // COMPLEXES_H

@@ -50,7 +50,7 @@ int main() {
     SDL_Event e;
     int quit = 0;
 
-    while (!quit) {
+        while (!quit) {
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) quit = 1;
         }
@@ -63,28 +63,32 @@ int main() {
 
         zoom_phase += 0.05;
         double facteur = 1.0 + 0.5 * sin(zoom_phase);
-
+        double f2=1+10*sin(zoom_phase);
+        if (f2<-4){
+            f2=-3;
+        }
         dx += dx_dir;
         if (dx > 30 || dx < -30) dx_dir *= -1;
 
         // Transformations
-        SDL_Surface* rotated = rotate(image, angle, cx, cy);
-        SDL_Surface* zoomed = zoom(image, facteur, cx, cy);
-        SDL_Surface* translated = translation(image, dx*5, dx*5);
-        SDL_Surface* partial_rot = rotationpartielle(image, angle2, cx, cy, &zone);
+        SDL_Surface* rotated      = rotate(image, angle, cx, cy);
+        SDL_Surface* zoomed       = zoom(image, facteur, cx, cy);
+        SDL_Surface* translated   = translation(image, dx * 5, dx * 5);
+        SDL_Surface* partial_rot  = rotationpartielle(image, angle2, cx, cy, &zone);
+        SDL_Surface* zoom_partial = zoompartiel(image, f2, cx, cy, &zone);
 
-        SDL_Surface* temp = zoom(image, facteur, cx, cy);
-        SDL_Surface* combo = rotate(temp, angle2, cx, cy);
+        SDL_Surface* temp         = zoom(image, facteur, cx, cy);
+        SDL_Surface* combo        = rotate(temp, angle2, cx, cy);
         SDL_FreeSurface(temp);
 
         // Affichage
         SDL_RenderClear(renderer);
 
-        SDL_Texture* textures[6];
-        SDL_Surface* surfaces[6] = {image, rotated, zoomed, translated, partial_rot, combo};
-        for (int i = 0; i < 6; i++) {
+        SDL_Texture* textures[7];
+        SDL_Surface* surfaces[7] = {image, rotated, zoomed, translated, partial_rot, combo, zoom_partial};
+        for (int i = 0; i < 7; i++) {
             textures[i] = SDL_CreateTextureFromSurface(renderer, surfaces[i]);
-            SDL_Rect dest = {i * 250, 0, 250, 250};
+            SDL_Rect dest = {i * 230, 0, 230, 230};
             SDL_RenderCopy(renderer, textures[i], NULL, &dest);
             SDL_DestroyTexture(textures[i]);
         }
@@ -98,7 +102,9 @@ int main() {
         SDL_FreeSurface(translated);
         SDL_FreeSurface(partial_rot);
         SDL_FreeSurface(combo);
+        SDL_FreeSurface(zoom_partial);
     }
+
 
     // Nettoyage
     SDL_FreeSurface(image);
