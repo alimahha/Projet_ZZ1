@@ -5,22 +5,28 @@
 #include <SDL2/SDL_image.h>
 #include "Effets_SpeciauxAli.h"
 
+// Convertit un nombre complexe exprimé en coordonnées cartésiennes (a,b) 
+// en coordonnées polaires (module r, argument theta en radians)
 polaire cart_to_pol(cartesien c)
 {
     polaire p;
-    p.r = hypot(c.a, c.b);
-    p.theta = atan2(c.b, c.a);
+    p.r = hypot(c.a, c.b);      // Calcul du module : racine de (a² + b²)
+    p.theta = atan2(c.b, c.a);  // Calcul de l’angle en radians avec atan2
     return p;
 }
 
+// Convertit un nombre complexe exprimé en coordonnées polaires 
+// (r, theta) en coordonnées cartésiennes (a,b)
 cartesien pol_to_cart(polaire p)
 {
     cartesien c;
-    c.a = p.r * cos(p.theta);
-    c.b = p.r * sin(p.theta);
+    c.a = p.r * cos(p.theta);  // a = r * cos(theta)
+    c.b = p.r * sin(p.theta);  // b = r * sin(theta)
     return c;
 }
 
+// Met à jour les deux représentations cartésienne et polaire dans la structure complexe
+// En fonction du champ est_polaire, on calcule la représentation alternative
 void update_complexe(complexe *z)
 {
     if (z->est_polaire)
@@ -29,6 +35,8 @@ void update_complexe(complexe *z)
         z->data.pol = cart_to_pol(z->data.cart);
 }
 
+// Transforme les coordonnées pixel (i,j) de l’image en coordonnées complexes (a,b) 
+// avec a = position horizontale + 0.5, b = hauteur - position verticale - 0.5
 cartesien coordonnee_image_vers_complexe(int i, int j, int height)
 {
     cartesien z;
@@ -37,12 +45,16 @@ cartesien coordonnee_image_vers_complexe(int i, int j, int height)
     return z;
 }
 
+// Transforme les coordonnées complexes (a,b) en coordonnées pixels (i,j)
+// inverse de la fonction précédente, en tenant compte de la hauteur de l’image
 void complexe_vers_coordonnee_image(cartesien z, int height, int *i, int *j)
 {
     *i = (int)(height - z.b);
     *j = (int)(z.a);
 }
 
+// Transformation inverse du zoom : calcule la position dans l’image source
+// correspondant à la position transformée z_prime, selon un facteur de zoom alpha
 cartesien transformation_inverse(cartesien z_prime, double alpha, cartesien z0)
 {
     cartesien z;
@@ -51,6 +63,8 @@ cartesien transformation_inverse(cartesien z_prime, double alpha, cartesien z0)
     return z;
 }
 
+// Transformation rotation : rotation de l’image autour du point z0 d’un angle theta (radians)
+// Utilise les formules classiques de rotation dans le plan complexe (avec signe -theta pour sens inverse)
 cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0)
 {
     double x = z_prime.a - z0.a;
@@ -65,6 +79,9 @@ cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0)
     return z;
 }
 
+// Fonction de rotation simple de l’image : 
+// Pour chaque pixel de destination, calcule la position source correspondant à la rotation
+// Si la position est hors de l’image source, applique la couleur par défaut
 void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                     double theta, complexe z0, Uint32 default_color)
 {
@@ -90,6 +107,8 @@ void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heigh
     }
 }
 
+// Zoom continu avec interpolation bilinéaire : 
+// Calcule la position source inverse du pixel zoomé, puis réalise une interpolation pour lisser
 void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                   double alpha, complexe z0, Uint32 default_color)
 {
@@ -112,14 +131,16 @@ void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
             double du = uf - u0;
             double dv = vf - v0;
 
+            // Vérifie que les pixels pour interpolation sont dans l’image source
             if (u0 >= 0 && u1 < height && v0 >= 0 && v1 < width)
             {
+                // Récupération des pixels voisins
                 Uint32 p00 = src_pixels[u0 * width + v0];
                 Uint32 p10 = src_pixels[u1 * width + v0];
                 Uint32 p01 = src_pixels[u0 * width + v1];
                 Uint32 p11 = src_pixels[u1 * width + v1];
 
-                // Extraction RGBA des pixels (format RGBA8888)
+                // Extraction des composantes RGBA (format RGBA8888)
                 Uint8 r00 = (p00 >> 24) & 0xFF;
                 Uint8 g00 = (p00 >> 16) & 0xFF;
                 Uint8 b00 = (p00 >> 8) & 0xFF;
@@ -140,21 +161,26 @@ void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                 Uint8 b11 = (p11 >> 8) & 0xFF;
                 Uint8 a11 = (p11) & 0xFF;
 
+                // Interpolation bilinéaire des composantes RGBA
                 Uint8 r = (Uint8)((1 - du) * (1 - dv) * r00 + du * (1 - dv) * r10 + (1 - du) * dv * r01 + du * dv * r11);
                 Uint8 g = (Uint8)((1 - du) * (1 - dv) * g00 + du * (1 - dv) * g10 + (1 - du) * dv * g01 + du * dv * g11);
                 Uint8 b = (Uint8)((1 - du) * (1 - dv) * b00 + du * (1 - dv) * b10 + (1 - du) * dv * b01 + du * dv * b11);
                 Uint8 a = (Uint8)((1 - du) * (1 - dv) * a00 + du * (1 - dv) * a10 + (1 - du) * dv * a01 + du * dv * a11);
 
+                // Reconstruction du pixel interpolé dans le buffer destination
                 dst_pixels[i * width + j] = (r << 24) | (g << 16) | (b << 8) | a;
             }
             else
             {
+                // En dehors des limites, couleur par défaut
                 dst_pixels[i * width + j] = default_color;
             }
         }
     }
 }
 
+// Translation simple de l’image selon un vecteur (tx, ty)
+// Pour chaque pixel destination, calcule la source correspondante
 void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                         double tx, double ty, Uint32 default_color)
 {
@@ -180,6 +206,8 @@ void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
     }
 }
 
+// Rotation partielle d’une zone rectangulaire de l’image
+// Ne modifie que les pixels dans la zone définie par 'zone'
 void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                         double theta, complexe z0, SDL_Rect zone,
                         Uint32 default_color)
@@ -190,6 +218,7 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
     {
         for (int j = 0; j < width; ++j)
         {
+            // Teste si le pixel appartient à la zone de rotation
             if (j >= zone.x && j < zone.x + zone.w &&
                 i >= zone.y && i < zone.y + zone.h)
             {
@@ -209,6 +238,7 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
             }
             else
             {
+                // Hors de la zone, copie pixel origine sans transformation
                 dst_pixels[i * width + j] = src_pixels[i * width + j];
             }
         }
