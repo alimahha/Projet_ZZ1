@@ -80,6 +80,30 @@ int **matrice_adjacence(int n) {
     return mat;
 }
 
+graphe_aretes* generer_graphe_aretes(int n) {
+    srand(time(NULL));
+    int taille_max = n * (n - 1) / 2;
+    arete* aretes = malloc(taille_max * sizeof(arete));
+    int compteur = 0;
+
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            if (rand() % 10 == 0) {
+                aretes[compteur].a = i;
+                aretes[compteur].b = j;
+                compteur++;
+            }
+        }
+    }
+
+    aretes = realloc(aretes, compteur * sizeof(arete));
+    graphe_aretes* g = malloc(sizeof(graphe_aretes));
+    g->nb_sommets = n;
+    g->nb_aretes = compteur;
+    g->aretes = aretes;
+    return g;
+}
+
 partition* trouver_composantes_connexes(int **mat, int n) {
     partition* part = creer(n);
     if (!part) return NULL;
