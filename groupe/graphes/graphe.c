@@ -7,6 +7,18 @@ typedef struct {
     int* hauteur;
 } partition;
 
+typedef struct {
+    int a;
+    int b;
+} arete;
+
+typedef struct {
+    int nb_sommets;
+    int nb_aretes;
+    arete* aretes;
+} graphe_aretes;
+
+
 partition* creer(int n) {
     partition* part = malloc(sizeof(partition));
     if (!part) return NULL;
