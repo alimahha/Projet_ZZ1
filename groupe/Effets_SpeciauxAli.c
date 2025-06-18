@@ -4,31 +4,8 @@
 #include <time.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include "Effets_SpeciauxAli.h"
 
-// === Structures pour nombres complexes ===
-typedef struct
-{
-    double a; // Partie réelle (x)
-    double b; // Partie imaginaire (y)
-} cartesien;
-
-typedef struct
-{
-    double r;     // module
-    double theta; // argument (en radians)
-} polaire;
-
-typedef union
-{
-    cartesien cart;
-    polaire pol;
-} complexeunion;
-
-typedef struct
-{
-    complexeunion data;
-    int est_polaire; // 0 = cartésien, 1 = polaire
-} complexe;
 
 polaire cart_to_pol(cartesien c)
 {
