@@ -312,3 +312,42 @@ void zoom_progressif(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heig
         }
     }
 }
+
+void rotation_progressive_locale(Uint32 *src_pixels, Uint32 *dst_pixels,
+                                 int width, int height, double theta_max,
+                                 complexe z0, double rayon, Uint32 default_color)
+{
+    cartesien centre = z0.data.cart;
+
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+
+            double dx = z_prime.a - centre.a;
+            double dy = z_prime.b - centre.b;
+            double d = hypot(dx, dy);
+
+            if (d <= rayon)
+            {
+                double coeff = 1.0 - (d / rayon);
+                double theta_local = theta_max * coeff;
+
+                cartesien z = transformation_rotation(z_prime, theta_local, centre);
+
+                int u, v;
+                complexe_vers_coordonnee_image(z, height, &u, &v);
+
+                if (u >= 0 && u < height && v >= 0 && v < width)
+                    dst_pixels[i * width + j] = src_pixels[u * width + v];
+                else
+                    dst_pixels[i * width + j] = default_color;
+            }
+            else
+            {
+                dst_pixels[i * width + j] = src_pixels[i * width + j];
+            }
+        }
+    }
+}

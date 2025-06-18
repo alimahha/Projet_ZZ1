@@ -62,4 +62,8 @@ void zoom_progressif(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heig
                      double alpha, complexe z0, SDL_Rect zone,
                      Uint32 default_color);
 
+void rotation_progressive_locale(Uint32 *src_pixels, Uint32 *dst_pixels,
+                                 int width, int height, double theta_max,
+                                 complexe z0, double rayon, Uint32 default_color);
+
 #endif
