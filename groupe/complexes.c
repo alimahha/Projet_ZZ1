@@ -222,25 +222,24 @@ int main()
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     SDL_Event e;
     int quit = 0;
+    double angle = 0;
     double zoom_level = 1.0;
-    int dx = 0, dy = 0;
-    int frame = 0;
-
+    int cx = 400, cy = 300;
+    int frame=0;
     while (!quit)
     {
         while (SDL_PollEvent(&e))
-        {
             if (e.type == SDL_QUIT)
                 quit = 1;
-        }
 
-        frame++;
-        dx = (int)(50 * sin(frame * 0.05)); // Oscillation horizontale
-        dy = (int)(30 * cos(frame * 0.05)); // Oscillation verticale
+        // Applique d'abord zoom, puis rotation sur image temporaire
+        zoom("image.png", 1.0 + 0.3 * sin(frame * 0.04), cx, cy, renderer);
+        rotate("image.png", angle, cx, cy, renderer);
 
-        translation("image.png", dx, dy, renderer);
+        angle += 1.0;
         SDL_RenderPresent(renderer);
-        SDL_Delay(16); // ~60 FPS
+        SDL_Delay(16);
+        frame++;
     }
 
     SDL_DestroyRenderer(renderer);
