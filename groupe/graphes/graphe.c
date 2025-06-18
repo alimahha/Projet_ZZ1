@@ -2,45 +2,41 @@
 #include <stdio.h>
 #include <time.h>
 
-typedef struct {
-    int *parent;
-    int *hauteur;
-    int n;
-} Partition;
 
-Partition *creer(int n) {
-    Partition *p = malloc(sizeof(Partition));
-    p->n = n;
-    p->parent = malloc(n * sizeof(int));
-    p->hauteur = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++) {
-        p->parent[i] = i;
-        p->hauteur[i] = 0;
+int* creer(int n) {
+    int* pere = malloc(n*sizeof(int));
+    if (!pere){
+        return NULL;
     }
-    return p;
+    for (int i = 0; i < n; i++) {
+        pere[i] = i;
+    }
+    return pere;
 }
 
-int recuperer_classe(Partition *p, int x) {
-    if (p->parent[x] != x)
-        p->parent[x] = recuperer_classe(p, p->parent[x]);
-    return p->parent[x];
+int pere(int *p, int x) {
+    if (p[x] != x)
+        p[x] = pere(p, p[x]);
+    return p[x];
 }
 
-void fusion(Partition *p, int x, int y) {
-    if (x < 0 || x >= p->n || y < 0 || y >= p->n) return;
-    
-    int racine_x = recuperer_classe(p, x);
-    int racine_y = recuperer_classe(p, y);
+int hauteur(int* parent, int x) {
+    if (parent[x] == x){
+        return 0;
+    }
+    return 1 + hauteur(parent, parent[x]);
+}
+
+void fusion(int *p, int x, int y) {
+    int racine_x = pere(p, x);
+    int racine_y = pere(p, y);
     
     if (racine_x == racine_y) return;
     
-    if (p->hauteur[racine_x] < p->hauteur[racine_y]) {
-        p->parent[racine_x] = racine_y;
-    } else if (p->hauteur[racine_x] > p->hauteur[racine_y]) {
-        p->parent[racine_y] = racine_x;
-    } else {
-        p->parent[racine_y] = racine_x;
-        p->hauteur[racine_x]++;
+    if (hauteur(p,racine_x) > hauteur(p,racine_y)) {
+        p[racine_y] = racine_x;
+    }else{
+        p[racine_x] = racine_y;
     }
 }
 
@@ -61,12 +57,15 @@ int **matrice_adjacence(int n) {
     return mat;
 }
 
-Partition *trouver_composantes_connexes(int **mat, int n) {
-    Partition *p = creer(n);
+
+int *trouver_composantes_connexes(int **mat, int n) {
+    int *p = creer(n);
     for (int i = 0; i < n; i++)
-        for (int j = i + 1; j < n; j++)
-            if (mat[i][j])
+        for (int j = 0; j < i; j++)
+            if (mat[i][j]){
+                printf("%d-%d\n",i,j);
                 fusion(p, i, j);
+            }
     return p;
 }
 
@@ -84,14 +83,15 @@ void genere_graphe(int **mat, int n) {
     fclose(f);
 }
 
-void genere_graphe_avec_composantes(Partition *p, int n) {
+void genere_graphe_avec_composantes(int *p, int n) {
     FILE *f = fopen("graph_composantes.dot", "w");
     if (!f) return;
     fprintf(f, "digraph G {\n");
     for (int i = 0; i < n; i++)
-        fprintf(f, "%d;\n", i);
+        fprintf(f,
+         "%d;\n", i);
     for (int i = 0; i < n; i++)
-            fprintf(f, "%d -> %d;\n", i, p->parent[i]);
+            fprintf(f, "%d -> %d;\n", i, p[i]);
     fprintf(f, "}\n");
     fclose(f);
 }
@@ -102,19 +102,13 @@ void libere_matrice(int **mat, int n) {
     free(mat);
 }
 
-void detruire_partition(Partition *p) {
-    free(p->parent);
-    free(p->hauteur);
-    free(p);
-}
-
 int main() {
     int n = 15;
     int **mat = matrice_adjacence(n);
-    Partition *comp = trouver_composantes_connexes(mat, n);
+    int *comp = trouver_composantes_connexes(mat, n);
     genere_graphe(mat, n);
     genere_graphe_avec_composantes(comp, n);
     libere_matrice(mat, n);
-    detruire_partition(comp);
+    free(comp);
     return 0;
 }
