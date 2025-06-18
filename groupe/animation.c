@@ -1,6 +1,6 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
-#include "effets_speciaux.h"
+#include "Effets_SpeciauxAli.h"
 
 int main()
 {
