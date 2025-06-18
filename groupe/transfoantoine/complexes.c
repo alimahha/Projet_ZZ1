@@ -148,7 +148,7 @@ SDL_Surface *rotate(SDL_Surface *original, double angle_deg, int cx, int cy)
     return rotated;
 }
 
-SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
+SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
 {
     SDL_Surface *rotated = SDL_CreateRGBSurface(0, original->w, original->h, 32,
                                                 original->format->Rmask,
@@ -173,7 +173,7 @@ SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, 
                 double src_fx = nb.x.cart.a + cx;
                 double src_fy = nb.x.cart.b + cy;
 
-                int src_x = (int)(src_fx + 0.5); // arrondi
+                int src_x = (int)(src_fx + 0.5);
                 int src_y = (int)(src_fy + 0.5);
 
                 if (src_x >= 0 && src_x < original->w && src_y >= 0 && src_y < original->h)
@@ -185,11 +185,65 @@ SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, 
                 {
                     set_pixel(rotated, x, y, SDL_MapRGBA(rotated->format, 0, 0, 0, 0)); // fond transparent ou noir
                 }
-            }else{
-                set_pixel(rotated,x,y,get_pixel(original,x,y));
+            }
+            else
+            {
+                set_pixel(rotated, x, y, get_pixel(original, x, y));
             }
         }
     }
 
     return rotated;
 }
+
+SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL_Rect *rect)
+{
+    SDL_Surface *zoomed = SDL_CreateRGBSurface(0, original->w, original->h, 32,
+                                               original->format->Rmask,
+                                               original->format->Gmask,
+                                               original->format->Bmask,
+                                               original->format->Amask);
+    if (!zoomed) {
+        printf("Erreur création surface zoomée : %s\n", SDL_GetError());
+        return NULL;
+    }
+
+    double max_dist = sqrt((rect->w / 2.0) * (rect->w / 2.0) + (rect->h / 2.0) * (rect->h / 2.0));
+
+    for (int x = 0; x < original->w; x++) {
+        for (int y = 0; y < original->h; y++) {
+            if (x >= rect->x && x < rect->x + rect->w && y >= rect->y && y < rect->y + rect->h) {
+                double dx = x - cx;
+                double dy = y - cy;
+                double dist = sqrt(dx * dx + dy * dy);
+
+                double t = 1.0 - (dist / max_dist);
+                if (t < 0.0) t = 0.0;
+
+                // Atténuation douce avec une courbe quadratique (plus progressif)
+                double smooth_t = t * t;
+
+                // Réduction de l'intensité du zoom (ex: facteur effectif entre 1.0 et 1.3)
+                double max_effective = 1.3 + 0.3 * (facteur - 1);
+                double local_zoom = 1.0 + smooth_t * (max_effective - 1.0);
+
+                double src_x = cx + dx / local_zoom;
+                double src_y = cy + dy / local_zoom;
+
+                int sx = (int)round(src_x);
+                int sy = (int)round(src_y);
+
+                if (sx >= 0 && sx < original->w && sy >= 0 && sy < original->h) {
+                    Uint32 pixel = get_pixel(original, sx, sy);
+                    set_pixel(zoomed, x, y, pixel);
+                }
+            } else {
+                Uint32 pixel = get_pixel(original, x, y);
+                set_pixel(zoomed, x, y, pixel);
+            }
+        }
+    }
+
+    return zoomed;
+}
+
