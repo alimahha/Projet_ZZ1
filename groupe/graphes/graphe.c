@@ -104,7 +104,7 @@ graphe_aretes* generer_graphe_aretes(int n) {
     return g;
 }
 
-partition* trouver_composantes_connexes(int **mat, int n) {
+partition* trouver_composantes_adjacence(int **mat, int n) {
     partition* part = creer(n);
     if (!part) return NULL;
     
@@ -115,6 +115,17 @@ partition* trouver_composantes_connexes(int **mat, int n) {
             }
     return part;
 }
+
+partition* trouver_composantes_aretes(graphe_aretes* g) {
+    partition* part = creer(g->nb_sommets);
+    if (!part) return NULL;
+
+    for (int i = 0; i < g->nb_aretes; i++) {
+        fusion(part, g->aretes[i].a, g->aretes[i].b);
+    }
+    return part;
+}
+
 
 void genere_graphe(int **mat, int n) {
     FILE *f = fopen("graph.dot", "w");
@@ -160,7 +171,7 @@ void libere_union_find(partition* part) {
 int main() {
     int n = 15;
     int **mat = matrice_adjacence(n);
-    partition* part = trouver_composantes_connexes(mat, n);
+    partition* part = trouver_composantes_adjacence(mat, n);
     
     if (part) {
         genere_graphe(mat, n);
