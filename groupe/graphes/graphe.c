@@ -127,7 +127,7 @@ partition* trouver_composantes_aretes(graphe_aretes* g) {
 }
 
 
-void genere_graphe(int **mat, int n) {
+void genere_graphe_adjacence(int **mat, int n) {
     FILE *f = fopen("graph.dot", "w");
     if (!f) return;
     fprintf(f, "graph G {\n");
@@ -137,6 +137,28 @@ void genere_graphe(int **mat, int n) {
         for (int j = 0; j < i; j++)
             if (mat[i][j])
                 fprintf(f, "%d -- %d;\n", i, j);
+    fprintf(f, "}\n");
+    fclose(f);
+}
+
+void genere_graphe_aretes(graphe_aretes* g) {
+    FILE* f = fopen("graph_aretes.dot", "w");
+    if (!f) return;
+
+    fprintf(f, "graph G {\n");
+
+    // On écrit tous les sommets
+    for (int i = 0; i < g->nb_sommets; i++) {
+        fprintf(f, "%d;\n", i);
+    }
+
+    // On écrit les arêtes
+    for (int i = 0; i < g->nb_aretes; i++) {
+        int a = g->aretes[i].a;
+        int b = g->aretes[i].b;
+        fprintf(f, "%d -- %d;\n", a, b);
+    }
+
     fprintf(f, "}\n");
     fclose(f);
 }
@@ -160,7 +182,7 @@ void libere_matrice(int **mat, int n) {
     free(mat);
 }
 
-void libere_union_find(partition* part) {
+void libere_partition(partition* part) {
     if (part) {
         free(part->parent);
         free(part->hauteur);
@@ -174,9 +196,9 @@ int main() {
     partition* part = trouver_composantes_adjacence(mat, n);
     
     if (part) {
-        genere_graphe(mat, n);
+        genere_graphe_adjacence(mat, n);
         genere_graphe_avec_composantes(part, n);        
-        libere_union_find(part);
+        libere_partition(part);
     }
     
     libere_matrice(mat, n);
