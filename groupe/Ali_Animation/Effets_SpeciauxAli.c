@@ -244,3 +244,30 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
         }
     }
 }
+
+
+void zoom_brut(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+               double alpha, complexe z0, Uint32 default_color)
+{
+    cartesien centre = z0.data.cart;
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, alpha, centre);
+
+            int u, v;
+            complexe_vers_coordonnee_image(z, height, &u, &v);
+
+            if (u >= 0 && u < height && v >= 0 && v < width)
+            {
+                dst_pixels[i * width + j] = src_pixels[u * width + v];
+            }
+            else
+            {
+                dst_pixels[i * width + j] = default_color;
+            }
+        }
+    }
+}
