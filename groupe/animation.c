@@ -2,6 +2,12 @@
 #include <SDL2/SDL_image.h>
 #include "Effets_SpeciauxAli.h"
 
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include "Effets_SpeciauxAli.h"
+#include <stdio.h>
+#include <stdlib.h>
+
 int main()
 {
     SDL_Init(SDL_INIT_VIDEO);
@@ -82,17 +88,17 @@ int main()
         tx += t_step;
         ty += 0.2;
 
-        // Étapes combinées
-        zoom_continu(pixels_src, pixels_zoom, width, height, alpha, z0, default_color, original_surface->format);
-        rotation_seule(pixels_zoom, pixels_zoom_rot, width, height, theta, z0, default_color, original_surface->format);
-        translation_simple(pixels_zoom_rot, pixels_zoom_rot_trans, width, height, tx, ty, default_color, original_surface->format);
+        // Étapes combinées (sans paramètre format)
+        zoom_continu(pixels_src, pixels_zoom, width, height, alpha, z0, default_color);
+        rotation_seule(pixels_zoom, pixels_zoom_rot, width, height, theta, z0, default_color);
+        translation_simple(pixels_zoom_rot, pixels_zoom_rot_trans, width, height, tx, ty, default_color);
 
-        // Transformations de base
-        rotation_seule(pixels_src, pixels_rotation, width, height, theta, z0, default_color, original_surface->format);
-        translation_simple(pixels_src, pixels_translation, width, height, tx, ty, default_color, original_surface->format);
-        rotation_partielle(pixels_src, pixels_rotation_partielle, width, height, theta, z0, zone_rot, default_color, original_surface->format);
+        // Transformations de base (sans paramètre format)
+        rotation_seule(pixels_src, pixels_rotation, width, height, theta, z0, default_color);
+        translation_simple(pixels_src, pixels_translation, width, height, tx, ty, default_color);
+        rotation_partielle(pixels_src, pixels_rotation_partielle, width, height, theta, z0, zone_rot, default_color);
 
-        // Création des surfaces
+        // Création des surfaces depuis les pixels transformés
         SDL_Surface *surf_rot = SDL_CreateRGBSurfaceWithFormatFrom(pixels_rotation, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_zoom = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_trans = SDL_CreateRGBSurfaceWithFormatFrom(pixels_translation, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);

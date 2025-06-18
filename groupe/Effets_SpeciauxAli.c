@@ -1,11 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <time.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 #include "Effets_SpeciauxAli.h"
-
 
 polaire cart_to_pol(cartesien c)
 {
@@ -68,7 +66,7 @@ cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0)
 }
 
 void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                    double theta, complexe z0, Uint32 default_color, SDL_PixelFormat *format)
+                    double theta, complexe z0, Uint32 default_color)
 {
     cartesien centre = z0.data.cart;
     for (int i = 0; i < height; ++i)
@@ -93,7 +91,7 @@ void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heigh
 }
 
 void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                  double alpha, complexe z0, Uint32 default_color, SDL_PixelFormat *format)
+                  double alpha, complexe z0, Uint32 default_color)
 {
     cartesien centre = z0.data.cart;
     for (int i = 0; i < height; ++i)
@@ -121,22 +119,33 @@ void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                 Uint32 p01 = src_pixels[u0 * width + v1];
                 Uint32 p11 = src_pixels[u1 * width + v1];
 
-                Uint8 r00, g00, b00, a00;
-                Uint8 r10, g10, b10, a10;
-                Uint8 r01, g01, b01, a01;
-                Uint8 r11, g11, b11, a11;
+                // Extraction RGBA des pixels (format RGBA8888)
+                Uint8 r00 = (p00 >> 24) & 0xFF;
+                Uint8 g00 = (p00 >> 16) & 0xFF;
+                Uint8 b00 = (p00 >> 8) & 0xFF;
+                Uint8 a00 = (p00) & 0xFF;
 
-                SDL_GetRGBA(p00, format, &r00, &g00, &b00, &a00);
-                SDL_GetRGBA(p10, format, &r10, &g10, &b10, &a10);
-                SDL_GetRGBA(p01, format, &r01, &g01, &b01, &a01);
-                SDL_GetRGBA(p11, format, &r11, &g11, &b11, &a11);
+                Uint8 r10 = (p10 >> 24) & 0xFF;
+                Uint8 g10 = (p10 >> 16) & 0xFF;
+                Uint8 b10 = (p10 >> 8) & 0xFF;
+                Uint8 a10 = (p10) & 0xFF;
+
+                Uint8 r01 = (p01 >> 24) & 0xFF;
+                Uint8 g01 = (p01 >> 16) & 0xFF;
+                Uint8 b01 = (p01 >> 8) & 0xFF;
+                Uint8 a01 = (p01) & 0xFF;
+
+                Uint8 r11 = (p11 >> 24) & 0xFF;
+                Uint8 g11 = (p11 >> 16) & 0xFF;
+                Uint8 b11 = (p11 >> 8) & 0xFF;
+                Uint8 a11 = (p11) & 0xFF;
 
                 Uint8 r = (Uint8)((1 - du) * (1 - dv) * r00 + du * (1 - dv) * r10 + (1 - du) * dv * r01 + du * dv * r11);
                 Uint8 g = (Uint8)((1 - du) * (1 - dv) * g00 + du * (1 - dv) * g10 + (1 - du) * dv * g01 + du * dv * g11);
                 Uint8 b = (Uint8)((1 - du) * (1 - dv) * b00 + du * (1 - dv) * b10 + (1 - du) * dv * b01 + du * dv * b11);
                 Uint8 a = (Uint8)((1 - du) * (1 - dv) * a00 + du * (1 - dv) * a10 + (1 - du) * dv * a01 + du * dv * a11);
 
-                dst_pixels[i * width + j] = SDL_MapRGBA(format, r, g, b, a);
+                dst_pixels[i * width + j] = (r << 24) | (g << 16) | (b << 8) | a;
             }
             else
             {
@@ -147,7 +156,7 @@ void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
 }
 
 void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                        double tx, double ty, Uint32 default_color, SDL_PixelFormat *format)
+                        double tx, double ty, Uint32 default_color)
 {
     for (int i = 0; i < height; ++i)
     {
@@ -173,7 +182,7 @@ void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
 
 void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                         double theta, complexe z0, SDL_Rect zone,
-                        Uint32 default_color, SDL_PixelFormat *format)
+                        Uint32 default_color)
 {
     cartesien centre = z0.data.cart;
 
@@ -181,7 +190,6 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
     {
         for (int j = 0; j < width; ++j)
         {
-            // Si le pixel est dans la zone de rotation
             if (j >= zone.x && j < zone.x + zone.w &&
                 i >= zone.y && i < zone.y + zone.h)
             {
@@ -201,7 +209,6 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
             }
             else
             {
-                // Sinon on copie le pixel original
                 dst_pixels[i * width + j] = src_pixels[i * width + j];
             }
         }

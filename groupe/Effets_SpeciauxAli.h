@@ -39,16 +39,16 @@ cartesien transformation_inverse(cartesien z_prime, double alpha, cartesien z0);
 cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0);
 
 void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                    double theta, complexe z0, Uint32 default_color, SDL_PixelFormat *format);
+                    double theta, complexe z0, Uint32 default_color);
 
 void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                  double alpha, complexe z0, Uint32 default_color, SDL_PixelFormat *format);
+                  double alpha, complexe z0, Uint32 default_color);
 
 void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                        double tx, double ty, Uint32 default_color, SDL_PixelFormat *format);
+                        double tx, double ty, Uint32 default_color);
 
 void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                         double theta, complexe z0, SDL_Rect zone,
-                        Uint32 default_color, SDL_PixelFormat *format);
+                        Uint32 default_color);
 
 #endif
