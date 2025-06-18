@@ -6,60 +6,53 @@
 #include <SDL2/SDL_image.h>
 
 
-#define L 500
-#define C 500
+void coordonnee_image_vers_complexe(int i, int j, int height, double *a, double *b) {
+    *a = j + 0.5;
+    *b = height - i - 0.5;
+}
 
-
-// Coordonnée complexe -> coordonnée image (i, j)
-void complexe_vers_coordonnee_image(double a, double b, int *i, int *j) {
-    *i = (int)(L - b);
+void complexe_vers_coordonnee_image(double a, double b, int height, int *i, int *j) {
+    *i = (int)(height - b);
     *j = (int)(a);
 }
 
-// Coordonnée image (i, j) -> complexe (a, b)
-void coordonnee_image_vers_complexe(int i, int j, double *a, double *b) {
-    *a = j + 0.5;
-    *b = L - i - 0.5;
-}
-
-// Transformation inverse : z = (z' - z0)/alpha + z0
 void transformation_inverse(double ap, double bp, double alpha, double az0, double bz0, double *a, double *b) {
     *a = (ap - az0) / alpha + az0;
     *b = (bp - bz0) / alpha + bz0;
 }
 
-// Appliquer transformation inverse sur chaque pixel
-void applique_transformation(Uint8 originale[L][C], Uint8 destination[L][C], double alpha, double az0, double bz0, Uint8 couleur_par_defaut) {
-    for (int i = 0; i < L; ++i) {
-        for (int j = 0; j < C; ++j) {
+
+void applique_transformation(Uint32 *originale, Uint32 *destination, int width, int height, double alpha, double az0, double bz0, Uint32 couleur_par_defaut, SDL_PixelFormat *format) {
+    for (int i = 0; i < height; ++i) {
+        for (int j = 0; j < width; ++j) {
             double ap, bp, a, b;
-            coordonnee_image_vers_complexe(i, j, &ap, &bp);
+            coordonnee_image_vers_complexe(i, j, height, &ap, &bp);
             transformation_inverse(ap, bp, alpha, az0, bz0, &a, &b);
 
             int u, v;
-            complexe_vers_coordonnee_image(a, b, &u, &v);
+            complexe_vers_coordonnee_image(a, b, height, &u, &v);
 
-            if (u >= 0 && u < L && v >= 0 && v < C) {
-                destination[i][j] = originale[u][v];
+            if (u >= 0 && u < height && v >= 0 && v < width) {
+                destination[i * width + j] = originale[u * width + v];
             } else {
-                destination[i][j] = couleur_par_defaut;
+                destination[i * width + j] = couleur_par_defaut;
             }
         }
     }
 }
 
+
 int main() {
     SDL_Init(SDL_INIT_VIDEO);
-    IMG_Init(IMG_INIT_PNG);
+    IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG);
 
-    // === 1. Charger l'image PNG ===
-    SDL_Surface *loaded_surface = IMG_Load("couleur.png");
+    // === 1. Charger l'image ===
+    SDL_Surface *loaded_surface = IMG_Load("capture.png");
     if (!loaded_surface) {
         printf("Erreur IMG_Load: %s\n", IMG_GetError());
         return 1;
     }
 
-    // === 2. Conversion en format RGBA32 pour accès facile aux pixels ===
     SDL_Surface *original_surface = SDL_ConvertSurfaceFormat(loaded_surface, SDL_PIXELFORMAT_RGBA32, 0);
     SDL_FreeSurface(loaded_surface);
     if (!original_surface) {
@@ -70,32 +63,31 @@ int main() {
     int width = original_surface->w;
     int height = original_surface->h;
 
-    // === 3. Création de la fenêtre et du renderer ===
+    // === 2. Créer fenêtre et renderer ===
     SDL_Window *window = SDL_CreateWindow("Zoom",
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         width * 2, height, 0);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
 
-    // === 4. Texture originale ===
+    // === 3. Texture originale ===
     SDL_Texture *texture_orig = SDL_CreateTextureFromSurface(renderer, original_surface);
 
-    // === 5. Accès aux pixels de l'image source ===
     Uint32 *pixels_src = (Uint32*)original_surface->pixels;
     Uint32 *pixels_dst = malloc(sizeof(Uint32) * width * height);
 
-    double alpha = 2.0; // Facteur de zoom
+    double alpha = 4.0;
     double az0 = width / 2.0;
     double bz0 = height / 2.0;
 
-    // === 6. Appliquer la transformation inverse (zoom) ===
+    // === 4. Appliquer transformation ===
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
             double ap, bp, a, b;
-            coordonnee_image_vers_complexe(i, j, &ap, &bp);
+            coordonnee_image_vers_complexe(i, j, height, &ap, &bp);
             transformation_inverse(ap, bp, alpha, az0, bz0, &a, &b);
 
             int u, v;
-            complexe_vers_coordonnee_image(a, b, &u, &v);
+            complexe_vers_coordonnee_image(a, b, height, &u, &v);
 
             Uint32 default_color = SDL_MapRGBA(original_surface->format, 0, 0, 0, 255);
             if (u >= 0 && u < height && v >= 0 && v < width) {
@@ -106,16 +98,16 @@ int main() {
         }
     }
 
-    // === 7. Créer la surface transformée et sa texture ===
     SDL_Surface *dest_surface = SDL_CreateRGBSurfaceWithFormatFrom(
         pixels_dst, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
+
     SDL_Texture *texture_zoom = SDL_CreateTextureFromSurface(renderer, dest_surface);
 
     SDL_FreeSurface(original_surface);
     SDL_FreeSurface(dest_surface);
     free(pixels_dst);
 
-    // === 8. Boucle d'affichage ===
+    // === 5. Affichage ===
     int quit = 0;
     SDL_Event e;
     while (!quit) {
@@ -134,7 +126,7 @@ int main() {
         SDL_RenderPresent(renderer);
     }
 
-    // === 9. Libération mémoire ===
+    // === 6. Nettoyage ===
     SDL_DestroyTexture(texture_orig);
     SDL_DestroyTexture(texture_zoom);
     SDL_DestroyRenderer(renderer);
@@ -144,3 +136,4 @@ int main() {
 
     return 0;
 }
+
