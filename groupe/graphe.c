@@ -43,6 +43,29 @@ void afficher_matrice(int **mat, int n) {
     }
 }
 
+void genere_graphe(int ** mat, int n){
+    FILE * fichier = fopen("graph.dot","w");
+    if (!fichier){
+        perror("Erreur lors de l'ouverture du fichier");
+        return;
+    }
+    fprintf(fichier,"graph G{\n");
+    for (int i=0; i < n; i++){
+        int verif=0;
+        for (int j=0; j < i; j++){
+            if(mat[i][j]){
+                fprintf(fichier,"%d -- %d;\n",i,j);
+                verif = 1;
+            }
+            if (!verif){
+                fprintf(fichier,"%d;\n",i);
+            }
+        }
+    }
+    fprintf(fichier,"}");
+    fclose(fichier);
+}
+
 int main(){
     int ** mat = matrice_adjacence(5);
     afficher_matrice(mat,5);
