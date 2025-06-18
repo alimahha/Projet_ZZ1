@@ -271,39 +271,43 @@ void zoom_brut(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
     }
 }
 
-void zoom_partiel(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
-                  double alpha, complexe z0, SDL_Rect zone,
-                  Uint32 default_color)
+void zoom_progressif(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                     double alpha, complexe z0, SDL_Rect zone,
+                     Uint32 default_color)
 {
     cartesien centre = z0.data.cart;
+
+    double zone_x_centre = zone.x + zone.w / 2.0;
+    double zone_y_centre = zone.y + zone.h / 2.0;
+    double max_dist_x = fmax(zone_x_centre, width - zone_x_centre);
+    double max_dist_y = fmax(zone_y_centre, height - zone_y_centre);
 
     for (int i = 0; i < height; ++i)
     {
         for (int j = 0; j < width; ++j)
         {
+            // Distance relative au centre de la zone (en x et y, normalisée)
+            double dx = fabs(j - zone_x_centre) / max_dist_x;
+            double dy = fabs(i - zone_y_centre) / max_dist_y;
+            double d = fmax(dx, dy); // distance normalisée max
 
-            if (j >= zone.x && j < zone.x + zone.w &&
-                i >= zone.y && i < zone.y + zone.h)
+            // Interpolation du facteur de zoom entre 1 et alpha
+            double local_alpha = 1.0 + (alpha - 1.0) * (1.0 - d);
+
+            // Appliquer transformation inverse avec le facteur local
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, local_alpha, centre);
+
+            int u, v;
+            complexe_vers_coordonnee_image(z, height, &u, &v);
+
+            if (u >= 0 && u < height && v >= 0 && v < width)
             {
-                cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
-
-                cartesien z = transformation_inverse(z_prime, alpha, centre);
-
-                int u, v;
-                complexe_vers_coordonnee_image(z, height, &u, &v);
-
-                if (u >= 0 && u < height && v >= 0 && v < width)
-                {
-                    dst_pixels[i * width + j] = src_pixels[u * width + v];
-                }
-                else
-                {
-                    dst_pixels[i * width + j] = default_color;
-                }
+                dst_pixels[i * width + j] = src_pixels[u * width + v];
             }
             else
             {
-                dst_pixels[i * width + j] = src_pixels[i * width + j];
+                dst_pixels[i * width + j] = default_color;
             }
         }
     }

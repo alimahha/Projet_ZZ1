@@ -98,7 +98,8 @@ int main()
         zoom_brut(pixels_src, pixels_zoom_brut, width, height, alpha, z0, default_color);
         zoom_continu(pixels_src, pixels_zoom, width, height, alpha, z0, default_color);
         rotation_seule(pixels_src, pixels_rotation, width, height, theta, z0, default_color);
-        zoom_partiel(pixels_src, pixels_zoom_partiel, width, height, alpha, z0, zone_zoom_partiel, default_color);
+        zoom_progressif(pixels_src, pixels_zoom_partiel, width, height, alpha, z0, zone_zoom_partiel, default_color);
+
         rotation_partielle(pixels_src, pixels_rotation_partielle, width, height, theta, z0, zone_rot, default_color);
         rotation_seule(pixels_zoom, pixels_zoom_rot, width, height, theta, z0, default_color);
         translation_simple(pixels_zoom_rot, pixels_zoom_rot_trans, width, height, tx, ty, default_color);
@@ -116,15 +117,24 @@ int main()
         SDL_Surface *surf_translation = SDL_CreateRGBSurfaceWithFormatFrom(pixels_translation, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
 
         // Suppression anciennes textures
-        if (texture_orig) SDL_DestroyTexture(texture_orig);
-        if (texture_zoom_brut) SDL_DestroyTexture(texture_zoom_brut);
-        if (texture_zoom) SDL_DestroyTexture(texture_zoom);
-        if (texture_rotation) SDL_DestroyTexture(texture_rotation);
-        if (texture_zoom_partiel) SDL_DestroyTexture(texture_zoom_partiel);
-        if (texture_rotation_partielle) SDL_DestroyTexture(texture_rotation_partielle);
-        if (texture_zoom_rot) SDL_DestroyTexture(texture_zoom_rot);
-        if (texture_zoom_rot_trans) SDL_DestroyTexture(texture_zoom_rot_trans);
-        if (texture_translation) SDL_DestroyTexture(texture_translation);
+        if (texture_orig)
+            SDL_DestroyTexture(texture_orig);
+        if (texture_zoom_brut)
+            SDL_DestroyTexture(texture_zoom_brut);
+        if (texture_zoom)
+            SDL_DestroyTexture(texture_zoom);
+        if (texture_rotation)
+            SDL_DestroyTexture(texture_rotation);
+        if (texture_zoom_partiel)
+            SDL_DestroyTexture(texture_zoom_partiel);
+        if (texture_rotation_partielle)
+            SDL_DestroyTexture(texture_rotation_partielle);
+        if (texture_zoom_rot)
+            SDL_DestroyTexture(texture_zoom_rot);
+        if (texture_zoom_rot_trans)
+            SDL_DestroyTexture(texture_zoom_rot_trans);
+        if (texture_translation)
+            SDL_DestroyTexture(texture_translation);
 
         // Création nouvelles textures
         texture_orig = SDL_CreateTextureFromSurface(renderer, surf_orig);
@@ -161,15 +171,15 @@ int main()
         SDL_Rect r7 = {7 * width, 0, width, height};
         SDL_Rect r8 = {8 * width, 0, width, height};
 
-        SDL_RenderCopy(renderer, texture_orig, NULL, &r0);                // Base
-        SDL_RenderCopy(renderer, texture_zoom_brut, NULL, &r1);           // Zoom Brut
-        SDL_RenderCopy(renderer, texture_zoom, NULL, &r2);                // Zoom Continu
-        SDL_RenderCopy(renderer, texture_rotation, NULL, &r3);            // Rotation
-        SDL_RenderCopy(renderer, texture_zoom_partiel, NULL, &r4);        // Zoom Partiel
-        SDL_RenderCopy(renderer, texture_rotation_partielle, NULL, &r5);  // Rotation Partielle
-        SDL_RenderCopy(renderer, texture_zoom_rot, NULL, &r6);            // Zoom + Rotation
-        SDL_RenderCopy(renderer, texture_zoom_rot_trans, NULL, &r7);      // Zoom + Rotation + Translation
-        SDL_RenderCopy(renderer, texture_translation, NULL, &r8);         // Translation simple
+        SDL_RenderCopy(renderer, texture_orig, NULL, &r0);               // Base
+        SDL_RenderCopy(renderer, texture_zoom_brut, NULL, &r1);          // Zoom Brut
+        SDL_RenderCopy(renderer, texture_zoom, NULL, &r2);               // Zoom Continu
+        SDL_RenderCopy(renderer, texture_rotation, NULL, &r3);           // Rotation
+        SDL_RenderCopy(renderer, texture_zoom_partiel, NULL, &r4);       // Zoom Partiel
+        SDL_RenderCopy(renderer, texture_rotation_partielle, NULL, &r5); // Rotation Partielle
+        SDL_RenderCopy(renderer, texture_zoom_rot, NULL, &r6);           // Zoom + Rotation
+        SDL_RenderCopy(renderer, texture_zoom_rot_trans, NULL, &r7);     // Zoom + Rotation + Translation
+        SDL_RenderCopy(renderer, texture_translation, NULL, &r8);        // Translation simple
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
