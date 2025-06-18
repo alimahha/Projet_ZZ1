@@ -66,8 +66,17 @@ void genere_graphe(int ** mat, int n){
     fclose(fichier);
 }
 
+void libere_matrice(int ** mat, int n){
+    for (int i = 0; i < n; i++){
+        free(mat[i]);
+    }
+    free(mat);
+}
+
 int main(){
     int ** mat = matrice_adjacence(5);
     afficher_matrice(mat,5);
+    genere_graphe(mat,5);
+    libere_matrice(mat,5);
     return 0;
 }
