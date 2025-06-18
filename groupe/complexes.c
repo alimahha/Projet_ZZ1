@@ -9,15 +9,6 @@
 #define L 500
 #define C 500
 
-// Génération d'une image aléatoire (valeurs entre 0 et 255)
-void gen_image(Uint8 image[L][C]) {
-    srand(time(NULL));
-    for (int i = 0; i < L; ++i) {
-        for (int j = 0; j < C; ++j) {
-            image[i][j] = rand() % 256;
-        }
-    }
-}
 
 // Coordonnée complexe -> coordonnée image (i, j)
 void complexe_vers_coordonnee_image(double a, double b, int *i, int *j) {
