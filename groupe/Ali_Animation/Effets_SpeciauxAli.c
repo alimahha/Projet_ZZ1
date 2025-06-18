@@ -5,23 +5,23 @@
 #include <SDL2/SDL_image.h>
 #include "Effets_SpeciauxAli.h"
 
-// Convertit un nombre complexe exprimé en coordonnées cartésiennes (a,b) 
+// Convertit un nombre complexe exprimé en coordonnées cartésiennes (a,b)
 // en coordonnées polaires (module r, argument theta en radians)
 polaire cart_to_pol(cartesien c)
 {
     polaire p;
-    p.r = hypot(c.a, c.b);      // Calcul du module : racine de (a² + b²)
-    p.theta = atan2(c.b, c.a);  // Calcul de l’angle en radians avec atan2
+    p.r = hypot(c.a, c.b);     // Calcul du module : racine de (a² + b²)
+    p.theta = atan2(c.b, c.a); // Calcul de l’angle en radians avec atan2
     return p;
 }
 
-// Convertit un nombre complexe exprimé en coordonnées polaires 
+// Convertit un nombre complexe exprimé en coordonnées polaires
 // (r, theta) en coordonnées cartésiennes (a,b)
 cartesien pol_to_cart(polaire p)
 {
     cartesien c;
-    c.a = p.r * cos(p.theta);  // a = r * cos(theta)
-    c.b = p.r * sin(p.theta);  // b = r * sin(theta)
+    c.a = p.r * cos(p.theta); // a = r * cos(theta)
+    c.b = p.r * sin(p.theta); // b = r * sin(theta)
     return c;
 }
 
@@ -35,7 +35,7 @@ void update_complexe(complexe *z)
         z->data.pol = cart_to_pol(z->data.cart);
 }
 
-// Transforme les coordonnées pixel (i,j) de l’image en coordonnées complexes (a,b) 
+// Transforme les coordonnées pixel (i,j) de l’image en coordonnées complexes (a,b)
 // avec a = position horizontale + 0.5, b = hauteur - position verticale - 0.5
 cartesien coordonnee_image_vers_complexe(int i, int j, int height)
 {
@@ -79,7 +79,7 @@ cartesien transformation_rotation(cartesien z_prime, double theta, cartesien z0)
     return z;
 }
 
-// Fonction de rotation simple de l’image : 
+// Fonction de rotation simple de l’image :
 // Pour chaque pixel de destination, calcule la position source correspondant à la rotation
 // Si la position est hors de l’image source, applique la couleur par défaut
 void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
@@ -107,7 +107,7 @@ void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heigh
     }
 }
 
-// Zoom continu avec interpolation bilinéaire : 
+// Zoom continu avec interpolation bilinéaire :
 // Calcule la position source inverse du pixel zoomé, puis réalise une interpolation pour lisser
 void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                   double alpha, complexe z0, Uint32 default_color)
@@ -240,6 +240,74 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
             {
                 // Hors de la zone, copie pixel origine sans transformation
                 dst_pixels[i * width + j] = src_pixels[i * width + j];
+            }
+        }
+    }
+}
+
+void zoom_brut(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+               double alpha, complexe z0, Uint32 default_color)
+{
+    cartesien centre = z0.data.cart;
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, alpha, centre);
+
+            int u, v;
+            complexe_vers_coordonnee_image(z, height, &u, &v);
+
+            if (u >= 0 && u < height && v >= 0 && v < width)
+            {
+                dst_pixels[i * width + j] = src_pixels[u * width + v];
+            }
+            else
+            {
+                dst_pixels[i * width + j] = default_color;
+            }
+        }
+    }
+}
+
+void zoom_progressif(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                     double alpha, complexe z0, SDL_Rect zone,
+                     Uint32 default_color)
+{
+    cartesien centre = z0.data.cart;
+
+    double zone_x_centre = zone.x + zone.w / 2.0;
+    double zone_y_centre = zone.y + zone.h / 2.0;
+    double max_dist_x = fmax(zone_x_centre, width - zone_x_centre);
+    double max_dist_y = fmax(zone_y_centre, height - zone_y_centre);
+
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            // Distance relative au centre de la zone (en x et y, normalisée)
+            double dx = fabs(j - zone_x_centre) / max_dist_x;
+            double dy = fabs(i - zone_y_centre) / max_dist_y;
+            double d = fmax(dx, dy); // distance normalisée max
+
+            // Interpolation du facteur de zoom entre 1 et alpha
+            double local_alpha = 1.0 + (alpha - 1.0) * (1.0 - d);
+
+            // Appliquer transformation inverse avec le facteur local
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, local_alpha, centre);
+
+            int u, v;
+            complexe_vers_coordonnee_image(z, height, &u, &v);
+
+            if (u >= 0 && u < height && v >= 0 && v < width)
+            {
+                dst_pixels[i * width + j] = src_pixels[u * width + v];
+            }
+            else
+            {
+                dst_pixels[i * width + j] = default_color;
             }
         }
     }
