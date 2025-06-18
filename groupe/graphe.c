@@ -33,3 +33,18 @@ int **matrice_adjacence(int n) {
 
     return mat;
 }
+
+void afficher_matrice(int **mat, int n) {
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            printf("%d ", mat[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+int main(){
+    int ** mat = matrice_adjacence(5);
+    afficher_matrice(mat,5);
+    return 0;
+}
