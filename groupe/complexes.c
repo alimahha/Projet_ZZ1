@@ -9,25 +9,25 @@
 typedef struct {
     double a; // Partie réelle
     double b; // Partie imaginaire
-} Complexe;
+} cartesien;
 
 // === Conversion coordonnées image -> complexe ===
-Complexe coordonnee_image_vers_complexe(int i, int j, int height) {
-    Complexe z;
+cartesien coordonnee_image_vers_complexe(int i, int j, int height) {
+    cartesien z;
     z.a = j + 0.5;
     z.b = height - i - 0.5;
     return z;
 }
 
 // === Conversion complexe -> coordonnées image ===
-void complexe_vers_coordonnee_image(Complexe z, int height, int *i, int *j) {
+void complexe_vers_coordonnee_image(cartesien z, int height, int *i, int *j) {
     *i = (int)(height - z.b);
     *j = (int)(z.a);
 }
 
 // === Transformation inverse du zoom ===
-Complexe transformation_inverse(Complexe z_prime, double alpha, Complexe z0) {
-    Complexe z;
+cartesien transformation_inverse(cartesien z_prime, double alpha, cartesien z0) {
+    cartesien z;
     z.a = (z_prime.a - z0.a) / alpha + z0.a;
     z.b = (z_prime.b - z0.b) / alpha + z0.b;
     return z;
@@ -67,15 +67,15 @@ int main() {
     Uint32 *pixels_dst = malloc(sizeof(Uint32) * width * height);
 
     double alpha = 4.0;
-    Complexe z0 = { width / 2.0, height / 2.0 };
+    cartesien z0 = { width / 2.0, height / 2.0 };
 
     Uint32 default_color = SDL_MapRGBA(original_surface->format, 0, 0, 0, 255);
 
     // === 4. Appliquer transformation ===
     for (int i = 0; i < height; ++i) {
         for (int j = 0; j < width; ++j) {
-            Complexe z_prime = coordonnee_image_vers_complexe(i, j, height);
-            Complexe z = transformation_inverse(z_prime, alpha, z0);
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, alpha, z0);
 
             int u, v;
             complexe_vers_coordonnee_image(z, height, &u, &v);
