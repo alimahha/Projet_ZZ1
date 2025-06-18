@@ -115,6 +115,60 @@ void rotation_seule(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heigh
     }
 }
 
+void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                  double alpha, complexe z0, Uint32 default_color, SDL_PixelFormat *format)
+{
+    cartesien centre = z0.data.cart;
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_inverse(z_prime, alpha, centre);
+
+            double uf = height - z.b;
+            double vf = z.a;
+
+            int u0 = (int)floor(uf);
+            int v0 = (int)floor(vf);
+            int u1 = u0 + 1;
+            int v1 = v0 + 1;
+
+            double du = uf - u0;
+            double dv = vf - v0;
+
+            if (u0 >= 0 && u1 < height && v0 >= 0 && v1 < width)
+            {
+                Uint32 p00 = src_pixels[u0 * width + v0];
+                Uint32 p10 = src_pixels[u1 * width + v0];
+                Uint32 p01 = src_pixels[u0 * width + v1];
+                Uint32 p11 = src_pixels[u1 * width + v1];
+
+                Uint8 r00, g00, b00, a00;
+                Uint8 r10, g10, b10, a10;
+                Uint8 r01, g01, b01, a01;
+                Uint8 r11, g11, b11, a11;
+
+                SDL_GetRGBA(p00, format, &r00, &g00, &b00, &a00);
+                SDL_GetRGBA(p10, format, &r10, &g10, &b10, &a10);
+                SDL_GetRGBA(p01, format, &r01, &g01, &b01, &a01);
+                SDL_GetRGBA(p11, format, &r11, &g11, &b11, &a11);
+
+                Uint8 r = (Uint8)((1 - du) * (1 - dv) * r00 + du * (1 - dv) * r10 + (1 - du) * dv * r01 + du * dv * r11);
+                Uint8 g = (Uint8)((1 - du) * (1 - dv) * g00 + du * (1 - dv) * g10 + (1 - du) * dv * g01 + du * dv * g11);
+                Uint8 b = (Uint8)((1 - du) * (1 - dv) * b00 + du * (1 - dv) * b10 + (1 - du) * dv * b01 + du * dv * b11);
+                Uint8 a = (Uint8)((1 - du) * (1 - dv) * a00 + du * (1 - dv) * a10 + (1 - du) * dv * a01 + du * dv * a11);
+
+                dst_pixels[i * width + j] = SDL_MapRGBA(format, r, g, b, a);
+            }
+            else
+            {
+                dst_pixels[i * width + j] = default_color;
+            }
+        }
+    }
+}
+
 
 
 
