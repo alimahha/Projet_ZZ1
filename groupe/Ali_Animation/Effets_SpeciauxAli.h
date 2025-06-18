@@ -58,4 +58,8 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
 void zoom_brut(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                double alpha, complexe z0, Uint32 default_color);
 
+void zoom_partiel(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                  double alpha, complexe z0, SDL_Rect zone,
+                  Uint32 default_color);
+
 #endif

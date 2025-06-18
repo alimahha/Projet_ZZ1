@@ -29,14 +29,15 @@ int main()
     int height = original_surface->h;
     Uint32 *pixels_src = (Uint32 *)original_surface->pixels;
 
-    // Fenêtre adaptée à 8 images côte à côte
-    SDL_Window *window = SDL_CreateWindow("Base | Zoom Brut | Zoom Continu | Rotation | Rotation Partielle | Zoom+Rotation | Zoom+Rotation+Translation | Translation",
+    // Fenêtre 9 images côte à côte
+    SDL_Window *window = SDL_CreateWindow("Base | Zoom Brut | Zoom Continu | Rotation | Zoom Partiel | Rotation Partielle | Zoom+Rotation | Zoom+Rotation+Translation | Translation",
                                           SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                          width * 8, height, 0);
+                                          width * 9, height, 0);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
 
     SDL_Texture *texture_orig = SDL_CreateTextureFromSurface(renderer, original_surface);
 
+    // Buffers pixels
     Uint32 *pixels_rotation = malloc(sizeof(Uint32) * width * height);
     Uint32 *pixels_zoom = malloc(sizeof(Uint32) * width * height);
     Uint32 *pixels_translation = malloc(sizeof(Uint32) * width * height);
@@ -44,7 +45,9 @@ int main()
     Uint32 *pixels_zoom_rot = malloc(sizeof(Uint32) * width * height);
     Uint32 *pixels_zoom_rot_trans = malloc(sizeof(Uint32) * width * height);
     Uint32 *pixels_zoom_brut = malloc(sizeof(Uint32) * width * height);
+    Uint32 *pixels_zoom_partiel = malloc(sizeof(Uint32) * width * height);
 
+    // Textures
     SDL_Texture *texture_rotation = NULL;
     SDL_Texture *texture_zoom = NULL;
     SDL_Texture *texture_translation = NULL;
@@ -52,6 +55,7 @@ int main()
     SDL_Texture *texture_zoom_rot = NULL;
     SDL_Texture *texture_zoom_rot_trans = NULL;
     SDL_Texture *texture_zoom_brut = NULL;
+    SDL_Texture *texture_zoom_partiel = NULL;
 
     complexe z0;
     z0.est_polaire = 0;
@@ -69,7 +73,8 @@ int main()
     double tx = 0.0, ty = 0.0;
     double t_step = 0.5;
 
-    // Zone pour rotation partielle (centre de l'image)
+    // Zones zoom et rotation partielles
+    SDL_Rect zone_zoom_partiel = {width / 4, height / 4, width / 2, height / 2};
     SDL_Rect zone_rot = {width / 4, height / 4, width / 2, height / 2};
 
     int quit = 0;
@@ -93,16 +98,18 @@ int main()
         zoom_brut(pixels_src, pixels_zoom_brut, width, height, alpha, z0, default_color);
         zoom_continu(pixels_src, pixels_zoom, width, height, alpha, z0, default_color);
         rotation_seule(pixels_src, pixels_rotation, width, height, theta, z0, default_color);
+        zoom_partiel(pixels_src, pixels_zoom_partiel, width, height, alpha, z0, zone_zoom_partiel, default_color);
         rotation_partielle(pixels_src, pixels_rotation_partielle, width, height, theta, z0, zone_rot, default_color);
         rotation_seule(pixels_zoom, pixels_zoom_rot, width, height, theta, z0, default_color);
         translation_simple(pixels_zoom_rot, pixels_zoom_rot_trans, width, height, tx, ty, default_color);
         translation_simple(pixels_src, pixels_translation, width, height, tx, ty, default_color);
 
-        // Création des surfaces
+        // Création surfaces
         SDL_Surface *surf_orig = SDL_ConvertSurfaceFormat(original_surface, SDL_PIXELFORMAT_RGBA32, 0);
         SDL_Surface *surf_zoom_brut = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom_brut, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_zoom = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_rotation = SDL_CreateRGBSurfaceWithFormatFrom(pixels_rotation, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
+        SDL_Surface *surf_zoom_partiel = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom_partiel, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_rotation_part = SDL_CreateRGBSurfaceWithFormatFrom(pixels_rotation_partielle, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_zoom_rot = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom_rot, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
         SDL_Surface *surf_zoom_rot_trans = SDL_CreateRGBSurfaceWithFormatFrom(pixels_zoom_rot_trans, width, height, 32, width * 4, SDL_PIXELFORMAT_RGBA32);
@@ -113,6 +120,7 @@ int main()
         if (texture_zoom_brut) SDL_DestroyTexture(texture_zoom_brut);
         if (texture_zoom) SDL_DestroyTexture(texture_zoom);
         if (texture_rotation) SDL_DestroyTexture(texture_rotation);
+        if (texture_zoom_partiel) SDL_DestroyTexture(texture_zoom_partiel);
         if (texture_rotation_partielle) SDL_DestroyTexture(texture_rotation_partielle);
         if (texture_zoom_rot) SDL_DestroyTexture(texture_zoom_rot);
         if (texture_zoom_rot_trans) SDL_DestroyTexture(texture_zoom_rot_trans);
@@ -123,6 +131,7 @@ int main()
         texture_zoom_brut = SDL_CreateTextureFromSurface(renderer, surf_zoom_brut);
         texture_zoom = SDL_CreateTextureFromSurface(renderer, surf_zoom);
         texture_rotation = SDL_CreateTextureFromSurface(renderer, surf_rotation);
+        texture_zoom_partiel = SDL_CreateTextureFromSurface(renderer, surf_zoom_partiel);
         texture_rotation_partielle = SDL_CreateTextureFromSurface(renderer, surf_rotation_part);
         texture_zoom_rot = SDL_CreateTextureFromSurface(renderer, surf_zoom_rot);
         texture_zoom_rot_trans = SDL_CreateTextureFromSurface(renderer, surf_zoom_rot_trans);
@@ -133,6 +142,7 @@ int main()
         SDL_FreeSurface(surf_zoom_brut);
         SDL_FreeSurface(surf_zoom);
         SDL_FreeSurface(surf_rotation);
+        SDL_FreeSurface(surf_zoom_partiel);
         SDL_FreeSurface(surf_rotation_part);
         SDL_FreeSurface(surf_zoom_rot);
         SDL_FreeSurface(surf_zoom_rot_trans);
@@ -149,15 +159,17 @@ int main()
         SDL_Rect r5 = {5 * width, 0, width, height};
         SDL_Rect r6 = {6 * width, 0, width, height};
         SDL_Rect r7 = {7 * width, 0, width, height};
+        SDL_Rect r8 = {8 * width, 0, width, height};
 
         SDL_RenderCopy(renderer, texture_orig, NULL, &r0);                // Base
         SDL_RenderCopy(renderer, texture_zoom_brut, NULL, &r1);           // Zoom Brut
         SDL_RenderCopy(renderer, texture_zoom, NULL, &r2);                // Zoom Continu
         SDL_RenderCopy(renderer, texture_rotation, NULL, &r3);            // Rotation
-        SDL_RenderCopy(renderer, texture_rotation_partielle, NULL, &r4);  // Rotation Partielle
-        SDL_RenderCopy(renderer, texture_zoom_rot, NULL, &r5);            // Zoom + Rotation
-        SDL_RenderCopy(renderer, texture_zoom_rot_trans, NULL, &r6);      // Zoom + Rotation + Translation
-        SDL_RenderCopy(renderer, texture_translation, NULL, &r7);         // Translation simple
+        SDL_RenderCopy(renderer, texture_zoom_partiel, NULL, &r4);        // Zoom Partiel
+        SDL_RenderCopy(renderer, texture_rotation_partielle, NULL, &r5);  // Rotation Partielle
+        SDL_RenderCopy(renderer, texture_zoom_rot, NULL, &r6);            // Zoom + Rotation
+        SDL_RenderCopy(renderer, texture_zoom_rot_trans, NULL, &r7);      // Zoom + Rotation + Translation
+        SDL_RenderCopy(renderer, texture_translation, NULL, &r8);         // Translation simple
 
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
@@ -168,6 +180,7 @@ int main()
     SDL_DestroyTexture(texture_zoom_brut);
     SDL_DestroyTexture(texture_zoom);
     SDL_DestroyTexture(texture_rotation);
+    SDL_DestroyTexture(texture_zoom_partiel);
     SDL_DestroyTexture(texture_rotation_partielle);
     SDL_DestroyTexture(texture_zoom_rot);
     SDL_DestroyTexture(texture_zoom_rot_trans);
@@ -182,6 +195,7 @@ int main()
     free(pixels_zoom_rot);
     free(pixels_zoom_rot_trans);
     free(pixels_zoom_brut);
+    free(pixels_zoom_partiel);
 
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
