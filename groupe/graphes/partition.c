@@ -48,6 +48,10 @@ int recuperer_classe(Partition *p, int x) {
     return p->parent[x];
 }
 
+/**
+ * Fusionne les classes contenant les éléments x et y
+ * Utilise l'union par rang (hauteur) pour maintenir des arbres équilibrés
+ */
 void fusion(Partition *p, int x, int y) {
     if (x < 0 || x >= p->n || y < 0 || y >= p->n) return;
     
@@ -70,35 +74,94 @@ void fusion(Partition *p, int x, int y) {
     }
 }
 
-void lister_classe(Partition *p, int etiquette, int **elements, int *taille) {
-    if (etiquette < 0 || etiquette >= p->n) {
-        *elements = NULL;
-        *taille = 0;
-        return;
+/**
+ * Libère la mémoire allouée pour la partition
+ */
+void detruire_partition(Partition *p) {
+    if (p) {
+        free(p->parent);
+        free(p->hauteur);
+        free(p);
     }
+}
+
+/**
+ * Fonction utilitaire pour afficher les classes (pour debug)
+ */
+void afficher_classes(Partition *p) {
+    printf("Classes : ");
     
-    // Compter d'abord le nombre d'éléments dans la classe
-    int count = 0;
-    for (int i = 0; i < p->n; i++) {
-        if (recuperer_classe(p, i) == etiquette) {
-            count++;
+    // Pour chaque racine possible
+    for (int racine = 0; racine < p->n; racine++) {
+        if (p->parent[racine] == racine) { // Si c'est une racine
+            printf("{");
+            int premier = 1;
+            for (int i = 0; i < p->n; i++) {
+                if (recuperer_classe(p, i) == racine) {
+                    if (!premier) printf(",");
+                    printf("%d", i);
+                    premier = 0;
+                }
+            }
+            printf("} ");
         }
     }
+    printf("\n");
+}
+
+/**
+ * Fonction de test
+ */
+int main() {
+    printf("=== Test Union-Find ===\n\n");
     
-    // Allouer le tableau et le remplir
-    *elements = malloc(count * sizeof(int));
-    *taille = count;
+    // Créer une partition de {0,1,2,3,4,5,6,7,8,9,10}
+    Partition *p = creer(11);
     
-    if (!*elements) {
-        *taille = 0;
-        return;
-    }
+    printf("Après création:\n");
+    afficher_classes(p);
     
-    int index = 0;
-    for (int i = 0; i < p->n; i++) {
-        if (recuperer_classe(p, i) == etiquette) {
-            (*elements)[index] = i;
-            index++;
-        }
-    }
+    // Séquence d'opérations
+    fusion(p, 0, 1);
+    printf("Après fusion(0,1): ");
+    afficher_classes(p);
+    
+    fusion(p, 2, 3);
+    printf("Après fusion(2,3): ");
+    afficher_classes(p);
+    
+    fusion(p, 10, 3);
+    printf("Après fusion(10,3): ");
+    afficher_classes(p);
+    
+    fusion(p, 5, 9);
+    printf("Après fusion(5,9): ");
+    afficher_classes(p);
+    
+    fusion(p, 4, 6);
+    printf("Après fusion(4,6): ");
+    afficher_classes(p);
+    
+    fusion(p, 8, 7);
+    printf("Après fusion(8,7): ");
+    afficher_classes(p);
+    
+    fusion(p, 9, 7);
+    printf("Après fusion(9,7): ");
+    afficher_classes(p);
+    
+    fusion(p, 6, 8);
+    printf("Après fusion(6,8): ");
+    afficher_classes(p);
+    
+    // Test des primitives
+    printf("\n=== Tests ===\n");
+    printf("Classe de 3: %d\n", recuperer_classe(p, 3));
+    printf("Classe de 7: %d\n", recuperer_classe(p, 7));
+    printf("3 et 7 dans la même classe? %s\n", 
+           recuperer_classe(p, 3) == recuperer_classe(p, 7) ? "Oui" : "Non");
+    
+    detruire_partition(p);
+    
+    return 0;
 }
