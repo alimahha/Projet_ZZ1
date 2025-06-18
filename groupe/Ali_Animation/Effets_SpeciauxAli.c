@@ -313,9 +313,49 @@ void zoom_progressif(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int heig
     }
 }
 
-void rotation_progressive_locale(Uint32 *src_pixels, Uint32 *dst_pixels,
-                                 int width, int height, double theta_max,
-                                 complexe z0, double rayon, Uint32 default_color)
+cartesien rotation_point(cartesien z, cartesien z0, double theta)
+{
+    double x = z.a - z0.a;
+    double y = z.b - z0.b;
+
+    cartesien rot;
+    rot.a = cos(theta) * x - sin(theta) * y + z0.a;
+    rot.b = sin(theta) * x + cos(theta) * y + z0.b;
+    return rot;
+}
+
+cartesien transformation_rotation_progressive(cartesien z_prime, cartesien z0,
+                                              double theta_max, double d0, double d1, double dmax)
+{
+    double dx = z_prime.a - z0.a;
+    double dy = z_prime.b - z0.b;
+    double mod_z = hypot(dx, dy);
+
+    if (mod_z <= d0)
+    {
+        return z_prime;
+    }
+    else if (mod_z <= dmax)
+    {
+        double angle = -theta_max / (dmax - d0) * (mod_z - d0);
+        return rotation_point(z_prime, z0, angle);
+    }
+    else if (mod_z <= d1)
+    {
+        double angle = -(theta_max / (dmax - d1) * (mod_z - dmax) + theta_max);
+        return rotation_point(z_prime, z0, angle);
+    }
+    else
+    {
+        return z_prime;
+    }
+}
+
+
+void applique_rotation_progressive(Uint32 *src_pixels, Uint32 *dst_pixels,
+                                    int width, int height,
+                                    double theta_max, double d0, double d1, double dmax,
+                                    complexe z0, Uint32 default_color)
 {
     cartesien centre = z0.data.cart;
 
@@ -324,29 +364,18 @@ void rotation_progressive_locale(Uint32 *src_pixels, Uint32 *dst_pixels,
         for (int j = 0; j < width; ++j)
         {
             cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            cartesien z = transformation_rotation_progressive(z_prime, centre, theta_max, d0, d1, dmax);
 
-            double dx = z_prime.a - centre.a;
-            double dy = z_prime.b - centre.b;
-            double d = hypot(dx, dy);
+            int u, v;
+            complexe_vers_coordonnee_image(z, height, &u, &v);
 
-            if (d <= rayon)
+            if (u >= 0 && u < height && v >= 0 && v < width)
             {
-                double coeff = 1.0 - (d / rayon);
-                double theta_local = theta_max * coeff;
-
-                cartesien z = transformation_rotation(z_prime, theta_local, centre);
-
-                int u, v;
-                complexe_vers_coordonnee_image(z, height, &u, &v);
-
-                if (u >= 0 && u < height && v >= 0 && v < width)
-                    dst_pixels[i * width + j] = src_pixels[u * width + v];
-                else
-                    dst_pixels[i * width + j] = default_color;
+                dst_pixels[i * width + j] = src_pixels[u * width + v];
             }
             else
             {
-                dst_pixels[i * width + j] = src_pixels[i * width + j];
+                dst_pixels[i * width + j] = default_color;
             }
         }
     }
