@@ -148,7 +148,7 @@ SDL_Surface *rotate(SDL_Surface *original, double angle_deg, int cx, int cy)
     return rotated;
 }
 
-SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
+SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
 {
     SDL_Surface *rotated = SDL_CreateRGBSurface(0, original->w, original->h, 32,
                                                 original->format->Rmask,
