@@ -169,6 +169,32 @@ void zoom_continu(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
     }
 }
 
+void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
+                        double tx, double ty, Uint32 default_color, SDL_PixelFormat *format)
+{
+    for (int i = 0; i < height; ++i)
+    {
+        for (int j = 0; j < width; ++j)
+        {
+            cartesien z_prime = coordonnee_image_vers_complexe(i, j, height);
+            z_prime.a += tx;
+            z_prime.b += ty;
+
+            double uf = height - z_prime.b;
+            double vf = z_prime.a;
+
+            int u0 = (int)floor(uf);
+            int v0 = (int)floor(vf);
+
+            if (u0 >= 0 && u0 < height && v0 >= 0 && v0 < width)
+                dst_pixels[i * width + j] = src_pixels[u0 * width + v0];
+            else
+                dst_pixels[i * width + j] = default_color;
+        }
+    }
+}
+
+
 
 
 
