@@ -4,55 +4,32 @@
 #include <stdlib.h>
 #include <math.h>
 
-typedef struct
-{
-    double a;
-    double b;
-} cartesien;
+typedef struct { double a, b; } cartesien;
+typedef struct { double r, theta; } polaire;
 
-typedef struct
-{
-    double r;
-    double theta;
-} polaire;
+typedef union { cartesien cart; polaire pol; } complexeunion;
 
-typedef union
-{
-    cartesien cart;
-    polaire pol;
-} complexeunion;
-
-typedef struct
-{
+typedef struct {
     complexeunion x;
-    int etat; // 0 pour cartésien, 1 pour polaire
+    int etat; // 0 = cartésien, 1 = polaire
 } complexe;
 
-typedef struct
-{
-    Uint8 r, g, b, a;
-} color;
-
-cartesien pol_to_cart(polaire p)
-{
+cartesien pol_to_cart(polaire p) {
     cartesien res;
     res.a = p.r * cos(p.theta);
     res.b = p.r * sin(p.theta);
     return res;
 }
 
-polaire cart_to_pol(cartesien c)
-{
+polaire cart_to_pol(cartesien c) {
     polaire res;
     res.r = sqrt(c.a * c.a + c.b * c.b);
     res.theta = atan2(c.b, c.a);
     return res;
 }
 
-complexe *rotationorigine(complexe *nb, double theta)
-{
-    if (nb->etat == 0)
-    {
+complexe *rotationorigine(complexe *nb, double theta) {
+    if (nb->etat == 0) {
         nb->x.pol = cart_to_pol(nb->x.cart);
         nb->etat = 1;
     }
@@ -62,186 +39,135 @@ complexe *rotationorigine(complexe *nb, double theta)
     return nb;
 }
 
-Uint32 get_pixel(SDL_Surface *surface, int x, int y)
-{
+Uint32 get_pixel(SDL_Surface *surface, int x, int y) {
     Uint8 *p = (Uint8 *)surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
     Uint32 pixel;
     memcpy(&pixel, p, surface->format->BytesPerPixel);
     return pixel;
 }
 
-void set_pixel(SDL_Surface *surface, int x, int y, Uint32 pixel)
-{
+void set_pixel(SDL_Surface *surface, int x, int y, Uint32 pixel) {
     Uint8 *p = (Uint8 *)surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
     memcpy(p, &pixel, surface->format->BytesPerPixel);
 }
-void zoom(char *img, double facteur, int cx, int cy, SDL_Renderer *renderer)
-{
-    SDL_Surface *image = IMG_Load(img);
-    if (!image)
-    {
-        printf("Erreur chargement image: %s\n", IMG_GetError());
-        return;
-    }
 
-    SDL_Surface *zoomed = SDL_CreateRGBSurface(0, image->w, image->h, 32,
-                                               image->format->Rmask,
-                                               image->format->Gmask,
-                                               image->format->Bmask,
-                                               image->format->Amask);
-
-    for (int y = 0; y < zoomed->h; y++)
-    {
-        for (int x = 0; x < zoomed->w; x++)
-        {
+SDL_Surface *zoom(SDL_Surface *src, double facteur, int cx, int cy) {
+    SDL_Surface *zoomed = SDL_CreateRGBSurface(0, src->w, src->h, 32,
+                                               src->format->Rmask,
+                                               src->format->Gmask,
+                                               src->format->Bmask,
+                                               src->format->Amask);
+    for (int y = 0; y < zoomed->h; y++) {
+        for (int x = 0; x < zoomed->w; x++) {
             complexe nb;
             nb.x.cart.a = x - cx;
             nb.x.cart.b = y - cy;
             nb.etat = 0;
 
-            // Zoom inverse (division) pour retrouver le pixel source
             nb.x.cart.a /= facteur;
             nb.x.cart.b /= facteur;
 
             int src_x = (int)(nb.x.cart.a + cx);
             int src_y = (int)(nb.x.cart.b + cy);
 
-            if (src_x >= 0 && src_x < image->w && src_y >= 0 && src_y < image->h)
-            {
-                Uint32 pixel = get_pixel(image, src_x, src_y);
+            if (src_x >= 0 && src_x < src->w && src_y >= 0 && src_y < src->h) {
+                Uint32 pixel = get_pixel(src, src_x, src_y);
                 set_pixel(zoomed, x, y, pixel);
             }
         }
     }
-
-    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, zoomed);
-    SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, texture, NULL, NULL);
-    SDL_DestroyTexture(texture);
-    SDL_FreeSurface(image);
-    SDL_FreeSurface(zoomed);
-}
-void translation(char *img, int dx, int dy, SDL_Renderer *renderer)
-{
-    SDL_Surface *image = IMG_Load(img);
-    if (!image)
-    {
-        printf("Erreur chargement image: %s\n", IMG_GetError());
-        return;
-    }
-
-    SDL_Surface *translated = SDL_CreateRGBSurface(0, image->w, image->h, 32,
-                                                   image->format->Rmask,
-                                                   image->format->Gmask,
-                                                   image->format->Bmask,
-                                                   image->format->Amask);
-
-    for (int y = 0; y < translated->h; y++)
-    {
-        for (int x = 0; x < translated->w; x++)
-        {
-            int src_x = x - dx;
-            int src_y = y - dy;
-
-            if (src_x >= 0 && src_x < image->w && src_y >= 0 && src_y < image->h)
-            {
-                Uint32 pixel = get_pixel(image, src_x, src_y);
-                set_pixel(translated, x, y, pixel);
-            }
-        }
-    }
-
-    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, translated);
-    SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, texture, NULL, NULL);
-    SDL_DestroyTexture(texture);
-    SDL_FreeSurface(image);
-    SDL_FreeSurface(translated);
+    return zoomed;
 }
 
-void rotate(char *img, double angle, int cx, int cy, SDL_Renderer *renderer)
-{
-    SDL_Surface *image = IMG_Load(img);
-    if (!image)
-    {
-        printf("Erreur chargement image: %s\n", IMG_GetError());
-        return;
-    }
+SDL_Surface *rotate(SDL_Surface *src, double angle_rad, int cx, int cy) {
+    SDL_Surface *rotated = SDL_CreateRGBSurface(0, src->w, src->h, 32,
+                                                src->format->Rmask,
+                                                src->format->Gmask,
+                                                src->format->Bmask,
+                                                src->format->Amask);
 
-    SDL_Surface *rotated = SDL_CreateRGBSurface(0, image->w, image->h, 32,
-                                                image->format->Rmask,
-                                                image->format->Gmask,
-                                                image->format->Bmask,
-                                                image->format->Amask);
-    angle = angle * M_PI / 180.0;
-
-    for (int y = 0; y < rotated->h; y++)
-    {
-        for (int x = 0; x < rotated->w; x++)
-        {
+    for (int y = 0; y < rotated->h; y++) {
+        for (int x = 0; x < rotated->w; x++) {
             complexe nb;
-            nb.x.cart.a = x - cx; // repositionne le centre cx cy de l'image comme origine
+            nb.x.cart.a = x - cx;
             nb.x.cart.b = y - cy;
             nb.etat = 0;
 
-            rotationorigine(&nb, -angle); // rotation inverse pour lecture source
+            rotationorigine(&nb, -angle_rad); // rotation inverse
             int src_x = (int)(nb.x.cart.a + cx);
             int src_y = (int)(nb.x.cart.b + cy);
 
-            if (src_x >= 0 && src_x < image->w && src_y >= 0 && src_y < image->h)
-            {
-                Uint32 pixel = get_pixel(image, src_x, src_y);
+            if (src_x >= 0 && src_x < src->w && src_y >= 0 && src_y < src->h) {
+                Uint32 pixel = get_pixel(src, src_x, src_y);
                 set_pixel(rotated, x, y, pixel);
             }
         }
     }
-
-    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, rotated);
-    SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, texture, NULL, NULL);
-    SDL_DestroyTexture(texture);
-    SDL_FreeSurface(image);
-    SDL_FreeSurface(rotated);
+    return rotated;
 }
 
-int main()
-{
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
-    {
+int main() {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         printf("Erreur SDL: %s\n", SDL_GetError());
         return 1;
     }
 
-    if (!IMG_Init(IMG_INIT_PNG))
-    {
+    if (!IMG_Init(IMG_INIT_PNG)) {
         printf("Erreur SDL_image\n");
         return 1;
     }
 
-    SDL_Window *window = SDL_CreateWindow("Rotation", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
+    SDL_Window *window = SDL_CreateWindow("Zoom + Rotation", 100, 100, 800, 600, SDL_WINDOW_SHOWN);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    SDL_Event e;
-    int quit = 0;
-    double angle = 0;
-    double zoom_level = 1.0;
-    int cx = 400, cy = 300;
-    int frame=0;
-    while (!quit)
-    {
-        while (SDL_PollEvent(&e))
-            if (e.type == SDL_QUIT)
-                quit = 1;
 
-        // Applique d'abord zoom, puis rotation sur image temporaire
-        zoom("image.png", 1.0 + 0.3 * sin(frame * 0.04), cx, cy, renderer);
-        rotate("image.png", angle, cx, cy, renderer);
-
-        angle += 1.0;
-        SDL_RenderPresent(renderer);
-        SDL_Delay(16);
-        frame++;
+    SDL_Surface *image = IMG_Load("image.png");
+    if (!image) {
+        printf("Erreur chargement image: %s\n", IMG_GetError());
+        return 1;
     }
 
+    SDL_Event e;
+    int quit = 0;
+    double facteur = 1.0;
+    const double facteur_max = 1.5;
+    const int cx = image->w / 2, cy = image->h / 2;
+    double angle = 0.0;
+
+    SDL_Surface *zoomed = NULL;
+
+    while (!quit) {
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) quit = 1;
+        }
+
+        if (facteur < facteur_max) {
+            facteur += 0.01;
+            if (zoomed) SDL_FreeSurface(zoomed);
+            zoomed = zoom(image, facteur, cx, cy);
+        } else {
+            // rotation continue
+            angle += 0.02;
+        }
+
+        SDL_Surface *display = NULL;
+        if (facteur < facteur_max) {
+            display = zoomed;
+        } else {
+            display = rotate(zoomed, angle, cx, cy);
+        }
+
+        SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, display);
+        SDL_RenderClear(renderer);
+        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_RenderPresent(renderer);
+        SDL_DestroyTexture(texture);
+        if (facteur >= facteur_max) SDL_FreeSurface(display);
+
+        SDL_Delay(16); // ~60 FPS
+    }
+
+    if (zoomed) SDL_FreeSurface(zoomed);
+    SDL_FreeSurface(image);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     IMG_Quit();
