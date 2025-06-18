@@ -108,10 +108,9 @@ SDL_Surface *zoom(SDL_Surface *image, double facteur, int cx, int cy)
             }
         }
     }
-    SDL_FreeSurface(image);
     return zoomed;
 }
-SDL_Surface * translation(SDL_Surface *image, int dx, int dy)
+SDL_Surface *translation(SDL_Surface *image, int dx, int dy)
 {
 
     SDL_Surface *translated = SDL_CreateRGBSurface(0, image->w, image->h, 32,
@@ -134,8 +133,6 @@ SDL_Surface * translation(SDL_Surface *image, int dx, int dy)
             }
         }
     }
-
-    SDL_FreeSurface(image);
     return translated;
 }
 
@@ -180,7 +177,51 @@ SDL_Surface *rotate(SDL_Surface *original, double angle_deg, int cx, int cy)
     return rotated;
 }
 
+SDL_Surface *rotationpartielle(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
+{
+    SDL_Surface *rotated = SDL_CreateRGBSurface(0, original->w, original->h, 32,
+                                                original->format->Rmask,
+                                                original->format->Gmask,
+                                                original->format->Bmask,
+                                                original->format->Amask);
 
+    double angle = angle_deg * M_PI / 180.0;
+
+    for (int y = 0; y < rotated->h; y++)
+    {
+        for (int x = 0; x < rotated->w; x++)
+        {
+            if (x >= rect->x && x <= rect->x + rect->w && y >= rect->y && y <= rect->y + rect->h)
+            {
+                complexe nb;
+                nb.x.cart.a = x - cx;
+                nb.x.cart.b = y - cy;
+                nb.etat = 0;
+
+                rotationorigine(&nb, -angle); // rotation inverse
+                double src_fx = nb.x.cart.a + cx;
+                double src_fy = nb.x.cart.b + cy;
+
+                int src_x = (int)(src_fx + 0.5); // arrondi
+                int src_y = (int)(src_fy + 0.5);
+
+                if (src_x >= 0 && src_x < original->w && src_y >= 0 && src_y < original->h)
+                {
+                    Uint32 pixel = get_pixel(original, src_x, src_y);
+                    set_pixel(rotated, x, y, pixel);
+                }
+                else
+                {
+                    set_pixel(rotated, x, y, SDL_MapRGBA(rotated->format, 0, 0, 0, 0)); // fond transparent ou noir
+                }
+            }else{
+                set_pixel(rotated,x,y,get_pixel(original,x,y));
+            }
+        }
+    }
+
+    return rotated;
+}
 int main()
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -202,27 +243,24 @@ int main()
     double angle = 0;
     double zoom_level = 1.0;
     int cx = 600, cy = 315;
-    int frame = 0;
+    SDL_Surface *image = IMG_Load("image.png");
     while (!quit)
     {
-        SDL_Surface *image = IMG_Load("image.png");
         while (SDL_PollEvent(&e))
             if (e.type == SDL_QUIT)
                 quit = 1;
+        SDL_Rect r={200,200,200,200};
+        SDL_Surface *rotated = rotationpartielle(image, angle, cx,cy,&r);
 
-        // Applique d'abord zoom, puis rotation sur image temporaire
-        //image = zoom(image, 0.5, cx, cy);
-        //image = translation(image,400*sin(frame * 0.04),400*cos(frame * 0.04));
-        image = rotate(image, angle, cx, cy);
-        angle += 1.0;
-        SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, image);
+        SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, rotated);
         SDL_RenderClear(renderer);
         SDL_RenderCopy(renderer, texture, NULL, NULL);
-        SDL_DestroyTexture(texture);
-        SDL_FreeSurface(image);
         SDL_RenderPresent(renderer);
-        SDL_Delay(1);
-        frame++;
+
+        SDL_FreeSurface(rotated);
+        SDL_DestroyTexture(texture);
+
+        angle += 1.0;
     }
 
     SDL_DestroyRenderer(renderer);
