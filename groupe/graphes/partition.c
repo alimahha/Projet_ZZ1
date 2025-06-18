@@ -30,3 +30,13 @@ Partition* creer(int n) {
     
     return p;
 }
+
+int recupererClasse(int x, Partition* p){
+    if (x < 0 || x > p->n){
+        return -1;
+    }
+    if (p->parent[x] != x){
+        p->parent[x] = recupererClasse(p->parent[x],p);
+    }
+    return p->parent[x];
+}
