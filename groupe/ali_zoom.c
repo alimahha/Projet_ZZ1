@@ -194,7 +194,6 @@ void translation_simple(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
     }
 }
 
-
 void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int height,
                         double theta, complexe z0, SDL_Rect zone,
                         Uint32 default_color, SDL_PixelFormat *format)
@@ -231,6 +230,3 @@ void rotation_partielle(Uint32 *src_pixels, Uint32 *dst_pixels, int width, int h
         }
     }
 }
-
-
-
