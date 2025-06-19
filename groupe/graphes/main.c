@@ -5,6 +5,7 @@
 #include "partition.h"
 #include "graphe_adjacence.h"
 #include "graphe_aretes.h"
+#include "affichage.h"
 
 int main()
 {
@@ -53,9 +54,10 @@ int main()
     {
         printf("  %d -- %d\n", arbre_couvrant[i].a, arbre_couvrant[i].b);
     }
-    graphe_aretes* graphe = genere_graphe_laby(8,8);
+    graphe_aretes* graphe = genere_graphe_laby(5,3);
     graphe->aretes=Kruskal(graphe,&graphe->nb_aretes);
     genere_graphe_aretes(graphe);
+    affichedroite(graphe,5,3);
     free(arbre_couvrant);
     libere_graphe_aretes(g);
 
