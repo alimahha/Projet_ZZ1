@@ -52,10 +52,10 @@ int main()
 
     genere_graphe_aretes(graphe);
 
-    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 500, 500, 0);
+    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 500, 500, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *renderertiles = SDL_CreateRenderer(windowtiles, -1, SDL_RENDERER_ACCELERATED);
 
-    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 500, 500, 0);
+    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 500, 500, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_ACCELERATED);
 
     afficheMatriceUTF8(graphe, x, y);
