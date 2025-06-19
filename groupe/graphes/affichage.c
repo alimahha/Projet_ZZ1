@@ -1,24 +1,4 @@
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-#define HAUT 2
-#define BAS 4
-#define DROIT 8
-#define GAUCHE 1
-typedef struct
-{
-    int a;
-    int b;
-} arete;
-
-typedef struct
-{
-    int nb_sommets;
-    int nb_aretes;
-    arete *aretes;
-} graphe_aretes;
+#include "affichage.h"
 
 // PASSAGE DROIT : 8, BAS : 4, HAUT : 2, GAUCHE : 1
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne)
