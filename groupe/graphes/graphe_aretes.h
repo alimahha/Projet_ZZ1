@@ -20,6 +20,5 @@ partition *trouver_composantes_aretes(graphe_aretes *g);
 void genere_graphe_aretes(graphe_aretes *g);
 void libere_graphe_aretes(graphe_aretes *g);
 void Fisher_Yates(arete *aretes, int nb_aretes);
-arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat, partition **out_part);
-
+arete *Kruskal(graphe_aretes *g, int *nb_resultat);
 #endif
