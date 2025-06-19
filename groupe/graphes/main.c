@@ -10,7 +10,7 @@ int main()
 {
     srand(time(NULL));
     int n = 15;
-
+    
     int **mat = matrice_adjacence(n);
     partition *part = trouver_composantes_adjacence(mat, n);
 
@@ -29,6 +29,7 @@ int main()
         fprintf(stderr, "Erreur de génération du graphe.\n");
         return 1;
     }
+
     genere_graphe_aretes(g);
 
     printf("\n--- Arêtes du graphe initial ---\n");
@@ -37,58 +38,22 @@ int main()
         printf("  %d -- %d\n", g->aretes[i].a, g->aretes[i].b);
     }
 
-    partition *part2 = trouver_composantes_aretes(g);
-    if (part2)
-    {
-        genere_graphe_avec_composantes(part2, n, "g2.dot");
-        libere_partition(part2);
-    }
+    int nb_res = 0;
+    arete *arbre_couvrant = Kruskal(g, &nb_res);
 
-    partition *foret_part = NULL;
-    int nb_res;
-    arete *arbre_couvrant = Kruskal(g, &nb_res, &foret_part);
-
-    if (!arbre_couvrant || !foret_part)
+    if (!arbre_couvrant)
     {
         fprintf(stderr, "Erreur dans Kruskal.\n");
         libere_graphe_aretes(g);
         return 1;
     }
 
-    printf("\n--- Arêtes de la forêt couvrante (résultat de Kruskal) ---\n");
+    printf("\n--- Arêtes de l’arbre (ou forêt) couvrant résultant de Kruskal ---\n");
     for (int i = 0; i < nb_res; i++)
     {
         printf("  %d -- %d\n", arbre_couvrant[i].a, arbre_couvrant[i].b);
     }
 
-    int *representants = malloc(n * sizeof(int));
-    for (int i = 0; i < n; i++)
-    {
-        representants[i] = pere(foret_part, i);
-    }
-
-    printf("\n--- Sommets regroupés par composante connexe (arbres de la forêt) ---\n");
-    for (int racine = 0; racine < n; racine++)
-    {
-        int vide = 1;
-        for (int i = 0; i < n; i++)
-        {
-            if (representants[i] == racine)
-            {
-                if (vide)
-                {
-                    printf("Arbre avec racine %d : ", racine);
-                    vide = 0;
-                }
-                printf("%d ", i);
-            }
-        }
-        if (!vide)
-            printf("\n");
-    }
-
-    free(representants);
-    libere_partition(foret_part);
     free(arbre_couvrant);
     libere_graphe_aretes(g);
 
