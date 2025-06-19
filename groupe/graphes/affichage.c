@@ -77,7 +77,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
         {
             if (j == 0 || matrice[i][j - 1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
             {
-                printf("┌");
+                if (i == 0 || matrice[i - 1][j] & BAS)
+                {
+                    printf("┌");
+                }
+                else
+                {
+                    printf("│");
+                }
             }
             else
             {
@@ -94,8 +101,20 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
-                printf("┐");
-            }else{
+                if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE) // si on est tout à gauche ou la case a gauche a un mur droit
+                {
+                    if (i == 0 || matrice[i - 1][j] & BAS)
+                    {
+                        printf("┐");
+                    }
+                    else
+                    {
+                        printf("│");
+                    }
+                }
+            }
+            else
+            {
                 printf("─");
             }
         }
@@ -129,9 +148,16 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
         // Ligne du bas (murs bas)
         for (int j = 0; j < nbcol; j++)
         {
-            if (j==0|| matrice[i][j-1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
+            if (j == 0 || matrice[i][j - 1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
             {
-                printf("└");
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    printf("└");
+                }
+                else
+                {
+                    printf("│");
+                }
             }
             else
             {
@@ -145,15 +171,16 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             {
                 printf("   ");
             }
-            if (j ==nbcol - 1 || matrice[i][j+1] & GAUCHE)
+            if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
                 printf("┘");
-            }else{
+            }
+            else
+            {
                 printf("─");
             }
-            
         }
-        
+
         printf("\n");
     }
 }
