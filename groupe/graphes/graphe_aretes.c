@@ -125,13 +125,11 @@ void Fisher_Yates(arete *aretes, int nb_aretes)
     }
 }
 
-arete *Kruskal(graphe_aretes *g, int *nb_resultat)
+void Kruskal(graphe_aretes *g, int *nb_resultat)
 {
     Fisher_Yates(g->aretes, g->nb_aretes);
 
     partition *part = creer(g->nb_sommets);
-    arete *arbre = malloc((g->nb_sommets - 1) * sizeof(arete));
-
     int compteur = 0;
 
     for (int i = 0; i < g->nb_aretes; i++)
@@ -142,13 +140,38 @@ arete *Kruskal(graphe_aretes *g, int *nb_resultat)
         if (pere(part, u) != pere(part, v))
         {
             fusion(part, u, v);
-            arbre[compteur] = g->aretes[i];
+            g->aretes[compteur] = g->aretes[i];
             compteur++;
         }
     }
 
     *nb_resultat = compteur;
-
     libere_partition(part);
-    return arbre;
+}
+
+void Kruskal_p(graphe_aretes *g, int *nb_resultat, float p)
+{
+    Fisher_Yates(g->aretes, g->nb_aretes);
+
+    partition *part = creer(g->nb_sommets);
+    int compteur = 0;
+
+    for (int i = 0; i < g->nb_aretes; i++)
+    {
+        int u = g->aretes[i].a;
+        int v = g->aretes[i].b;
+
+        if (pere(part, u) != pere(part, v))
+        {
+            fusion(part, u, v);
+            g->aretes[compteur++] = g->aretes[i]; // Arête utile
+        }
+        else if (((float)rand() / RAND_MAX) < p)
+        {
+            g->aretes[compteur++] = g->aretes[i]; // Arête ajoutée volontairement
+        }
+    }
+
+    *nb_resultat = compteur;
+    libere_partition(part);
 }
