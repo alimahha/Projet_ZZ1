@@ -69,6 +69,7 @@ void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
 void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
 {
     int **matrice = Creatematrix(g, nbcol, nbligne);
+    printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
     for (int i = 0; i < nbligne; i++)
     {
         // Ligne du haut (murs hauts)
@@ -153,68 +154,74 @@ SDL_Rect *getrect()
     return r;
 }
 
-void afficheSDL(graphe_aretes *g, int nbligne, int nbcol)
+SDL_Renderer* afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
 {
-    SDL_Init(SDL_INIT_VIDEO);
-    IMG_Init(IMG_INIT_PNG);
-    srand(time(NULL));
-
-    SDL_DisplayMode dm;
-    SDL_GetCurrentDisplayMode(0, &dm);
-    printf("Résolution écran : %d x %d\n", dm.w, dm.h);
-
     int **tab = Creatematrix(g, nbcol, nbligne);
-    SDL_Window *window = SDL_CreateWindow("labyrinthe", 100, 100, 1000, 1000, SDL_WINDOW_SHOWN);
-    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
     SDL_Rect *tabrect = getrect();
-    int between = 1000 / nbcol;
+    int tile_width = w / nbcol;
+    int tile_height = h / nbligne;
+
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
         {
-            SDL_Rect dest = (SDL_Rect){j * between, i * between, between, between};
+            SDL_Rect dest = {
+                .x = j * tile_width,
+                .y = i * tile_height,
+                .w = tile_width,
+                .h = tile_height
+            };
             SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
         }
     }
-    SDL_RenderPresent(renderer);
-    SDL_Delay(8000);
+    for (int i = 0; i < nbligne; i++) free(tab[i]);
+    free(tab);
+    free(tabrect);
+    SDL_DestroyTexture(map);
+    return renderer;
 }
 
-void affichedroite(graphe_aretes *g, int nbcol, int nbligne)
+
+SDL_Renderer* affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
 {
-    SDL_Init(SDL_INIT_VIDEO);
-    IMG_Init(IMG_INIT_PNG);
-    srand(time(NULL));
     int **tab = Creatematrix(g, nbcol, nbligne);
-    SDL_Window *window = SDL_CreateWindow("labyrinthe", 100, 100, 1000, 1000, SDL_WINDOW_SHOWN);
-    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-    int between = 1000 / nbcol;
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    int cell_width = w / nbcol;
+    int cell_height = h / nbligne;
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // fond blanc
     SDL_RenderClear(renderer);
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // lignes noires
+
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
         {
+            int x = j * cell_width;
+            int y = i * cell_height;
+
             if (tab[i][j] & GAUCHE)
-            { // GAUCHE = 1
-                SDL_RenderDrawLine(renderer, j * between, i * between, j * between, (i + 1) * between);
+            {
+                SDL_RenderDrawLine(renderer, x, y, x, y + cell_height);
             }
             if (tab[i][j] & HAUT)
-            { // HAUT = 2
-                SDL_RenderDrawLine(renderer, j * between, i * between, (j + 1) * between, i * between);
+            {
+                SDL_RenderDrawLine(renderer, x, y, x + cell_width, y);
             }
             if (tab[i][j] & BAS)
-            { // BAS = 4
-                SDL_RenderDrawLine(renderer, j * between, (i + 1) * between, (j + 1) * between, (i + 1) * between);
+            {
+                SDL_RenderDrawLine(renderer, x, y + cell_height, x + cell_width, y + cell_height);
             }
             if (tab[i][j] & DROIT)
-            { // DROIT = 8
-                SDL_RenderDrawLine(renderer, (j + 1) * between, i * between, (j + 1) * between, (i + 1) * between);
+            {
+                SDL_RenderDrawLine(renderer, x + cell_width, y, x + cell_width, y + cell_height);
             }
         }
     }
-    SDL_RenderPresent(renderer);
-    SDL_Delay(8000);
+    for (int i = 0; i < nbligne; i++) free(tab[i]);
+    free(tab);
+
+    return renderer;
 }
+
