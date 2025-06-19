@@ -93,46 +93,37 @@ void Fisher_Yates(arete *aretes, int nb_aretes)
         aretes[j] = temp;
     }
 }
-
-arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat)
+arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat, partition **out_part)
 {
     Fisher_Yates(g->aretes, g->nb_aretes);
-
-    printf("\n--- Arêtes après mélange Fisher-Yates ---\n");
-    for (int i = 0; i < g->nb_aretes; i++)
-    {
-        printf("  %d -- %d\n", g->aretes[i].a, g->aretes[i].b);
-    }
 
     partition *part = creer(g->nb_sommets);
     if (!part)
         return NULL;
 
-    arete *resultat = malloc((g->nb_sommets - 1) * sizeof(arete));
-    if (!resultat)
+
+    arete *arbre = malloc((g->nb_sommets - 1) * sizeof(arete));
+    if (!arbre)
     {
         libere_partition(part);
         return NULL;
     }
 
     int compteur = 0;
-    int i = 0;
 
-    while (i < g->nb_aretes && compteur < g->nb_sommets - 1)
+    for (int i = 0; i < g->nb_aretes; i++)
     {
         int u = g->aretes[i].a;
         int v = g->aretes[i].b;
 
         if (pere(part, u) != pere(part, v))
         {
-            resultat[compteur++] = g->aretes[i];
             fusion(part, u, v);
+            arbre[compteur++] = g->aretes[i];
         }
-
-        i++;
     }
 
-    libere_partition(part);
+    *out_part = part;
     *nb_aretes_resultat = compteur;
-    return resultat;
+    return arbre;
 }
