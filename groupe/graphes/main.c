@@ -40,25 +40,15 @@ int main()
     }
 
     int nb_res = 0;
-    arete *arbre_couvrant = Kruskal(g, &nb_res);
+    Kruskal(g, &nb_res);
 
-    
-
-    printf("\n--- Arêtes de l’arbre (ou forêt) couvrant résultant de Kruskal ---\n");
-    for (int i = 0; i < nb_res; i++)
-    {
-        printf("  %d -- %d\n", arbre_couvrant[i].a, arbre_couvrant[i].b);
-    }
 
     int x = 7;
     int y = 7;
     graphe_aretes *graphe = genere_graphe_laby(x, y);
     
 
-    arete *ac_laby = Kruskal(graphe, &graphe->nb_aretes);
-
-    free(graphe->aretes);
-    graphe->aretes = ac_laby;
+    Kruskal(graphe, &graphe->nb_aretes);
 
     genere_graphe_aretes(graphe);
 
@@ -98,9 +88,7 @@ int main()
     SDL_DestroyWindow(windowtiles);
     SDL_DestroyRenderer(rendererdroite);
     SDL_DestroyWindow(windowdroite);
-
     libere_graphe_aretes(graphe);
-    free(arbre_couvrant);
     libere_graphe_aretes(g);
 
     IMG_Quit();
