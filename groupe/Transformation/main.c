@@ -92,7 +92,7 @@ int main() {
         }
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(16); // ~60 FPS
+        SDL_Delay(5); // ~60 FPS
 
         // Free sauf image originale
         SDL_FreeSurface(rotated);
