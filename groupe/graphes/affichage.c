@@ -75,7 +75,15 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
         // Ligne du haut (murs hauts)
         for (int j = 0; j < nbcol; j++)
         {
-            printf("┌");
+            if (j == 0 || matrice[i][j - 1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
+            {
+                printf("┌");
+            }
+            else
+            {
+                printf("─");
+            }
+
             if (matrice[i][j] & HAUT) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
             {
                 printf("───");
@@ -84,7 +92,12 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             {
                 printf("   ");
             }
-            printf("┐");
+            if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+            {
+                printf("┐");
+            }else{
+                printf("─");
+            }
         }
         printf("\n");
 
@@ -116,7 +129,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
         // Ligne du bas (murs bas)
         for (int j = 0; j < nbcol; j++)
         {
-            printf("└");
+            if (j==0|| matrice[i][j-1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
+            {
+                printf("└");
+            }
+            else
+            {
+                printf("─");
+            }
             if (matrice[i][j] & BAS)
             {
                 printf("───");
@@ -125,8 +145,15 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             {
                 printf("   ");
             }
-            printf("┘");
+            if (j ==nbcol - 1 || matrice[i][j+1] & GAUCHE)
+            {
+                printf("┘");
+            }else{
+                printf("─");
+            }
+            
         }
+        
         printf("\n");
     }
 }
@@ -154,7 +181,7 @@ SDL_Rect *getrect()
     return r;
 }
 
-SDL_Renderer* afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
@@ -170,20 +197,19 @@ SDL_Renderer* afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
                 .x = j * tile_width,
                 .y = i * tile_height,
                 .w = tile_width,
-                .h = tile_height
-            };
+                .h = tile_height};
             SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
         }
     }
-    for (int i = 0; i < nbligne; i++) free(tab[i]);
+    for (int i = 0; i < nbligne; i++)
+        free(tab[i]);
     free(tab);
     free(tabrect);
     SDL_DestroyTexture(map);
     return renderer;
 }
 
-
-SDL_Renderer* affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     int cell_width = w / nbcol;
@@ -219,9 +245,9 @@ SDL_Renderer* affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Render
             }
         }
     }
-    for (int i = 0; i < nbligne; i++) free(tab[i]);
+    for (int i = 0; i < nbligne; i++)
+        free(tab[i]);
     free(tab);
 
     return renderer;
 }
-
