@@ -110,7 +110,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
                         printf("┘");
                     }
                 }
-            }
+            } // Premier caractere en haut a gauche de la case
 
             if (matrice[i][j] & HAUT) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
             {
@@ -119,7 +119,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             else
             {
                 printf("   ");
-            }
+            } // Second caractere en haut de la case
             if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
                 if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE) // si on est tout à gauche ou la case a gauche a un mur droit
@@ -159,7 +159,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
                     }
                 }
             }
-        }
+        } // Troisième caractère en haut a droite de la case
         printf("\n");
 
         // Ligne du milieu (mur gauche, espace, mur droit)
@@ -172,9 +172,9 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             else
             {
                 printf(" ");
-            }
+            } // caractere au milieu a gauche
 
-            printf("   ");
+            printf("   ");// caractere au milieu
 
             if (matrice[i][j] & DROIT)
             {
@@ -183,7 +183,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             else
             {
                 printf(" ");
-            }
+            }// caractere au milieu a droite
         }
         printf("\n");
 
@@ -225,7 +225,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
                         printf("┐");
                     }
                 }
-            }
+            } //caractere en bas a gauche
             if (matrice[i][j] & BAS)
             {
                 printf("───");
@@ -233,7 +233,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             else
             {
                 printf("   ");
-            }
+            }//caractere en bas au milieu
             if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
                 if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
@@ -269,7 +269,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
                         printf("┌");
                     }
                 }
-            }
+            }//caractere en bas a droite
         }
 
         printf("\n");
