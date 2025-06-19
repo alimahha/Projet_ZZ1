@@ -18,5 +18,8 @@ graphe_aretes* generer_graphe_aretes(int n);
 partition* trouver_composantes_aretes(graphe_aretes* g);
 void genere_graphe_aretes(graphe_aretes* g);
 void libere_graphe_aretes(graphe_aretes* g);
+void Fisher_Yates(arete *aretes, int nb_aretes);
+arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat);
+
 
 #endif
