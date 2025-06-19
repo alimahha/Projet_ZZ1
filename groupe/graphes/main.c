@@ -29,7 +29,6 @@ int main()
         fprintf(stderr, "Erreur de génération du graphe.\n");
         return 1;
     }
-
     genere_graphe_aretes(g);
 
     printf("\n--- Arêtes du graphe initial ---\n");

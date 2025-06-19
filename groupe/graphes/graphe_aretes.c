@@ -104,7 +104,8 @@ arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat, partition **out_part)
         if (pere(part, u) != pere(part, v))
         {
             fusion(part, u, v);
-            arbre[compteur++] = g->aretes[i];
+            arbre[compteur] = g->aretes[i];
+            compteur = compteur + 1;
         }
     }
 
