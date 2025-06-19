@@ -40,6 +40,9 @@ void drawCircle(SDL_Renderer *renderer, int centerX, int centerY, int radius)
 
 int main(int argc, char *argv[])
 {
+
+    (void)argc;
+    (void)argv;
     // Initialisation de la SDL (vidéo)
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
