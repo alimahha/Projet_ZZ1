@@ -1,8 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
-#include<time.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 #define HAUT 2
 #define BAS 4
 #define DROIT 8
@@ -38,14 +38,14 @@ int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne)
         if (g->aretes[i].b == g->aretes[i].a + 1)
         {
             // mur vertical
-            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] += -8;
-            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] += -1;
+            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] -=8;
+            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] -= 1;
         }
         else
         {
             // mur horizontal
-            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] += -4;
-            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] += -2;
+            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] -= 4;
+            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] -= 2;
         }
     }
 
@@ -127,39 +127,74 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne)
 
 SDL_Rect * getrect(){
     SDL_Rect * r;
+    r=malloc(16*sizeof(SDL_Rect));
+    r[0]=(SDL_Rect){34,136,16,16};
+    r[1]=(SDL_Rect){17,136,16,16};
+    r[2]=(SDL_Rect){34,119,16,16};
+    r[3]=(SDL_Rect){17,119,16,16};
+    r[4]=(SDL_Rect){34,153,16,16};
+    r[5]=(SDL_Rect){17,153,16,16};
+    r[6]=(SDL_Rect){34,102,16,16};
+    r[7]=(SDL_Rect){17,102,16,16};
+    r[8]=(SDL_Rect){51,136,16,16};
+    r[9]=(SDL_Rect){0,136,16,16};
+    r[10]=(SDL_Rect){51,119,16,16};
+    r[11]=(SDL_Rect){0,119,16,16};
+    r[12]=(SDL_Rect){51,153,16,16};
+    r[13]=(SDL_Rect){0,153,16,16};
+    r[14]=(SDL_Rect){51,102,16,16};
+    r[15]=(SDL_Rect){0,102,16,16};
+    return r;
 }
 
-// void afficheSDL(graphe_aretes *g,int nbligne,int nbcol){
-//     SDL_Init(SDL_INIT_VIDEO);
-//     IMG_Init(IMG_INIT_PNG);
-//     srand(time(NULL));
-//     int **tab=Creatematrix(g,nbcol,nbligne);
-//     SDL_Window *window = SDL_CreateWindow("labyrinthe", 100, 100, 1000, 1000, SDL_WINDOW_SHOWN);
-//     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-//     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
-// }
+void afficheSDL(graphe_aretes *g,int nbligne,int nbcol){
+    SDL_Init(SDL_INIT_VIDEO);
+    IMG_Init(IMG_INIT_PNG);
+    srand(time(NULL));
+    int **tab=Creatematrix(g,nbcol,nbligne);
+    SDL_Window *window = SDL_CreateWindow("labyrinthe", 100, 100, 1000, 1000, SDL_WINDOW_SHOWN);
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
+    SDL_Rect *tabrect=getrect();
+    int between=1000/nbcol;
+    for (int i=0;i<nbligne;i++){
+        for (int j=0;j<nbcol;j++){
+            SDL_Rect dest=(SDL_Rect){j*between,i*between,between,between};
+            SDL_RenderCopy(renderer,map,&tabrect[tab[i][j]],&dest);
+        }
+    }
+    SDL_RenderPresent(renderer);
+    SDL_Delay(8000);
+}
 
 
 
 int main()
 {
-    int nbcol = 3;
-    int nbligne = 3;
+    int nbcol = 4;
+    int nbligne = 4;
 
     graphe_aretes g;
-    g.nb_sommets = 9;
-    g.nb_aretes = 2;
+    g.nb_sommets = 16;
+    g.nb_aretes = 5;
     g.aretes = malloc(g.nb_aretes * sizeof(arete));
     g.aretes[0].a = 1;
     g.aretes[0].b = 2;
-    g.aretes[1].a = 4;
-    g.aretes[1].b = 7;
+    g.aretes[1].a = 2;
+    g.aretes[1].b = 6;
+    g.aretes[2].a=6;
+    g.aretes[2].b=10;
+    g.aretes[3].a=10;
+    g.aretes[3].b=11;
+    g.aretes[4].a=11;
+    g.aretes[4].b=15;
+
 
     int **matrice = Creatematrix(&g, nbcol, nbligne);
     afficheMatriceUTF8(matrice, nbcol, nbligne);
     puts("");
     afficheMatrice(matrice,nbcol,nbligne);
-
+    afficheSDL(&g,nbcol,nbligne);
     // Libération
     for (int i = 0; i < nbligne; i++)
     {
