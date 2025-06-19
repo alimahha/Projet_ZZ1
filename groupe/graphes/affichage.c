@@ -88,7 +88,28 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             else
             {
-                printf("─");
+                if (i == 0 || matrice[i - 1][j] & BAS)
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("┌");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┘");
+                    }
+                }
             }
 
             if (matrice[i][j] & HAUT) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
@@ -115,7 +136,28 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             else
             {
-                printf("─");
+                if (i == 0 || matrice[i - 1][j] & BAS)
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("┐");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("└");
+                    }
+                }
             }
         }
         printf("\n");
@@ -161,7 +203,28 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             else
             {
-                printf("─");
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("└");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┐");
+                    }
+                }
             }
             if (matrice[i][j] & BAS)
             {
@@ -173,11 +236,39 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
-                printf("┘");
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    printf("┘");
+                }
+                else
+                {
+                    printf("│");
+                }
             }
             else
             {
-                printf("─");
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("┘");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┌");
+                    }
+                }
             }
         }
 
