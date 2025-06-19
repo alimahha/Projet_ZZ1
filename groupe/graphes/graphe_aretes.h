@@ -16,6 +16,7 @@ typedef struct
 } graphe_aretes;
 
 graphe_aretes *generer_graphe_aretes(int n);
+graphe_aretes* genere_graphe_laby(int n,int p);
 partition *trouver_composantes_aretes(graphe_aretes *g);
 void genere_graphe_aretes(graphe_aretes *g);
 void libere_graphe_aretes(graphe_aretes *g);
