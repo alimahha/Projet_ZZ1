@@ -3,18 +3,17 @@
 #include "graphe_aretes.h"
 #include "partition.h"
 
-graphe_aretes *generer_graphe_aretes(int n)
-{
-    int taille_max = n * (n - 1) / 2;
-    arete *aretes = malloc(taille_max * sizeof(arete));
+
+// Fonction pour générer un graphe avec la deuxième représentation
+graphe_aretes* generer_graphe_aretes(int n) {
+    int taille_max = n * (n - 1) / 2; //Nombre max d'arêtes possible (cas où toutes les arêtes sont reliées)
+    arete* aretes = malloc(taille_max * sizeof(arete));
     int compteur = 0;
 
-    for (int i = 0; i < n; i++)
-    {
-        for (int j = i + 1; j < n; j++)
-        {
-            if (rand() % 10 == 0)
-            {
+    for (int i = 0; i < n; i++) {
+        for (int j = i + 1; j < n; j++) {
+            // 1 chance sur 10 de créer un lien entre deux noeuds
+            if (rand() % 10 == 0) {
                 aretes[compteur].a = i;
                 aretes[compteur].b = j;
                 compteur++;
@@ -22,42 +21,40 @@ graphe_aretes *generer_graphe_aretes(int n)
         }
     }
 
-    aretes = realloc(aretes, compteur * sizeof(arete));
-    graphe_aretes *g = malloc(sizeof(graphe_aretes));
+    aretes = realloc(aretes, compteur * sizeof(arete));// On supprime la place mémoire non utilisée
+    // on crée le graphe
+    graphe_aretes* g = malloc(sizeof(graphe_aretes));
     g->nb_sommets = n;
     g->nb_aretes = compteur;
     g->aretes = aretes;
     return g;
 }
 
-partition *trouver_composantes_aretes(graphe_aretes *g)
-{
-    partition *part = creer(g->nb_sommets);
-    if (!part)
-        return NULL;
+// Même fonction que la précédente, mais pour la deuxième représentation
+partition* trouver_composantes_aretes(graphe_aretes* g) {
+    partition* part = creer(g->nb_sommets);
+    if (!part) return NULL;
 
-    for (int i = 0; i < g->nb_aretes; i++)
-    {
+    for (int i = 0; i < g->nb_aretes; i++) {
         fusion(part, g->aretes[i].a, g->aretes[i].b);
     }
     return part;
 }
 
-void genere_graphe_aretes(graphe_aretes *g)
-{
-    FILE *f = fopen("graph_aretes.dot", "w");
-    if (!f)
-        return;
+// Même fonction mais pour la deuxième représentation
+void genere_graphe_aretes(graphe_aretes* g) {
+    FILE* f = fopen("graph_aretes.dot", "w");
+    if (!f) return;
 
     fprintf(f, "graph G {\n");
 
-    for (int i = 0; i < g->nb_sommets; i++)
-    {
+    // On écrit tous les sommets
+    for (int i = 0; i < g->nb_sommets; i++) {
         fprintf(f, "%d;\n", i);
     }
 
-    for (int i = 0; i < g->nb_aretes; i++)
-    {
+    // On écrit les arêtes
+    for (int i = 0; i < g->nb_aretes; i++) {
         int a = g->aretes[i].a;
         int b = g->aretes[i].b;
         fprintf(f, "%d -- %d;\n", a, b);
@@ -67,10 +64,8 @@ void genere_graphe_aretes(graphe_aretes *g)
     fclose(f);
 }
 
-void libere_graphe_aretes(graphe_aretes *g)
-{
-    if (g)
-    {
+void libere_graphe_aretes(graphe_aretes* g) {
+    if (g) {
         free(g->aretes);
         free(g);
     }
