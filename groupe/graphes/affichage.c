@@ -136,7 +136,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             else
             {
-                if (i == 0 || matrice[i - 1][j] & BAS)
+                if (i == 0 || matrice[i - 1][j] & BAS) // On regarde le coin en haut a droite de la position(i,j)
                 {
                     if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
                     {
@@ -247,7 +247,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
             }
             else
             {
-                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT) // On regarde le coin en bas a gauche de la position(i,j)
                 {
                     if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
                     {
