@@ -98,16 +98,8 @@ arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat, partition **out_part)
     Fisher_Yates(g->aretes, g->nb_aretes);
 
     partition *part = creer(g->nb_sommets);
-    if (!part)
-        return NULL;
-
 
     arete *arbre = malloc((g->nb_sommets - 1) * sizeof(arete));
-    if (!arbre)
-    {
-        libere_partition(part);
-        return NULL;
-    }
 
     int compteur = 0;
 
