@@ -54,6 +54,8 @@ void renderScore(SDL_Renderer *renderer, TTF_Font *font, int score)
 
 int main(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     // Initialisations
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
@@ -181,7 +183,7 @@ int main(int argc, char *argv[])
                 SDL_DestroyTexture(bird_frames[j]);
             }
             // On détruit toutes les textures pour les couches
-            for (int j = 0; j < LAYER_COUNT; j){
+            for (int j = 0; j < LAYER_COUNT; j++){
                 SDL_DestroyTexture(textures[j]);
             }
             TTF_CloseFont(font);
