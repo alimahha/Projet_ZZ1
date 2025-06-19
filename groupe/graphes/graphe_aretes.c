@@ -94,4 +94,33 @@ void Fisher_Yates(arete *aretes, int nb_aretes)
     }
 }
 
+arete *Kruskal(graphe_aretes *g, int *nb_aretes_resultat)
+{
 
+    Fisher_Yates(g->aretes, g->nb_aretes);
+
+    partition *part = creer(g->nb_sommets);
+
+    arete *resultat = malloc((g->nb_sommets - 1) * sizeof(arete));
+
+    int compteur = 0;
+    int i = 0;
+
+    while (i < g->nb_aretes && compteur < g->nb_sommets - 1)
+    {
+        int u = g->aretes[i].a;
+        int v = g->aretes[i].b;
+        if (pere(part, u) != pere(part, v))
+        {
+            resultat[compteur++] = g->aretes[i];
+            fusion(part, u, v);
+        }
+
+        i++;
+    }
+
+    libere_partition(part);
+
+    *nb_aretes_resultat = compteur;
+    return resultat;
+}
