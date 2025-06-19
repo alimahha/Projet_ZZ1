@@ -14,7 +14,7 @@ int main() {
         return 1;
     }
 
-    SDL_Window* window = SDL_CreateWindow("IMAGE|ROTATION|ZOOM|TRANSLATION|ROTATION PARTIEL|ZOOM+ROTATION|ZOOM PARTIEL", 
+    SDL_Window* window = SDL_CreateWindow("IMAGE|ROTATION|ZOOM|TRANSLATION|ROTATION PARTIEL|ROTATION PARTIEL + ROTATION|ZOOM PARTIEL", 
         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 
         1600, 300, SDL_WINDOW_SHOWN);
     if (!window) {
@@ -39,8 +39,6 @@ int main() {
 
     int cx = image->w / 2;
     int cy = image->h / 2;
-    SDL_Rect zone = {200, 200, image->w / 2, image->h / 2};
-
     double angle = 0;
     double angle2 = 0;
     double zoom_phase = 0;
@@ -75,10 +73,10 @@ int main() {
         SDL_Surface* zoomed       = zoom(image, facteur, cx, cy);
         SDL_Surface* translated   = translation(image, dx * 5, dx * 5);
         SDL_Surface* partial_rot  = rotationpartiel(image, angle2, cx, cy, 200);
-        SDL_Surface* zoom_partial = zoompartiel(image, f2, cx, cy, &zone);
+        SDL_Surface* zoom_partial = zoompartiel(image, f2, cx, cy, 200);
 
-        SDL_Surface* temp         = zoom(image, facteur, cx, cy);
-        SDL_Surface* combo        = rotate(temp, angle2, cx, cy);
+        SDL_Surface* temp         = rotationpartiel(image, -angle, cx, cy,200);
+        SDL_Surface* combo        = rotate(temp, angle, cx, cy);
         SDL_FreeSurface(temp);
 
         // Affichage
