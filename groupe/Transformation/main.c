@@ -74,7 +74,7 @@ int main() {
         SDL_Surface* rotated      = rotate(image, angle, cx, cy);
         SDL_Surface* zoomed       = zoom(image, facteur, cx, cy);
         SDL_Surface* translated   = translation(image, dx * 5, dx * 5);
-        SDL_Surface* partial_rot  = rotationpartiel(image, angle2, cx, cy, &zone);
+        SDL_Surface* partial_rot  = rotationpartiel(image, angle2, cx, cy, 200);
         SDL_Surface* zoom_partial = zoompartiel(image, f2, cx, cy, &zone);
 
         SDL_Surface* temp         = zoom(image, facteur, cx, cy);

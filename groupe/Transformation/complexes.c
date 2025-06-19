@@ -35,7 +35,9 @@ complexe *rotationorigine(complexe *nb, double theta)
 
 Uint32 get_pixel(SDL_Surface *surface, int x, int y)
 {
-    Uint8 *p = (Uint8 *)surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *)surface->pixels              // Donnée de l'image
+               + y * surface->pitch                  // y * nombre d'octets entre les lignes
+               + x * surface->format->BytesPerPixel; // x* nombre d'octet pr stocker un pixel donc p donne un pointeur sur un Uint8 de coordonées x,y de l'image
     Uint32 pixel;
     memcpy(&pixel, p, surface->format->BytesPerPixel);
     return pixel;
@@ -148,7 +150,7 @@ SDL_Surface *rotate(SDL_Surface *original, double angle_deg, int cx, int cy)
     return rotated;
 }
 
-SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, int cy, SDL_Rect *rect)
+SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, int cy, int dist)
 {
     SDL_Surface *rotated = SDL_CreateRGBSurface(0, original->w, original->h, 32,
                                                 original->format->Rmask,
@@ -162,14 +164,17 @@ SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, in
     {
         for (int x = 0; x < rotated->w; x++)
         {
-            if (x >= rect->x && x <= rect->x + rect->w && y >= rect->y && y <= rect->y + rect->h)
-            {
-                complexe nb;
-                nb.x.cart.a = x - cx;
-                nb.x.cart.b = y - cy;
-                nb.etat = 0;
+            complexe nb;
+            nb.x.cart.a = x - cx;
+            nb.x.cart.b = y - cy;
+            nb.x.pol = cart_to_pol(nb.x.cart);
+            nb.etat = 1;
 
-                rotationorigine(&nb, -angle); // rotation inverse
+            if (nb.x.pol.r < dist) // si le point appartient au cercle
+            {
+                double r_norm = nb.x.pol.r / dist;
+                double alpha = 4 * r_norm * (1.0 - r_norm);
+                rotationorigine(&nb, -angle * alpha);
                 double src_fx = nb.x.cart.a + cx;
                 double src_fy = nb.x.cart.b + cy;
 
@@ -183,7 +188,7 @@ SDL_Surface *rotationpartiel(SDL_Surface *original, double angle_deg, int cx, in
                 }
                 else
                 {
-                    set_pixel(rotated, x, y, SDL_MapRGBA(rotated->format, 0, 0, 0, 0)); // fond transparent ou noir
+                    set_pixel(rotated, x, y, SDL_MapRGBA(rotated->format, 0, 0, 0, 0)); // fond noir
                 }
             }
             else
@@ -203,22 +208,27 @@ SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL
                                                original->format->Gmask,
                                                original->format->Bmask,
                                                original->format->Amask);
-    if (!zoomed) {
+    if (!zoomed)
+    {
         printf("Erreur création surface zoomée : %s\n", SDL_GetError());
         return NULL;
     }
 
     double max_dist = sqrt((rect->w / 2.0) * (rect->w / 2.0) + (rect->h / 2.0) * (rect->h / 2.0));
 
-    for (int x = 0; x < original->w; x++) {
-        for (int y = 0; y < original->h; y++) {
-            if (x >= rect->x && x < rect->x + rect->w && y >= rect->y && y < rect->y + rect->h) {
+    for (int x = 0; x < original->w; x++)
+    {
+        for (int y = 0; y < original->h; y++)
+        {
+            if (x >= rect->x && x < rect->x + rect->w && y >= rect->y && y < rect->y + rect->h)
+            {
                 double dx = x - cx;
                 double dy = y - cy;
                 double dist = sqrt(dx * dx + dy * dy);
 
                 double t = 1.0 - (dist / max_dist);
-                if (t < 0.0) t = 0.0;
+                if (t < 0.0)
+                    t = 0.0;
 
                 // Atténuation douce avec une courbe quadratique (plus progressif)
                 double smooth_t = t * t;
@@ -233,11 +243,14 @@ SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL
                 int sx = (int)round(src_x);
                 int sy = (int)round(src_y);
 
-                if (sx >= 0 && sx < original->w && sy >= 0 && sy < original->h) {
+                if (sx >= 0 && sx < original->w && sy >= 0 && sy < original->h)
+                {
                     Uint32 pixel = get_pixel(original, sx, sy);
                     set_pixel(zoomed, x, y, pixel);
                 }
-            } else {
+            }
+            else
+            {
                 Uint32 pixel = get_pixel(original, x, y);
                 set_pixel(zoomed, x, y, pixel);
             }
@@ -246,4 +259,3 @@ SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL
 
     return zoomed;
 }
-
