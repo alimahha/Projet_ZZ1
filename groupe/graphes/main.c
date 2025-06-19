@@ -9,55 +9,31 @@
 int main()
 {
     srand(time(NULL));
-    int n = 15;
-    
-    int **mat = matrice_adjacence(n);
-    partition *part = trouver_composantes_adjacence(mat, n);
 
-    if (part)
-    {
-        genere_graphe_adjacence(mat, n);
-        genere_graphe_avec_composantes(part, n, "g1.dot");
-        libere_partition(part);
-    }
+    // Exemple : générer un graphe connexe sur une grille 8x8 pour créer un labyrinthe
+    int lignes = 8, colonnes = 8;
 
-    libere_matrice(mat, n);
-
-    graphe_aretes *g = generer_graphe_aretes(n);
-    if (!g)
-    {
-        fprintf(stderr, "Erreur de génération du graphe.\n");
+    graphe_aretes *grille = genere_graphe_laby(lignes, colonnes);
+    if (!grille) {
+        fprintf(stderr, "Erreur de génération de la grille.\n");
         return 1;
     }
 
-    genere_graphe_aretes(g);
+    // Appliquer Kruskal en place pour obtenir un arbre couvrant
+    Kruskal_p(grille, &grille->nb_aretes,0.5);
 
-    printf("\n--- Arêtes du graphe initial ---\n");
-    for (int i = 0; i < g->nb_aretes; i++)
-    {
-        printf("  %d -- %d\n", g->aretes[i].a, g->aretes[i].b);
+    // Affichage du labyrinthe généré (graphe connexe sans cycle)
+    printf("\n--- Arêtes du labyrinthe (arbre couvrant) ---\n");
+    for (int i = 0; i < grille->nb_aretes; i++) {
+        printf("  %d -- %d\n", grille->aretes[i].a, grille->aretes[i].b);
     }
 
-    int nb_res = 0;
-    arete *arbre_couvrant = Kruskal(g, &nb_res);
+    // Générer un fichier .dot pour visualiser si besoin
+    genere_graphe_aretes(grille); // À adapter si cette fonction génère un .dot ou autre affichage
 
-    if (!arbre_couvrant)
-    {
-        fprintf(stderr, "Erreur dans Kruskal.\n");
-        libere_graphe_aretes(g);
-        return 1;
-    }
-
-    printf("\n--- Arêtes de l’arbre (ou forêt) couvrant résultant de Kruskal ---\n");
-    for (int i = 0; i < nb_res; i++)
-    {
-        printf("  %d -- %d\n", arbre_couvrant[i].a, arbre_couvrant[i].b);
-    }
-    graphe_aretes* graphe = genere_graphe_laby(8,8);
-    graphe->aretes=Kruskal(graphe,&graphe->nb_aretes);
-    genere_graphe_aretes(graphe);
-    free(arbre_couvrant);
-    libere_graphe_aretes(g);
+    // Libération
+    libere_graphe_aretes(grille);
 
     return 0;
 }
+
