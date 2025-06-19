@@ -9,7 +9,7 @@ typedef struct
     int x, y;
 } Segment;
 
-// Fonction pour dessiner un cercle plein (rempli) avec l'algorithme de Bresenham
+// Fonction pour dessiner un cercle plein (rempli)
 void drawCircle(SDL_Renderer *renderer, int centerX, int centerY, int radius)
 {
     int dx = 0;
