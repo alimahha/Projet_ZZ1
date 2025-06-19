@@ -5,6 +5,8 @@ int main(int argc, char *argv[])
 {
     SDL_Init(SDL_INIT_VIDEO); // Initialisation de la SDL pour la gestion vidéo
 
+    (void)argc;
+    (void)argv;
     // Dimensions de la fenêtre principale
     int mainWinW = 800;
     int mainWinH = 600;
