@@ -33,6 +33,8 @@ void random_color(Uint8 *r, Uint8 *g, Uint8 *b)
 
 int main(int argc, char *argv[])
 {
+    (void)argc;
+    (void)argv;
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
@@ -62,9 +64,7 @@ int main(int argc, char *argv[])
     }
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int posx, posy;
     cercle c = {5, 5, 0, 0.5, 40};    // cercle de centre (50,50) et de rayon 40 avec vitesse de 0 en x et 0.5 en y -> la balle tombe vers la bas au départ
-    float gravityX = 0, gravityY = 0; // gravité
     float vitessemax = 5;
     Uint8 r = 0, g = 0, b = 0; // Couleur de la balle;
     int mur_x = 400;
