@@ -60,3 +60,12 @@ int defiler(file* f){
     f->taille--;
     return val;
 }
+
+void afficherFile(file* f) {
+    printf("File : ");
+    for (int i = 0; i < f->taille; i++) {
+        int index = (f->debut + i) % MAX;
+        printf("%d ", f->tab[index]);
+    }
+    printf("\n");
+}
