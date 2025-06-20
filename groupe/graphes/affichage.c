@@ -46,7 +46,7 @@ void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
     }
 }
 
-void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
+void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int a, int b)
 {
     int **matrice = Creatematrix(g, nbcol, nbligne);
     printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
@@ -154,9 +154,12 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
                 printf(" ");
             } // caractere au milieu a gauche
 
-            if (i==a && j==b){
-                printf(" X ");// caractere au milieu
-            }else{
+            if (i == a && j == b)
+            {
+                printf(" X "); // caractere au milieu
+            }
+            else
+            {
                 printf("   ");
             }
 
@@ -167,7 +170,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
             else
             {
                 printf(" ");
-            }// caractere au milieu a droite
+            } // caractere au milieu a droite
         }
         printf("\n");
 
@@ -209,7 +212,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
                         printf("┐");
                     }
                 }
-            } //caractere en bas a gauche
+            } // caractere en bas a gauche
             if (matrice[i][j] & BAS)
             {
                 printf("───");
@@ -217,7 +220,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
             else
             {
                 printf("   ");
-            }//caractere en bas au milieu
+            } // caractere en bas au milieu
             if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
             {
                 if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
@@ -253,25 +256,82 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
                         printf("┌");
                     }
                 }
-            }//caractere en bas a droite
+            } // caractere en bas a droite
         }
 
         printf("\n");
     }
 }
 
-void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne){
+void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
+{
     int **matrice = Creatematrix(g, nbcol, nbligne);
-    int a=0;
-    int b=0;
-    while(1){
+
+    int a = 0; // ligne du joueur
+    int b = 0; // colonne du joueur
+
+    // Affiche la position initiale
+    afficheMatriceUTF8(g, nbcol, nbligne, a, b);
+
+    while (1)
+    {
         int c = fgetc(stdin);
+        if (c == EOF)
+            break;
+
         char ch = (char)c;
-        if(ch=='z'){
-            if (!(matrice[a-1][b]&HAUT) && a>0
+
+        int moved = 0;
+
+        if (ch == 'b')
+        { // Sortie
+            printf("Sortie de la boucle.\n");
+            break;
+        }
+        else if (ch == 'z')
+        { // haut
+            if (a > 0 && !(matrice[a][b] & HAUT))
+            {
+                a--;
+                moved = 1;
+            }
+        }
+        else if (ch == 's')
+        { // bas
+            if (a < nbligne - 1 && !(matrice[a][b] & BAS))
+            {
+                a++;
+                moved = 1;
+            }
+        }
+        else if (ch == 'q')
+        { // gauche (attention: 'q' est aussi sortie, ici à changer si besoin)
+            if (b > 0 && !(matrice[a][b] & GAUCHE))
+            {
+                b--;
+                moved = 1;
+            }
+        }
+        else if (ch == 'd')
+        { // droite
+            if (b < nbcol - 1 && !(matrice[a][b] & DROIT))
+            {
+                b++;
+                moved = 1;
+            }
+        }
+
+        if (moved)
+        {
+            afficheMatriceUTF8(g, nbcol, nbligne, a, b);
         }
     }
 
+    for (int i = 0; i < nbligne; i++)
+    {
+        free(matrice[i]);
+    }
+    free(matrice);
 }
 
 SDL_Rect *getrect()
@@ -297,7 +357,7 @@ SDL_Rect *getrect()
     return r;
 }
 
-SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, SDL_Texture *current_car)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
@@ -305,23 +365,47 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
     int tile_width = w / nbcol;
     int tile_height = h / nbligne;
 
+    // Clear le renderer
+    SDL_RenderClear(renderer);
+
+    // Dessin du labyrinthe
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
         {
-            SDL_Rect dest = {
-                .x = j * tile_width,
-                .y = i * tile_height,
-                .w = tile_width,
-                .h = tile_height};
+            SDL_Rect dest = {.x = j * tile_width, .y = i * tile_height, .w = tile_width, .h = tile_height};
             SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
         }
     }
+
+    float scale = 0.1f; // par exemple, 25% de la taille originale
+
+    int tex_w, tex_h;
+    SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
+
+    int car_w = (int)(tex_w * scale);
+    int car_h = (int)(tex_h * scale);
+
+    int car_x_pos = car_x * tile_width + (tile_width - car_w) / 2;
+    int car_y_pos = car_y * tile_height + (tile_height - car_h) / 2;
+
+    SDL_Rect car_rect = {
+        .x = car_x_pos,
+        .y = car_y_pos,
+        .w = car_w,
+        .h = car_h};
+
+    SDL_RenderCopy(renderer, current_car, NULL, &car_rect);
+
+    SDL_RenderPresent(renderer);
+
+    // Libération
     for (int i = 0; i < nbligne; i++)
         free(tab[i]);
     free(tab);
     free(tabrect);
     SDL_DestroyTexture(map);
+
     return renderer;
 }
 
