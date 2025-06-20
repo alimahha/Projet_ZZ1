@@ -41,3 +41,12 @@ int estPleine(file* f)
     }
     return 0;
 }
+
+void enfiler(file* f, int n){
+    if (estPleine(f)){
+        return f;
+    }
+    f->tab[queue]=n;
+    f->queue = (f->queue+1)%MAX;
+    f->taille++;
+}
