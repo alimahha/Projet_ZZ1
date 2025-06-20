@@ -174,7 +174,7 @@ int main(int argc, char ** argv) {
             break;
         }
 
-        // delta time & timer
+        // timer
         Uint32 now     = SDL_GetTicks();
         Uint32 elapsed = now - startTime;
         if (elapsed >= TIME_LIMIT_MS) {
