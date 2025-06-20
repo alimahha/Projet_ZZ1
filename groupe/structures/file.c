@@ -32,3 +32,12 @@ int estVide(file* f)
     }
     return 0;
 }
+
+int estPleine(file* f)
+{
+    if (f->taille == MAX)
+    {
+        return 1;
+    }
+    return 0;
+}
