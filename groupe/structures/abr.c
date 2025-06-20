@@ -10,9 +10,12 @@ struct bst *bstCreateNode(int key)
     new->right = NULL;
     return new;
 }
-int estvide(struct bst *root){
-    return (root==NULL)?:0:1;
+
+int estvide(struct bst *root)
+{
+    return (root == NULL) ?: 0 : 1;
 }
+
 void bstInorderTraversal(struct bst *root)
 {
     if (root == NULL)
@@ -48,7 +51,6 @@ struct bst *bstMinValue(struct bst *root)
 {
     return (root->left == NULL) ? root : bstMinValue(root->left);
 }
-
 
 struct bst *bstDelete(struct bst *root, int key)
 {
@@ -105,9 +107,12 @@ struct bst *bstDelete(struct bst *root, int key)
 
 void bstFree(struct bst *root)
 {
-    if (root==NULL){
+    if (root == NULL)
+    {
         return;
-    }else{
+    }
+    else
+    {
         bstFree(root->left);
         bstFree(root->right);
         free(root);
@@ -116,11 +121,13 @@ void bstFree(struct bst *root)
 
 void bstDisplay(struct bst *root)
 {
-    if (root==NULL){
+    if (root == NULL)
+    {
         return;
     }
-    else{
-        printf("%d [",root->key);
+    else
+    {
+        printf("%d [", root->key);
         bstDisplay(root->left);
         printf("] [");
         bstDisplay(root->right);

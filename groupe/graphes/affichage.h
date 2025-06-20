@@ -6,26 +6,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "graphe_aretes.h"
 // Définition des directions (murs)
 #define HAUT 2
 #define BAS 4
 #define DROIT 8
 #define GAUCHE 1
-
-// Structure pour représenter une arête
-typedef struct
-{
-    int a;
-    int b;
-} arete;
-
-// Structure pour représenter un graphe sous forme de liste d’arêtes
-typedef struct
-{
-    int nb_sommets;
-    int nb_aretes;
-    arete *aretes;
-} graphe_aretes;
 
 // Fonctions
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne);
