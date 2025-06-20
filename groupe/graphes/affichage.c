@@ -154,7 +154,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
                 printf(" ");
             } // caractere au milieu a gauche
 
-            printf("  ");// caractere au milieu
+            printf("   ");// caractere au milieu
 
             if (matrice[i][j] & DROIT)
             {
