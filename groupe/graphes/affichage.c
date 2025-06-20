@@ -520,3 +520,4 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol) {
         }
     }
 }
+
