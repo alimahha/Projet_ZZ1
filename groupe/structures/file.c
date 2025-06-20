@@ -23,3 +23,12 @@ file *creerFile()
     newfile->taille = 0;
     return newfile;
 }
+
+int estVide(file* f)
+{
+    if (f->taille == 0)
+    {
+        return 1;
+    }
+    return 0;
+}
