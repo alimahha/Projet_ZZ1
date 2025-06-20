@@ -21,3 +21,7 @@ TasMax *creer_tas(int capacite) {
     return tas;
 }
 
+
+int est_plein(TasMax *tas) {
+    return tas->taille == tas->capacite;
+}
