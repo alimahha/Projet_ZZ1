@@ -48,3 +48,25 @@ int **createdist(int **mur,int nbligne,int nbcol,int startx,int starty){
     free(visited);
     return dist;
 }
+
+
+
+int **getpath(int **mur,int nbligne,int nbcol,int x1,int y1,int x2,int y2){
+    int **dist=createdist(mur,nbligne,nbcol,x1,y1);
+    int **path=malloc(nbligne*sizeof(int*));
+    for (int i=0;i<nbligne;i++){
+        path[i]=malloc(nbcol*sizeof(int));
+        for (int j=0;j<nbcol;j++){
+            path[i][j]=0;
+        }
+    }
+    while(dist[x2][y2]!=0){
+        path[x2][y2]=1;
+        if()// Quel est le plus petit voisin de dist[x2][y2]? 
+    }
+    for(int i=0;i<nbligne;i++){
+        free(dist[i]);
+    }
+    free(dist);
+    return path;
+}

@@ -46,7 +46,7 @@ void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
     }
 }
 
-void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
+void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
 {
     int **matrice = Creatematrix(g, nbcol, nbligne);
     printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
@@ -154,7 +154,7 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
                 printf(" ");
             } // caractere au milieu a gauche
 
-            printf("   ");// caractere au milieu
+            printf("  ");// caractere au milieu
 
             if (matrice[i][j] & DROIT)
             {
