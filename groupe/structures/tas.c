@@ -1,18 +1,14 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "tas.h"  // On suppose que PARENT(i), GAUCHE(i), DROITE(i) sont définis ici
+#include "tas.h" // On suppose que PARENT(i), GAUCHE(i), DROITE(i) sont définis ici
 
-typedef struct {
-    int *tableau;
-    int taille;
-    int capacite;
-} TasMin;
-
-int estVideTas(TasMin *t) {
+int estVideTas(TasMin *t)
+{
     return t->tableau == NULL || t->taille == 0;
 }
 
-TasMin *creer_tas(int capacite) {
+TasMin *creer_tas(int capacite)
+{
     TasMin *tas = malloc(sizeof(TasMin));
     tas->tableau = malloc(capacite * sizeof(int));
     tas->taille = 0;
@@ -20,12 +16,15 @@ TasMin *creer_tas(int capacite) {
     return tas;
 }
 
-int estPlein(TasMin *tas) {
+int estPlein(TasMin *tas)
+{
     return tas->taille == tas->capacite;
 }
 
-void monter(TasMin *tas, int i) {
-    while (i > 0 && tas->tableau[PARENT(i)] > tas->tableau[i]) {
+void monter(TasMin *tas, int i)
+{
+    while (i > 0 && tas->tableau[PARENT(i)] > tas->tableau[i])
+    {
         int temp = tas->tableau[i];
         tas->tableau[i] = tas->tableau[PARENT(i)];
         tas->tableau[PARENT(i)] = temp;
@@ -33,20 +32,24 @@ void monter(TasMin *tas, int i) {
     }
 }
 
-void descendre(TasMin *tas, int i) {
+void descendre(TasMin *tas, int i)
+{
     int min_index = i;
 
-    int gauche = GAUCHE(i);
-    if (gauche < tas->taille && tas->tableau[gauche] < tas->tableau[min_index]) {
+    int gauche = LEFT(i);
+    if (gauche < tas->taille && tas->tableau[gauche] < tas->tableau[min_index])
+    {
         min_index = gauche;
     }
 
-    int droite = DROITE(i);
-    if (droite < tas->taille && tas->tableau[droite] < tas->tableau[min_index]) {
+    int droite = RIGHT(i);
+    if (droite < tas->taille && tas->tableau[droite] < tas->tableau[min_index])
+    {
         min_index = droite;
     }
 
-    if (i != min_index) {
+    if (i != min_index)
+    {
         int temp = tas->tableau[i];
         tas->tableau[i] = tas->tableau[min_index];
         tas->tableau[min_index] = temp;
@@ -55,8 +58,10 @@ void descendre(TasMin *tas, int i) {
     }
 }
 
-int extraire_min(TasMin *tas) {
-    if (estVideTas(tas)) {
+int extraire_min(TasMin *tas)
+{
+    if (estVideTas(tas))
+    {
         return -1;
     }
 
@@ -68,8 +73,10 @@ int extraire_min(TasMin *tas) {
     return min;
 }
 
-int inserer_tas(TasMin *tas, int valeur) {
-    if (estPlein(tas)) {
+int inserer_tas(TasMin *tas, int valeur)
+{
+    if (estPlein(tas))
+    {
         return 1;
     }
 
@@ -79,10 +86,21 @@ int inserer_tas(TasMin *tas, int valeur) {
     return 0;
 }
 
-void afficher_tas(TasMin *tas) {
+void afficher_tas(TasMin *tas)
+{
     printf("Tas min (taille = %d) :\n", tas->taille);
-    for (int i = 0; i < tas->taille; i++) {
+    for (int i = 0; i < tas->taille; i++)
+    {
         printf("%d ", tas->tableau[i]);
     }
     printf("\n");
+}
+
+void liberer_tas(TasMin *tas)
+{
+    if (tas != NULL)
+    {
+        free(tas->tableau);
+        free(tas);
+    }
 }
