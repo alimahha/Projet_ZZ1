@@ -10,3 +10,16 @@ typedef struct file
     int queue;
     int taille;
 } file;
+
+file *creerFile()
+{
+    file *newfile = malloc(tailleof(file));
+    if (!newfile)
+    {
+        return NULL;
+    }
+    newfile->tete = 0;
+    newfile->queue = 0;
+    newfile->taille = 0;
+    return newfile;
+}
