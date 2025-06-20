@@ -9,25 +9,29 @@ void bfsrec(int **mur, int **dist, int **visited, int nbcol, int nbligne, file *
     visited[x / nbcol][x % nbcol] = 1;
     int i = x / nbcol;
     int j = x % nbcol;
-    if (!(mur[i][j] & 1) && visited[i][j - 1] == 0)
+    if (!(mur[i][j] & GAUCHE) && visited[i][j - 1] == 0)
     { // si le point n'a pas de mur gauche et donc un passage a gauche
         dist[i][j - 1] = dist[i][j] + 1;
         enfiler(f, x - 1);
+        visited[i][j-1]=1;
     }
-    if (!(mur[i][j] & 8) && visited[i][j + 1] == 0)
+    if (!(mur[i][j] & DROIT) && visited[i][j + 1] == 0)
     { // si le point n'a pas de mur droit et donc un passage a droit
         dist[i][j + 1] = dist[i][j] + 1;
         enfiler(f, x + 1);
+        visited[i][j+1]=1;
     }
-    if (!(mur[i][j] & 4) && visited[i + 1][j] == 0)
+    if (!(mur[i][j] & BAS) && visited[i + 1][j] == 0)
     { // si le point n'a pas de mur bas et donc un passage a bas
         dist[i + 1][j] = dist[i][j] + 1;
         enfiler(f, x + nbcol);
+        visited[i+1][j]=1;
     }
-    if (!(mur[i][j] & 2) && visited[i - 1][j] == 0)
+    if (!(mur[i][j] & HAUT) && visited[i - 1][j] == 0)
     { // si le point n'a pas de mur haut et donc un passage a haut
         dist[i - 1][j] = dist[i][j] + 1;
         enfiler(f, x - nbcol);
+        visited[i-1][j]=1;
     }
     bfsrec(mur, dist, visited, nbcol, nbligne, f);
 }
@@ -50,11 +54,12 @@ int **createdist(int **mur, int nbligne, int nbcol, int startx, int starty)
     file *f = creerFile();
     enfiler(f, startx * nbcol + starty);
     bfsrec(mur, dist, visited, nbcol, nbligne, f);
+
     for (int i = 0; i < nbligne; i++)
     {
         free(visited[i]);
     }
-    free(visited);  
+    free(visited);
     return dist;
 }
 
@@ -86,14 +91,45 @@ int **getpath(int **mur, int nbligne, int nbcol, int x1, int y1, int x2, int y2)
             {
                 if (dist[nx][ny] == dist[x2][y2] - 1)
                 {
-                    x2 = nx;
-                    y2 = ny;
-                    break;
+                    if (nx == x2)
+                    {
+                        if (ny > y2)
+                        {
+                            if (!(mur[x2][y2] & DROIT))
+                            {
+                                x2 = nx;
+                                y2 = ny;
+                                break;
+                            }
+                        }else{
+                            if (!(mur[x2][y2] & GAUCHE)){
+                                x2 = nx;
+                                y2 = ny;
+                                break;
+                            }
+                        }
+                    }else{
+                        if (nx > x2)
+                        {
+                            if (!(mur[x2][y2] & BAS))
+                            {
+                                x2 = nx;
+                                y2 = ny;
+                                break;
+                            }
+                        }else{
+                            if (!(mur[x2][y2] & HAUT)){
+                                x2 = nx;
+                                y2 = ny;
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         }
     }
-    path[x2][y2]=0;
+    path[x2][y2] = 0;
     for (int i = 0; i < nbligne; i++)
     {
         free(dist[i]);
