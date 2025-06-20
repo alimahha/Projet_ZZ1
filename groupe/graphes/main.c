@@ -8,6 +8,19 @@
 #include "graphe_adjacence.h"
 #include "graphe_aretes.h"
 #include "affichage.h"
+#include "../parcoursgraphe/bfs.h"
+
+void affiche_matrice(int **matrice, int nbligne, int nbcol)
+{
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            printf("%3d ", matrice[i][j]); // formaté pour aligner
+        }
+        printf("\n");
+    }
+}
 
 int main()
 {
@@ -37,8 +50,16 @@ int main()
     for (int i = 0; i < g->nb_aretes; i++)
         printf("  %d -- %d\n", g->aretes[i].a, g->aretes[i].b);
 
-    int x = 7, y = 7;
-    graphe_aretes *graphe = genere_graphe_laby(x, y);
+    int nb_res = 0;
+    Kruskal(g, &nb_res);
+
+    int nbligne = 10;
+    int nbcol = 10;
+    // int x1 = 15;
+    // int y1 = 15;
+    // int x2 = 29;
+    // int y2 = 29;
+    graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     Kruskal(graphe, &graphe->nb_aretes);
     genere_graphe_aretes(graphe);
 
@@ -54,16 +75,16 @@ int main()
     SDL_Texture *car_east = IMG_LoadTexture(renderertiles, "voiture/east.png");
     SDL_Texture *car_west = IMG_LoadTexture(renderertiles, "voiture/west.png");
 
-    // Initialisation
-    int **matrice = Creatematrix(graphe, x, y); // génère une fois
     int posx = 1, posy = 1;
     SDL_Texture *current_car = car_south;
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-
+    int **mur = Creatematrix(graphe, nbcol, nbligne);
     while (program_on)
+
     {
+        int **mur = Creatematrix(graphe, nbcol, nbligne);
         while (SDL_PollEvent(&event))
         {
             if (event.type == SDL_QUIT)
@@ -71,7 +92,7 @@ int main()
 
             else if (event.type == SDL_KEYDOWN)
             {
-                int walls = matrice[posy][posx];
+                int walls = mur[posy][posx];
 
                 switch (event.key.keysym.sym)
                 {
@@ -86,7 +107,7 @@ int main()
                     }
                     break;
                 case SDLK_s: // bas
-                    if (posy < y - 1 && !(walls & BAS))
+                    if (posy < nbligne - 1 && !(walls & BAS))
                     {
                         posy++;
                         current_car = car_south;
@@ -100,7 +121,7 @@ int main()
                     }
                     break;
                 case SDLK_d: // droite
-                    if (posx < x - 1 && !(walls & DROIT))
+                    if (posx < nbcol - 1 && !(walls & DROIT))
                     {
                         posx++;
                         current_car = car_east;
@@ -109,31 +130,29 @@ int main()
                 }
             }
         }
-
         int wtiles, htiles, wdroite, hdroite;
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
         // Affichage labyrinthe tuiles
-        renderertiles = afficheSDL(graphe, x, y, renderertiles, wtiles, htiles, posx, posy, current_car);
+        renderertiles = afficheSDL(graphe, nbcol, nbligne, renderertiles, wtiles, htiles, posx, posy, current_car);
 
         // Affichage mur + carré rouge dans fenêtre droite
-        rendererdroite = affichedroite(graphe, x, y, rendererdroite, wdroite, hdroite);
-        int cell_width = wdroite / x;
-        int cell_height = hdroite / y;
+        rendererdroite = affichedroite(graphe, nbcol, nbligne, rendererdroite, wdroite, hdroite, posy, posx);
+        int cell_width = wdroite / nbcol;
+        int cell_height = hdroite / nbligne;
 
         SDL_Rect rect = {
             .x = posx * cell_width + cell_width / 4,
             .y = posy * cell_height + cell_height / 4,
             .w = cell_width / 2,
             .h = cell_height / 2};
-        SDL_SetRenderDrawColor(rendererdroite, 255, 0, 0, 255);
+        SDL_SetRenderDrawColor(rendererdroite, 0, 0, 0, 255);
         SDL_RenderFillRect(rendererdroite, &rect);
         SDL_RenderPresent(rendererdroite);
 
         SDL_Delay(16);
     }
-
     // Libération textures voiture
     SDL_DestroyTexture(car_north);
     SDL_DestroyTexture(car_south);
@@ -144,10 +163,11 @@ int main()
     SDL_DestroyWindow(windowtiles);
     SDL_DestroyRenderer(rendererdroite);
     SDL_DestroyWindow(windowdroite);
-    deplacementsUTF8(g,x,y);
+    //deplacementsUTF8(graphe, nbcol, nbligne);
+
     libere_graphe_aretes(graphe);
     libere_graphe_aretes(g);
-    libere_matrice(matrice, y);
+    libere_matrice(mur, nbligne);
 
     IMG_Quit();
     SDL_Quit();

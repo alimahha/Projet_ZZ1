@@ -1,5 +1,5 @@
 #include "affichage.h"
-
+#include "../parcoursgraphe/bfs.h"
 // PASSAGE DROIT : 8, BAS : 4, HAUT : 2, GAUCHE : 1
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne)
 {
@@ -46,7 +46,7 @@ void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
     }
 }
 
-void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int a, int b)
+void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1, int x2, int y2, int **path)
 {
     int **matrice = Creatematrix(g, nbcol, nbligne);
     printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
@@ -154,15 +154,22 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int a, int b)
                 printf(" ");
             } // caractere au milieu a gauche
 
-            if (i == a && j == b)
+            if (i == x1 && j == y1)
             {
-                printf(" X "); // caractere au milieu
+                printf(" d "); // caractere au milieu
+            }
+            else if (i == x2 && j == y2)
+            {
+                printf(" s ");
+            }
+            else if (path[i][j] != -1)
+            {
+                printf(" . ");
             }
             else
             {
                 printf("   ");
             }
-
             if (matrice[i][j] & DROIT)
             {
                 printf("│");
@@ -269,9 +276,9 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 
     int a = 0; // ligne du joueur
     int b = 0; // colonne du joueur
-
+    int **path = getpath(matrice, nbligne, nbcol, a, b, a, b);
     // Affiche la position initiale
-    afficheMatriceUTF8(g, nbcol, nbligne, a, b);
+    afficheMatriceUTF8(g, nbcol, nbligne, a, b, a, b, path);
 
     while (1)
     {
@@ -323,7 +330,7 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 
         if (moved)
         {
-            afficheMatriceUTF8(g, nbcol, nbligne, a, b);
+            afficheMatriceUTF8(g, nbcol, nbligne, a, b, a, b, path);
         }
     }
 
@@ -409,17 +416,59 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
     return renderer;
 }
 
-SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness)
+{
+    if (x1 == x2) // ligne verticale
+    {
+        SDL_Rect rect = {x1 - thickness / 2, y1, thickness, y2 - y1};
+        if (rect.h < 0)
+        {
+            rect.y += rect.h;
+            rect.h = -rect.h;
+        }
+        SDL_RenderFillRect(renderer, &rect);
+    }
+    else if (y1 == y2) // ligne horizontale
+    {
+        SDL_Rect rect = {x1, y1 - thickness / 2, x2 - x1, thickness};
+        if (rect.w < 0)
+        {
+            rect.x += rect.w;
+            rect.w = -rect.w;
+        }
+        SDL_RenderFillRect(renderer, &rect);
+    }
+}
+
+SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int startx, int starty)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     int cell_width = w / nbcol;
     int cell_height = h / nbligne;
-
+    int **dist = createdist(tab, nbligne, nbcol, startx, starty);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // fond blanc
     SDL_RenderClear(renderer);
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // lignes noires
 
+    int vmax = 1;
+    for (int i = 0; i < nbligne; i++)
+        for (int j = 0; j < nbcol; j++)
+            if (dist[i][j] > vmax)
+                vmax = dist[i][j];
+
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            float ratio = (float)dist[i][j] / vmax;
+
+            SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
+            SDL_SetRenderDrawColor(renderer, (Uint8)(255 * (1 - ratio)), 0, (Uint8)(255 * ratio), 255);
+            SDL_RenderFillRect(renderer, &rect);
+        }
+    }
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // lignes noires
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
@@ -429,19 +478,19 @@ SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Render
 
             if (tab[i][j] & GAUCHE)
             {
-                SDL_RenderDrawLine(renderer, x, y, x, y + cell_height);
+                drawline(renderer, x, y, x, y + cell_height, 3);
             }
             if (tab[i][j] & HAUT)
             {
-                SDL_RenderDrawLine(renderer, x, y, x + cell_width, y);
+                drawline(renderer, x, y, x + cell_width, y, 3);
             }
             if (tab[i][j] & BAS)
             {
-                SDL_RenderDrawLine(renderer, x, y + cell_height, x + cell_width, y + cell_height);
+                drawline(renderer, x, y + cell_height, x + cell_width, y + cell_height, 3);
             }
             if (tab[i][j] & DROIT)
             {
-                SDL_RenderDrawLine(renderer, x + cell_width, y, x + cell_width, y + cell_height);
+                drawline(renderer, x + cell_width, y, x + cell_width, y + cell_height, 3);
             }
         }
     }
