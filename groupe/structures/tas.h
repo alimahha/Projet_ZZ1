@@ -11,5 +11,12 @@ typedef struct
     int taille;
     int capacite;
 } TasMax;
-
+int estVide(TasMax * t);
+TasMax *creer_tas(int capacite);
+int est_plein(TasMax *tas);
+void monter(TasMax *tas, int i);
+void descendre(TasMax *tas, int i);
+int extraire_max(TasMax *tas);
+int inserer_tas(TasMax *tas, int valeur);
+void afficher_tas(TasMax *tas);
 #endif

@@ -74,8 +74,6 @@ int inserer_tas(TasMax *tas, int valeur) {
     return 0;
 }
 
-
-
 void afficher_tas(TasMax *tas) {
     printf("Tas (taille = %d) :\n", tas->taille);
     for (int i = 0; i < tas->taille; i++) {
