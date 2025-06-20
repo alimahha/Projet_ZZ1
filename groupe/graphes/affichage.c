@@ -154,7 +154,11 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
                 printf(" ");
             } // caractere au milieu a gauche
 
-            printf("   ");// caractere au milieu
+            if (i==a && j==b){
+                printf(" X ");// caractere au milieu
+            }else{
+                printf("   ");
+            }
 
             if (matrice[i][j] & DROIT)
             {
@@ -254,6 +258,20 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
 
         printf("\n");
     }
+}
+
+void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne){
+    int **matrice = Creatematrix(g, nbcol, nbligne);
+    int a=0;
+    int b=0;
+    while(1){
+        int c = fgetc(stdin);
+        char ch = (char)c;
+        if(ch=='z'){
+            if (!(matrice[a-1][b]&HAUT) && a>0
+        }
+    }
+
 }
 
 SDL_Rect *getrect()
