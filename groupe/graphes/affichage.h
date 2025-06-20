@@ -12,6 +12,9 @@
 #define BAS 4
 #define DROIT 8
 #define GAUCHE 1
+#define ROUTE 0
+#define HERBE 16
+#define EAU 32
 
 // Fonctions
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne);
