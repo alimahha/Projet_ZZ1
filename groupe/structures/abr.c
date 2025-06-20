@@ -10,6 +10,9 @@ struct bst *bstCreateNode(int key)
     new->right = NULL;
     return new;
 }
+int estvide(struct bst *root){
+    return (root==NULL)?:0:1;
+}
 void bstInorderTraversal(struct bst *root)
 {
     if (root == NULL)
