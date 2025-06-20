@@ -18,3 +18,43 @@ TasMax *creer_tas(int capacite) {
 int est_plein(TasMax *tas) {
     return tas->taille == tas->capacite;
 }
+
+
+void descendre(TasMax *tas, int i) {
+    int max_index = i;
+
+    int gauche = GAUCHE(i);
+    if (gauche < tas->taille && tas->tableau[gauche] > tas->tableau[max_index]) {
+        max_index = gauche;
+    }
+
+    int droite = DROITE(i);
+    if (droite < tas->taille && tas->tableau[droite] > tas->tableau[max_index]) {
+        max_index = droite;
+    }
+
+    if (i != max_index) {
+        int temp = tas->tableau[i];
+        tas->tableau[i] = tas->tableau[max_index];
+        tas->tableau[max_index] = temp;
+
+        descendre(tas, max_index);
+    }
+}
+
+int extraire_max(TasMax *tas) {
+    if (estVide(tas)) {
+        return -1;
+    }
+
+    int max = tas->tableau[0];
+    tas->tableau[0] = tas->tableau[tas->taille - 1];
+    tas->taille--;
+    descendre(tas, 0);
+
+    return max;
+}
+
+
+
+
