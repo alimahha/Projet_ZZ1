@@ -1,18 +1,8 @@
 #include "file.h"
 
-#define MAX 50
-
-typedef struct file
-{
-    int *tab[MAX];
-    int tete;
-    int queue;
-    int taille;
-} file;
-
 file *creerFile()
 {
-    file *newfile = malloc(tailleof(file));
+    file *newfile = malloc(sizeof(file));
     if (!newfile)
     {
         return NULL;
@@ -45,7 +35,7 @@ void enfiler(file* f, int n){
     if (estPleine(f)){
         return;
     }
-    f->tab[queue]=n;
+    f->tab[f->queue]=n;
     f->queue = (f->queue+1)%MAX;
     f->taille++;
 }
@@ -63,7 +53,7 @@ int defiler(file* f){
 void afficherFile(file* f) {
     printf("File : ");
     for (int i = 0; i < f->taille; i++) {
-        int index = (f->debut + i) % MAX;
+        int index = (f->tete + i) % MAX;
         printf("%d ", f->tab[index]);
     }
     printf("\n");
