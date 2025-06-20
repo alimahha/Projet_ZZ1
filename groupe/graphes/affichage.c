@@ -500,3 +500,23 @@ SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Render
 
     return renderer;
 }
+
+void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol) {
+    srand(time(NULL));  // Initialise le générateur aléatoire (une fois par exécution)
+
+    for (int i = 0; i < nbligne; i++) {
+        for (int j = 0; j < nbcol; j++) {
+            int r = rand() % 100;  // Tire un nombre aléatoire entre 0 et 99
+
+            if (r < 60) {
+                // 60 % des cases : ROUTE (pas besoin d’ajouter car ROUTE = 0)
+            } else if (r < 90) {
+                // 30 % des cases : ajouter le terrain HERBE (bit 16)
+                mur[i][j] |= HERBE;
+            } else {
+                // 10 % des cases : ajouter le terrain EAU (bit 32)
+                mur[i][j] |= EAU;
+            }
+        }
+    }
+}
