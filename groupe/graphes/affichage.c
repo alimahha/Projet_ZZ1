@@ -1,0 +1,351 @@
+#include "affichage.h"
+
+// PASSAGE DROIT : 8, BAS : 4, HAUT : 2, GAUCHE : 1
+int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne)
+{
+    int **tab = malloc(nbligne * sizeof(int *));
+    for (int i = 0; i < nbligne; i++)
+    {
+        tab[i] = malloc(nbcol * sizeof(int));
+        for (int j = 0; j < nbcol; j++)
+        {
+            tab[i][j] = 15;
+        }
+    }
+
+    for (int i = 0; i < g->nb_aretes; i++)
+    {
+        if (g->aretes[i].b == g->aretes[i].a + 1)
+        {
+            // mur vertical
+            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] -= 8;
+            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] -= 1;
+        }
+        else
+        {
+            // mur horizontal
+            tab[g->aretes[i].a / nbcol][g->aretes[i].a % nbcol] -= 4;
+            tab[g->aretes[i].b / nbcol][g->aretes[i].b % nbcol] -= 2;
+        }
+    }
+
+    return tab;
+}
+
+void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
+{
+    printf("Matrice des murs :\n");
+    int **matrice = Creatematrix(g, nbcol, nbligne);
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            printf("%2d ", matrice[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne)
+{
+    int **matrice = Creatematrix(g, nbcol, nbligne);
+    printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
+    for (int i = 0; i < nbligne; i++)
+    {
+        // Ligne du haut (murs hauts)
+        for (int j = 0; j < nbcol; j++)
+        {
+            if (j == 0 || matrice[i][j - 1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
+            {
+                if (i == 0 || matrice[i - 1][j] & BAS)
+                {
+                    printf("┌");
+                }
+                else
+                {
+                    printf("│");
+                }
+            }
+            else
+            {
+                if (i == 0 || matrice[i - 1][j] & BAS)
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("┌");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┘");
+                    }
+                }
+            } // Premier caractere en haut a gauche de la case
+
+            if (matrice[i][j] & HAUT) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
+            {
+                printf("───");
+            }
+            else
+            {
+                printf("   ");
+            } // Second caractere en haut de la case
+            if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+            {
+                if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE) // si on est tout à gauche ou la case a gauche a un mur droit
+                {
+                    if (i == 0 || matrice[i - 1][j] & BAS)
+                    {
+                        printf("┐");
+                    }
+                    else
+                    {
+                        printf("│");
+                    }
+                }
+            }
+            else
+            {
+                if (i == 0 || matrice[i - 1][j] & BAS) // On regarde le coin en haut a droite de la position(i,j)
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("┐");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("└");
+                    }
+                }
+            }
+        } // Troisième caractère en haut a droite de la case
+        printf("\n");
+
+        // Ligne du milieu (mur gauche, espace, mur droit)
+        for (int j = 0; j < nbcol; j++)
+        {
+            if (matrice[i][j] & GAUCHE) // SI LE BIT DE POIDS FAIBLE EST A EST A 1 ALORS ON A UN GAUCHE
+            {
+                printf("│");
+            }
+            else
+            {
+                printf(" ");
+            } // caractere au milieu a gauche
+
+            printf("   ");// caractere au milieu
+
+            if (matrice[i][j] & DROIT)
+            {
+                printf("│");
+            }
+            else
+            {
+                printf(" ");
+            }// caractere au milieu a droite
+        }
+        printf("\n");
+
+        // Ligne du bas (murs bas)
+        for (int j = 0; j < nbcol; j++)
+        {
+            if (j == 0 || matrice[i][j - 1] & DROIT) // si on est tout à gauche ou la case a gauche a un mur droit
+            {
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    printf("└");
+                }
+                else
+                {
+                    printf("│");
+                }
+            }
+            else
+            {
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("└");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == 0 || matrice[i][j - 1] & DROIT)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┐");
+                    }
+                }
+            } //caractere en bas a gauche
+            if (matrice[i][j] & BAS)
+            {
+                printf("───");
+            }
+            else
+            {
+                printf("   ");
+            }//caractere en bas au milieu
+            if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+            {
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT)
+                {
+                    printf("┘");
+                }
+                else
+                {
+                    printf("│");
+                }
+            }
+            else
+            {
+                if (i == nbligne - 1 || matrice[i + 1][j] & HAUT) // On regarde le coin en bas a gauche de la position(i,j)
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("┘");
+                    }
+                    else
+                    {
+                        printf("─");
+                    }
+                }
+                else
+                {
+                    if (j == nbcol - 1 || matrice[i][j + 1] & GAUCHE)
+                    {
+                        printf("│");
+                    }
+                    else
+                    {
+                        printf("┌");
+                    }
+                }
+            }//caractere en bas a droite
+        }
+
+        printf("\n");
+    }
+}
+
+SDL_Rect *getrect()
+{
+    SDL_Rect *r;
+    r = malloc(16 * sizeof(SDL_Rect));
+    r[0] = (SDL_Rect){34, 136, 16, 16};
+    r[1] = (SDL_Rect){17, 136, 16, 16};
+    r[2] = (SDL_Rect){34, 119, 16, 16};
+    r[3] = (SDL_Rect){17, 119, 16, 16};
+    r[4] = (SDL_Rect){34, 153, 16, 16};
+    r[5] = (SDL_Rect){17, 153, 16, 16};
+    r[6] = (SDL_Rect){34, 102, 16, 16};
+    r[7] = (SDL_Rect){17, 102, 16, 16};
+    r[8] = (SDL_Rect){51, 136, 16, 16};
+    r[9] = (SDL_Rect){0, 136, 16, 16};
+    r[10] = (SDL_Rect){51, 119, 16, 16};
+    r[11] = (SDL_Rect){0, 119, 16, 16};
+    r[12] = (SDL_Rect){51, 153, 16, 16};
+    r[13] = (SDL_Rect){0, 153, 16, 16};
+    r[14] = (SDL_Rect){51, 102, 16, 16};
+    r[15] = (SDL_Rect){0, 102, 16, 16};
+    return r;
+}
+
+SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+{
+    int **tab = Creatematrix(g, nbcol, nbligne);
+    SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
+    SDL_Rect *tabrect = getrect();
+    int tile_width = w / nbcol;
+    int tile_height = h / nbligne;
+
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            SDL_Rect dest = {
+                .x = j * tile_width,
+                .y = i * tile_height,
+                .w = tile_width,
+                .h = tile_height};
+            SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
+        }
+    }
+    for (int i = 0; i < nbligne; i++)
+        free(tab[i]);
+    free(tab);
+    free(tabrect);
+    SDL_DestroyTexture(map);
+    return renderer;
+}
+
+SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+{
+    int **tab = Creatematrix(g, nbcol, nbligne);
+    int cell_width = w / nbcol;
+    int cell_height = h / nbligne;
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // fond blanc
+    SDL_RenderClear(renderer);
+
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // lignes noires
+
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            int x = j * cell_width;
+            int y = i * cell_height;
+
+            if (tab[i][j] & GAUCHE)
+            {
+                SDL_RenderDrawLine(renderer, x, y, x, y + cell_height);
+            }
+            if (tab[i][j] & HAUT)
+            {
+                SDL_RenderDrawLine(renderer, x, y, x + cell_width, y);
+            }
+            if (tab[i][j] & BAS)
+            {
+                SDL_RenderDrawLine(renderer, x, y + cell_height, x + cell_width, y + cell_height);
+            }
+            if (tab[i][j] & DROIT)
+            {
+                SDL_RenderDrawLine(renderer, x + cell_width, y, x + cell_width, y + cell_height);
+            }
+        }
+    }
+    for (int i = 0; i < nbligne; i++)
+        free(tab[i]);
+    free(tab);
+
+    return renderer;
+}

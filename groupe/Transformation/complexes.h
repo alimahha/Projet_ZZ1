@@ -48,7 +48,7 @@ void set_pixel(SDL_Surface* surface, int x, int y, Uint32 pixel);
 SDL_Surface* zoom(SDL_Surface* image, double facteur, int cx, int cy);
 SDL_Surface* translation(SDL_Surface* image, int dx, int dy);
 SDL_Surface* rotate(SDL_Surface* original, double angle_deg, int cx, int cy);
-SDL_Surface* rotationpartiel(SDL_Surface* original, double angle_deg, int cx, int cy, SDL_Rect* rect);
-SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, SDL_Rect *rect);
+SDL_Surface* rotationpartiel(SDL_Surface* original, double angle_deg, int cx, int cy, int dist);
+SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, int dist);
 
 #endif // COMPLEXES_H

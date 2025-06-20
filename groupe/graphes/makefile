@@ -1,8 +1,9 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -O2 -std=c11
+LDFLAGS = -lSDL2 -lSDL2_image -lm
 
 # Fichiers sources
-SRCS = main.c partition.c graphe_adjacence.c graphe_aretes.c
+SRCS = main.c partition.c graphe_adjacence.c graphe_aretes.c affichage.c
 
 # Fichiers objets
 OBJS = $(SRCS:.c=.o)
@@ -15,11 +16,10 @@ TARGET = graphe
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $@ $^
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
 	rm -f $(OBJS) $(TARGET) *.dot
-
