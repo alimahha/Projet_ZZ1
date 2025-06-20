@@ -22,7 +22,6 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
     dist[x_start][y_start] = 0;
     inserer_tas(tas, x_start * nbcol + y_start);
 
-    // Déplacements et directions
     int dx[] = {-1, 1, 0, 0};
     int dy[] = {0, 0, -1, 1};
     int murs[] = {HAUT, BAS, GAUCHE, DROIT};
@@ -39,11 +38,8 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
             int nx = x + dx[d];
             int ny = y + dy[d];
 
-            // Hors limites
             if (nx < 0 || nx >= nbligne || ny < 0 || ny >= nbcol)
                 continue;
-
-            // Vérifie que le mur ne bloque pas
             if (mur[x][y] & murs[d])
                 continue;
 
@@ -63,4 +59,57 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
     liberer_tas(tas);
 
     return dist;
+}
+
+int **chemin_dijkstra(int **mur, int nbligne, int nbcol, int x1, int y1, int x2, int y2) {
+    int **dist = dijkstra(mur, nbligne, nbcol, x1, y1);
+    int **path = malloc(nbligne * sizeof(int *));
+    for (int i = 0; i < nbligne; i++) {
+        path[i] = malloc(nbcol * sizeof(int));
+        for (int j = 0; j < nbcol; j++) {
+            path[i][j] = -1;
+        }
+    }
+    while (dist[x2][y2] != 0) {
+        path[x2][y2] = dist[x2][y2];
+        int dx[] = {-1, 1, 0, 0};
+        int dy[] = {0, 0, -1, 1};
+
+        for (int d = 0; d < 4; d++) {
+            int nx = x2 + dx[d];
+            int ny = y2 + dy[d];
+
+            if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol) {
+                if (dist[nx][ny] == dist[x2][y2] - getPoids(mur[x2][y2])) {
+                    if (nx == x2) {
+                        if (ny > y2 && !(mur[x2][y2] & DROIT)) {
+                            x2 = nx;
+                            y2 = ny;
+                            break;
+                        } else if (ny < y2 && !(mur[x2][y2] & GAUCHE)) {
+                            x2 = nx;
+                            y2 = ny;
+                            break;
+                        }
+                    } else {
+                        if (nx > x2 && !(mur[x2][y2] & BAS)) {
+                            x2 = nx;
+                            y2 = ny;
+                            break;
+                        } else if (nx < x2 && !(mur[x2][y2] & HAUT)) {
+                            x2 = nx;
+                            y2 = ny;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    path[x2][y2] = 0;
+
+    for (int i = 0; i < nbligne; i++)
+        free(dist[i]);
+    free(dist);
+    return path;
 }
