@@ -2,11 +2,6 @@
 #include <stdlib.h>
 #include "tas.h"  // On suppose que PARENT(i), GAUCHE(i), DROITE(i) sont définis ici
 
-typedef struct {
-    int *tableau;
-    int taille;
-    int capacite;
-} TasMin;
 
 int estVideTas(TasMin *t) {
     return t->tableau == NULL || t->taille == 0;
@@ -36,12 +31,12 @@ void monter(TasMin *tas, int i) {
 void descendre(TasMin *tas, int i) {
     int min_index = i;
 
-    int gauche = GAUCHE(i);
+    int gauche = LEFT(i);
     if (gauche < tas->taille && tas->tableau[gauche] < tas->tableau[min_index]) {
         min_index = gauche;
     }
 
-    int droite = DROITE(i);
+    int droite = RIGHT(i);
     if (droite < tas->taille && tas->tableau[droite] < tas->tableau[min_index]) {
         min_index = droite;
     }
