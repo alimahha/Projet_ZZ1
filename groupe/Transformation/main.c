@@ -75,6 +75,7 @@ int main() {
         SDL_Surface* partial_rot  = rotationpartiel(image, angle2, cx, cy, 200);
         SDL_Surface* zoom_partial = zoompartiel(image, f2, cx, cy, 200);
 
+        SDL_Surface * trpartiel=translationpartiel(image,dx*5,dx*5);
         SDL_Surface* temp         = rotationpartiel(image, -angle, cx, cy,200);
         SDL_Surface* combo        = rotate(temp, angle, cx, cy);
         SDL_FreeSurface(temp);
@@ -82,11 +83,11 @@ int main() {
         // Affichage
         SDL_RenderClear(renderer);
 
-        SDL_Texture* textures[7];
-        SDL_Surface* surfaces[7] = {image, rotated, zoomed, translated, partial_rot, combo, zoom_partial};
-        for (int i = 0; i < 7; i++) {
+        SDL_Texture* textures[8];
+        SDL_Surface* surfaces[8] = {image, rotated, zoomed, translated, partial_rot, combo, zoom_partial,trpartiel};
+        for (int i = 0; i < 8; i++) {
             textures[i] = SDL_CreateTextureFromSurface(renderer, surfaces[i]);
-            SDL_Rect dest = {i * 230, 0, 230, 230};
+            SDL_Rect dest = {i * (1600/8), 0,1600/8, 1600/8};
             SDL_RenderCopy(renderer, textures[i], NULL, &dest);
             SDL_DestroyTexture(textures[i]);
         }

@@ -265,3 +265,37 @@ SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, int
     return zoomed;
 }
 
+SDL_Surface *translationpartiel(SDL_Surface *image, int dx, int dy)
+{
+    SDL_Surface *translated = SDL_CreateRGBSurface(0, image->w, image->h, 32,
+                                                   image->format->Rmask,
+                                                   image->format->Gmask,
+                                                   image->format->Bmask,
+                                                   image->format->Amask);
+
+    if (!translated) {
+        fprintf(stderr, "Erreur lors de la création de la surface : %s\n", SDL_GetError());
+        return NULL;
+    }
+
+    SDL_SetSurfaceBlendMode(translated, SDL_BLENDMODE_NONE);
+
+    for (int y = 0; y < translated->h; y++)
+    {
+        for (int x = 0; x < translated->w; x++)
+        {
+            int src_x = x - dx;
+            int src_y = y - dy;
+            
+            if (src_x < 0) src_x = 0;
+            if (src_x >= image->w) src_x = image->w - 1;
+            if (src_y < 0) src_y = 0;
+            if (src_y >= image->h) src_y = image->h - 1;
+
+            Uint32 pixel = get_pixel(image, src_x, src_y);
+            set_pixel(translated, x, y, pixel);
+        }
+    }
+
+    return translated;
+}
