@@ -11,9 +11,9 @@ typedef struct
     int taille;
     int capacite;
 } TasMax;
-int estVide(TasMax * t);
+int estVideTas(TasMax * t);
 TasMax *creer_tas(int capacite);
-int est_plein(TasMax *tas);
+int estPlein(TasMax *tas);
 void monter(TasMax *tas, int i);
 void descendre(TasMax *tas, int i);
 int extraire_max(TasMax *tas);

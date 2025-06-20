@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include "tas.h"
 
-int estVide(TasMax * t){
+int estVideTas(TasMax * t){
     return t->tableau == NULL;
 }
 
@@ -15,7 +15,7 @@ TasMax *creer_tas(int capacite) {
     return tas;
 }
 
-int est_plein(TasMax *tas) {
+int estPlein(TasMax *tas) {
     return tas->taille == tas->capacite;
 }
 
@@ -51,7 +51,7 @@ void descendre(TasMax *tas, int i) {
 }
 
 int extraire_max(TasMax *tas) {
-    if (estVide(tas)) {
+    if (estVideTas(tas)) {
         return -1;
     }
 
