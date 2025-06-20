@@ -144,8 +144,7 @@ int main()
     SDL_DestroyWindow(windowtiles);
     SDL_DestroyRenderer(rendererdroite);
     SDL_DestroyWindow(windowdroite);
-    deplacementsUTF8(graphe, x, y);
-
+    deplacementsUTF8(g,x,y);
     libere_graphe_aretes(graphe);
     libere_graphe_aretes(g);
     libere_matrice(matrice, y);
