@@ -44,9 +44,19 @@ int estPleine(file* f)
 
 void enfiler(file* f, int n){
     if (estPleine(f)){
-        return f;
+        return;
     }
     f->tab[queue]=n;
     f->queue = (f->queue+1)%MAX;
     f->taille++;
+}
+
+int defiler(file* f){
+    if (estVide(f)){
+        return -1;
+    }
+    int val = f->tab[f->tete];
+    f->tete=(f->tete+1)%MAX;
+    f->taille--;
+    return val;
 }
