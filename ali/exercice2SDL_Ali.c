@@ -9,32 +9,17 @@ typedef struct
     int x, y;
 } Segment;
 
-// Fonction pour dessiner un cercle plein (rempli)
-void drawCircle(SDL_Renderer *renderer, int centerX, int centerY, int radius)
+void drawCircle(SDL_Renderer *renderer, int cx, int cy, int radius)
 {
-    int dx = 0;
-    int dy = radius;
-    int d = 3 - 2 * radius;
-
-    // Tant que dx <= dy, on dessine les segments horizontaux symétriques pour remplir le cercle
-    while (dy >= dx)
+    for (int y = -radius; y <= radius; y++)
     {
-        // Ligne horizontale entre les points symétriques pour chaque octant du cercle
-        SDL_RenderDrawLine(renderer, centerX - dx, centerY - dy, centerX + dx, centerY - dy);
-        SDL_RenderDrawLine(renderer, centerX - dy, centerY - dx, centerX + dy, centerY - dx);
-        SDL_RenderDrawLine(renderer, centerX - dx, centerY + dy, centerX + dx, centerY + dy);
-        SDL_RenderDrawLine(renderer, centerX - dy, centerY + dx, centerX + dy, centerY + dx);
-
-        if (d < 0)
+        for (int x = -radius; x <= radius; x++)
         {
-            d = d + 4 * dx + 6;
+            if (x * x + y * y <= radius * radius)
+            {
+                SDL_RenderDrawPoint(renderer, cx + x, cy + y);
+            }
         }
-        else
-        {
-            d = d + 4 * (dx - dy) + 10;
-            dy--;
-        }
-        dx++;
     }
 }
 
