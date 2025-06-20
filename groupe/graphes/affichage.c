@@ -260,18 +260,57 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b)
     }
 }
 
-void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne){
+void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne) {
     int **matrice = Creatematrix(g, nbcol, nbligne);
-    int a=0;
-    int b=0;
-    while(1){
+
+    int a = 0; // ligne du joueur
+    int b = 0; // colonne du joueur
+
+    // Affiche la position initiale
+    afficheMatriceUTF8(g, nbcol, nbligne, a, b);
+
+    while (1) {
         int c = fgetc(stdin);
+        if (c == EOF) break;
+
         char ch = (char)c;
-        if(ch=='z'){
-            if (!(matrice[a-1][b]&HAUT) && a>0
+
+        int moved = 0;
+
+        if (ch == 'b') { // Sortie
+            printf("Sortie de la boucle.\n");
+            break;
+        } else if (ch == 'z') { // haut
+            if (a>0 && !(matrice[a][b] & HAUT)) {
+                a--;
+                moved = 1;
+            }
+        } else if (ch == 's') { // bas
+            if (a < nbligne - 1 && !(matrice[a][b] & BAS)) {
+                a++;
+                moved = 1;
+            }
+        } else if (ch == 'q') { // gauche (attention: 'q' est aussi sortie, ici à changer si besoin)
+            if (b > 0 && !(matrice[a][b] & GAUCHE)) {
+                b--;
+                moved = 1;
+            }
+        } else if (ch == 'd') { // droite
+            if (b < nbcol - 1 && !(matrice[a][b] & DROIT)) {
+                b++;
+                moved = 1;
+            }
+        }
+
+        if (moved) {
+            afficheMatriceUTF8(g, nbcol, nbligne, a, b);
         }
     }
 
+    for (int i = 0; i < nbligne; i++) {
+        free(matrice[i]);
+    }
+    free(matrice);
 }
 
 SDL_Rect *getrect()

@@ -57,8 +57,8 @@ int main()
 
     SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_ACCELERATED);
-
-    afficheMatriceUTF8(graphe, x, y,5,5);
+    
+    deplacementsUTF8(graphe,x,y);
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
