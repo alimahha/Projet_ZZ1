@@ -19,6 +19,14 @@ int est_plein(TasMax *tas) {
     return tas->taille == tas->capacite;
 }
 
+void monter(TasMax *tas, int i) {
+    while (i > 0 && tas->tableau[PARENT(i)] < tas->tableau[i]) {
+        int temp = tas->tableau[i];
+        tas->tableau[i] = tas->tableau[PARENT(i)];
+        tas->tableau[PARENT(i)] = temp;
+        i = PARENT(i);
+    }
+}
 
 void descendre(TasMax *tas, int i) {
     int max_index = i;
@@ -55,6 +63,15 @@ int extraire_max(TasMax *tas) {
     return max;
 }
 
+int inserer_tas(TasMax *tas, int valeur) {
+    if (estPlein(tas)) {
+        return 1;
+    }
 
+    tas->tableau[tas->taille] = valeur; 
+    monter(tas, tas->taille);
+    tas->taille++;
+    return 0;
+}
 
 
