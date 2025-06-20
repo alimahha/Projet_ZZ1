@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -O2 -std=c11
 LDFLAGS = -lSDL2 -lSDL2_image -lm
 
 # Fichiers sources
-SRCS = main.c partition.c graphe_adjacence.c graphe_aretes.c affichage.c
+SRCS = main.c partition.c graphe_adjacence.c graphe_aretes.c affichage.c ../parcoursgraphe/bfs.c ../structures/file.c
 
 # Fichiers objets
 OBJS = $(SRCS:.c=.o)

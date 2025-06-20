@@ -6,6 +6,18 @@
 #include "graphe_adjacence.h"
 #include "graphe_aretes.h"
 #include "affichage.h"
+#include "../parcoursgraphe/bfs.h"
+
+
+void affiche_matrice(int **matrice, int nbligne, int nbcol) {
+    for (int i = 0; i < nbligne; i++) {
+        for (int j = 0; j < nbcol; j++) {
+            printf("%3d ", matrice[i][j]); // formaté pour aligner
+        }
+        printf("\n");
+    }
+}
+
 
 int main()
 {
@@ -43,14 +55,27 @@ int main()
     Kruskal(g, &nb_res);
 
 
-    int x = 7;
-    int y = 7;
-    graphe_aretes *graphe = genere_graphe_laby(x, y);
+    int nbligne = 30;
+    int nbcol = 30;
+    int x1=15;
+    int y1=15;
+    int x2=29;
+    int y2=29;
+    graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     
 
     Kruskal(graphe, &graphe->nb_aretes);
 
     genere_graphe_aretes(graphe);
+    int **mur=Creatematrix(graphe,nbcol,nbligne);
+    int **path=getpath(mur,nbligne,nbcol,x1,y1,x2,y2);
+    int **dist=createdist(mur,nbligne,nbcol,x1,y1);
+    affiche_matrice(dist,nbligne,nbcol);
+
+
+
+
+
 
     SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 400, 400, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *renderertiles = SDL_CreateRenderer(windowtiles, -1, SDL_RENDERER_ACCELERATED);
@@ -58,7 +83,7 @@ int main()
     SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_ACCELERATED);
 
-    afficheMatriceUTF8(graphe, x, y,5,5);
+    afficheMatriceUTF8(graphe, nbcol, nbligne,x1,y1,x2,y2,path);
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
@@ -75,8 +100,8 @@ int main()
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
-        renderertiles = afficheSDL(graphe, x, y, renderertiles, wtiles, htiles);
-        rendererdroite = affichedroite(graphe, x, y, rendererdroite, wdroite, hdroite);
+        renderertiles = afficheSDL(graphe, nbcol, nbligne, renderertiles, wtiles, htiles);
+        rendererdroite = affichedroite(graphe, nbcol, nbligne, rendererdroite, wdroite, hdroite, x1, y1);
 
         SDL_RenderPresent(renderertiles);
         SDL_RenderPresent(rendererdroite);

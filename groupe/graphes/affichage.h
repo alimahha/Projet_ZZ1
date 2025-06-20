@@ -16,11 +16,11 @@
 // Fonctions
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne);
 void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne);
-void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int a,int b);
+void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne,int x1,int y1,int x2,int y2,int **path);
 
 SDL_Rect *getrect(void);
 
 SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h);
-SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h);
+SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,int startx,int starty);
 
 #endif 
