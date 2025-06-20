@@ -50,5 +50,5 @@ SDL_Surface* translation(SDL_Surface* image, int dx, int dy);
 SDL_Surface* rotate(SDL_Surface* original, double angle_deg, int cx, int cy);
 SDL_Surface* rotationpartiel(SDL_Surface* original, double angle_deg, int cx, int cy, int dist);
 SDL_Surface *zoompartiel(SDL_Surface *original, int facteur, int cx, int cy, int dist);
-
+SDL_Surface *translationpartiel(SDL_Surface *image, int dx, int dy);
 #endif // COMPLEXES_H
