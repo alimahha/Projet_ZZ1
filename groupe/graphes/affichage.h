@@ -5,6 +5,7 @@
 #include <SDL2/SDL_image.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 #include "graphe_aretes.h"
 // Définition des directions (murs)
@@ -12,6 +13,9 @@
 #define BAS 4
 #define DROIT 8
 #define GAUCHE 1
+#define ROUTE 0
+#define HERBE 16
+#define EAU 32
 
 // Fonctions
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne);
@@ -23,5 +27,6 @@ SDL_Rect *getrect(void);
 
 SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, SDL_Texture *current_car);
 SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,int startx,int starty);
+void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol);
 
 #endif 
