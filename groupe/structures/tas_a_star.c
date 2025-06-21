@@ -2,30 +2,30 @@
 #include <stdlib.h>
 #include "tas_a_star.h"
 
-int estVideTas(TasMin *t) {
+int estVideTasA(TasMinA *t) {
     return t->taille == 0;
 }
 
-int estPlein(TasMin *tas) {
+int estPleinA(TasMinA *tas) {
     return tas->taille == tas->capacite;
 }
 
-TasMin *creer_tas(int capacite) {
-    TasMin *tas = malloc(sizeof(TasMin));
+TasMinA *creer_tasA(int capacite) {
+    TasMinA *tas = malloc(sizeof(TasMinA));
     tas->tableau = malloc(capacite * sizeof(int));
     tas->taille = 0;
     tas->capacite = capacite;
     return tas;
 }
 
-void liberer_tas(TasMin *tas) {
+void liberer_tasA(TasMinA *tas) {
     if (tas != NULL) {
         free(tas->tableau);
         free(tas);
     }
 }
 
-void monter(TasMin *tas, int i, int *fscore) {
+void monterA(TasMinA *tas, int i, int *fscore) {
     while (i > 0 && fscore[tas->tableau[i]] < fscore[tas->tableau[PARENT(i)]]) {
         int tmp = tas->tableau[i];
         tas->tableau[i] = tas->tableau[PARENT(i)];
@@ -34,7 +34,7 @@ void monter(TasMin *tas, int i, int *fscore) {
     }
 }
 
-void descendre(TasMin *tas, int i, int *fscore) {
+void descendreA(TasMinA *tas, int i, int *fscore) {
     int min_index = i;
 
     int gauche = LEFT(i);
@@ -49,30 +49,30 @@ void descendre(TasMin *tas, int i, int *fscore) {
         int tmp = tas->tableau[i];
         tas->tableau[i] = tas->tableau[min_index];
         tas->tableau[min_index] = tmp;
-        descendre(tas, min_index, fscore);
+        descendreA(tas, min_index, fscore);
     }
 }
 
-int inserer_tas(TasMin *tas, int valeur, int *fscore) {
-    if (estPlein(tas)) return 1;
+int inserer_tasA(TasMinA *tas, int valeur, int *fscore) {
+    if (estPleinA(tas)) return 1;
 
     tas->tableau[tas->taille] = valeur;
-    monter(tas, tas->taille, fscore);
+    monterA(tas, tas->taille, fscore);
     tas->taille++;
     return 0;
 }
 
-int extraire_min(TasMin *tas, int *fscore) {
-    if (estVideTas(tas)) return -1;
+int extraire_minA(TasMinA *tas, int *fscore) {
+    if (estVideTasA(tas)) return -1;
 
     int min = tas->tableau[0];
     tas->tableau[0] = tas->tableau[tas->taille - 1];
     tas->taille--;
-    descendre(tas, 0, fscore);
+    descendreA(tas, 0, fscore);
     return min;
 }
 
-void afficher_tas(TasMin *tas) {
+void afficher_tasA(TasMinA *tas) {
     printf("Tas (taille = %d) : ", tas->taille);
     for (int i = 0; i < tas->taille; i++)
         printf("%d ", tas->tableau[i]);

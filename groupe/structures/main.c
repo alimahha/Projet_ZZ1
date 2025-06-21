@@ -5,7 +5,7 @@
 int main()
 {
     file *f = creerFile();
-    TasMax *tas = creer_tas(10);
+    TasMin *tas = creer_tas(10);
 
     enfiler(f, 10);
     enfiler(f, 20);
@@ -34,8 +34,8 @@ int main()
     printf("\nAprès insertion :\n");
     afficher_tas(tas);
 
-    int max = extraire_max(tas);
-    printf("\nÉlément extrait (max) : %d\n", max);
+    int min = extraire_min(tas);
+    printf("\nÉlément extrait (min) : %d\n", min);
 
     printf("\nAprès extraction :\n");
     afficher_tas(tas);

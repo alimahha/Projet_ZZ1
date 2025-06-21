@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "bst.h"
+#include "abr.h"
 
 struct bst *bstCreateNode(int key)
 {
@@ -13,7 +13,7 @@ struct bst *bstCreateNode(int key)
 
 int estvide(struct bst *root)
 {
-    return (root == NULL) ?: 0 : 1;
+    return (root == NULL) ? 0 : 1;
 }
 
 void bstInorderTraversal(struct bst *root)

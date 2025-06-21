@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -g
 
-SRC = main.c abr.c file.c tas.c
+SRC = main.c abr.c file.c tas.c tas_a_star.c
 OBJ = $(SRC:.c=.o)
 EXEC = main
 

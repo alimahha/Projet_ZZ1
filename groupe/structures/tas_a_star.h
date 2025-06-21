@@ -1,24 +1,21 @@
 #ifndef TAS_A_STAR_H
 #define TAS_A_STAR_H
+#include "tas.h"
 
 typedef struct {
     int *tableau;    // Contient les indices des cases
     int taille;
     int capacite;
-} TasMin;
+} TasMinA;
 
-#define PARENT(i) ((i - 1) / 2)
-#define LEFT(i)   (2 * i + 1)
-#define RIGHT(i)  (2 * i + 2)
-
-TasMin *creer_tas(int capacite);
-void liberer_tas(TasMin *tas);
-int estVideTas(TasMin *t);
-int estPlein(TasMin *tas);
-int inserer_tas(TasMin *tas, int valeur, int *fscore);
-int extraire_min(TasMin *tas, int *fscore);
-void afficher_tas(TasMin *tas);
-void monter(TasMin *tas, int i, int *fscore);
-void descendre(TasMin *tas, int i, int *fscore);
+TasMinA *creer_tasA(int capacite);
+void liberer_tasA(TasMinA *tas);
+int estVideTasA(TasMinA *t);
+int estPleinA(TasMinA *tas);
+int inserer_tasA(TasMinA *tas, int valeur, int *fscore);
+int extraire_minA(TasMinA *tas, int *fscore);
+void afficher_tasA(TasMinA *tas);
+void monterA(TasMinA *tas, int i, int *fscore);
+void descendreA(TasMinA *tas, int i, int *fscore);
 
 #endif
