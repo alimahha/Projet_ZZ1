@@ -1,13 +1,22 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include <math.h>
 #include "a_star.h"
 
-int heuristique(int x1, int y1, int x2, int y2) {
+int heuristique_manhattan(int x1, int y1, int x2, int y2) {
     return abs(x1 - x2) + abs(y1 - y2);
 }
 
+int heuristique_euclidienne(int x1, int y1, int x2, int y2) {
+    return (int)sqrt((x1 - x2)*(x1 - x2) + (y1 - y2)*(y1 - y2));
+}
 
-int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal) {
+int heuristique_tchebychev(int x1, int y1, int x2, int y2) {
+    return abs(x1 - x2) > abs(y1 - y2) ? abs(x1 - x2) : abs(y1 - y2);
+}
+
+
+int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal,Heuristique heuristique) {
     int taille = nbligne * nbcol;
     int *fscore = malloc(taille * sizeof(int));
     int *gscore = malloc(taille * sizeof(int));
