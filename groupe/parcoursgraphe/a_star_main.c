@@ -5,11 +5,13 @@
 #define COLONNES 5
 
 int main() {
+    srand(time(NULL));
     int nbcol = COLONNES;
     int nbligne = LIGNES;
 
     // Génération du graphe labyrinthique
     graphe_aretes *g = genere_graphe_laby(nbcol, nbligne);
+    Kruskal_p(g,&g->nb_aretes,0.4);
     genere_graphe_aretes(g);
 
     // Création de la matrice de murs et terrains
@@ -45,6 +47,8 @@ int main() {
         }
         printf("\n");
     }
+
+    afficheMatriceUTF8(g,nbcol,nbligne,x_start,y_start,x_goal,y_goal,path);
 
     // Libération mémoire
     for (int i = 0; i < nbligne; i++) {
