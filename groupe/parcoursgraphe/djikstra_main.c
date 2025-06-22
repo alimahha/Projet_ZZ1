@@ -6,67 +6,6 @@
 #define HAUTEUR_FENETRE 600
 
 
-SDL_Renderer *affichedroite2(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,
-                             int startx, int starty, int endx, int endy, int **path)
-{
-    int **tab = Creatematrix(g, nbcol, nbligne);
-    int cell_width = w / nbcol;
-    int cell_height = h / nbligne;
-
-    // Efface avec fond rouge
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // fond rouge
-    SDL_RenderClear(renderer);
-
-    // Dessin des cases
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
-
-            if ((i == startx && j == starty) || (i == endx && j == endy)) {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // ✅ Départ ou arrivée : bleu
-            }
-            else if (path != NULL && path[i][j] != -1) {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);   // ✅ Chemin : noir
-            } else {
-                SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // ✅ Fond : rouge
-            }
-
-            SDL_RenderFillRect(renderer, &rect);
-        }
-    }
-
-    // Dessin des murs en blanc
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // ✅ Murs : blanc
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            int x = j * cell_width;
-            int y = i * cell_height;
-
-            if (tab[i][j] & GAUCHE)
-                drawline(renderer, x, y, x, y + cell_height, 3);
-            if (tab[i][j] & HAUT)
-                drawline(renderer, x, y, x + cell_width, y, 3);
-            if (tab[i][j] & BAS)
-                drawline(renderer, x, y + cell_width, x + cell_width, y + cell_height, 3);
-            if (tab[i][j] & DROIT)
-                drawline(renderer, x + cell_width, y, x + cell_width, y + cell_height, 3);
-        }
-    }
-
-    SDL_RenderPresent(renderer);
-
-    // Libérations
-    for (int i = 0; i < nbligne; i++) {
-        free(tab[i]);
-    }
-    free(tab);
-
-    return renderer;
-}
-
-
-
-
 
 int main() {
     int nbligne = LIGNES;
@@ -115,7 +54,7 @@ int main() {
     }
 
     // Affichage SDL du labyrinthe et du chemin
-    affichedroite2(g, nbcol, nbligne, renderer, LARGEUR_FENETRE, HAUTEUR_FENETRE,
+    affichedroiteDijkstra(g, nbcol, nbligne, renderer, LARGEUR_FENETRE, HAUTEUR_FENETRE,
                   x_start, y_start, x_end, y_end, path);
 
     // Boucle événementielle (attente fermeture fenêtre)

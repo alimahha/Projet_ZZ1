@@ -29,5 +29,7 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
 SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,int startx,int starty);
 void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol);
 void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness);
+SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,
+                             int startx, int starty, int endx, int endy, int **path);
 
 #endif 
