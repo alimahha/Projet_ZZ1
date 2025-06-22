@@ -16,7 +16,7 @@ int heuristique_tchebychev(int x1, int y1, int x2, int y2) {
 }
 
 
-int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal,Heuristique heuristique) {
+int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal,Heuristique heuristique, int **visited_out) {
     int taille = nbligne * nbcol;
     int *fscore = malloc(taille * sizeof(int));
     int *gscore = malloc(taille * sizeof(int));
@@ -89,10 +89,11 @@ int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_
         courant = came_from[courant];
     }
 
+    *visited_out = visited;
+
     // Nettoyage
     free(fscore);
     free(gscore);
-    free(visited);
     free(came_from);
     liberer_tasA(tas);
 

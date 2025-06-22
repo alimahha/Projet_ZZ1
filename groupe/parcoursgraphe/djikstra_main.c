@@ -2,48 +2,70 @@
 
 #define LIGNES 5
 #define COLONNES 5
+#define LARGEUR_FENETRE 600
+#define HAUTEUR_FENETRE 600
+
+
 
 int main() {
-    int nbcol = COLONNES;
     int nbligne = LIGNES;
+    int nbcol = COLONNES;
 
-    // Génération du graphe
+    // Initialisation du graphe
     graphe_aretes *g = genere_graphe_laby(nbcol, nbligne);
+    Kruskal(g, &g->nb_aretes);
     genere_graphe_aretes(g);
 
-    // Création de la matrice de murs
+    // Génération de la matrice de murs
     int **mur = Creatematrix(g, nbcol, nbligne);
 
-    // Ajout des types de terrain (ROUTE, HERBE, EAU)
+    // Ajout aléatoire de poids de terrain (ROUTE, HERBE, EAU)
     ajouterPoidsTerrain(mur, nbligne, nbcol);
 
-    // Affichage de la matrice des murs et des types de terrain
-    printf("\nMatrice des murs et terrains :\n");
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            printf("%3d ", mur[i][j]);
-        }
-        printf("\n");
-    }
-
-    // Point de départ et d'arrivée pour le chemin
+    // Définir le point de départ et d’arrivée
     int x_start = 0, y_start = 0;
-    int x_end = 4, y_end = 4;
+    int x_end = nbligne - 1, y_end = nbcol - 1;
 
     // Calcul du plus court chemin avec Dijkstra
     int **path = chemin_dijkstra(mur, nbligne, nbcol, x_start, y_start, x_end, y_end);
 
-    // Affichage du chemin
-    printf("\nMatrice du plus court chemin de (%d,%d) à (%d,%d) :\n", x_start, y_start, x_end, y_end);
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            if (path[i][j] == -1) {
-                printf("  . ");
-            } else {
-                printf("%3d ", path[i][j]);
-            }
+    // Initialisation de SDL
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        fprintf(stderr, "Erreur SDL_Init: %s\n", SDL_GetError());
+        return EXIT_FAILURE;
+    }
+
+    SDL_Window *window = SDL_CreateWindow("Chemin Dijkstra avec SDL",
+                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                          LARGEUR_FENETRE, HAUTEUR_FENETRE,
+                                          SDL_WINDOW_SHOWN);
+    if (!window) {
+        fprintf(stderr, "Erreur SDL_CreateWindow: %s\n", SDL_GetError());
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+
+    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+    if (!renderer) {
+        fprintf(stderr, "Erreur SDL_CreateRenderer: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+
+    // Affichage SDL du labyrinthe et du chemin
+    affichedroiteDijkstra(g, nbcol, nbligne, renderer, LARGEUR_FENETRE, HAUTEUR_FENETRE,
+                  x_start, y_start, x_end, y_end, path);
+
+    // Boucle événementielle (attente fermeture fenêtre)
+    SDL_Event e;
+    int running = 1;
+    while (running) {
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT)
+                running = 0;
         }
-        printf("\n");
+        SDL_Delay(10);
     }
 
     // Libération de la mémoire
@@ -55,5 +77,10 @@ int main() {
     free(path);
     libere_graphe_aretes(g);
 
-    return 0;
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+
+    return EXIT_SUCCESS;
 }
+
