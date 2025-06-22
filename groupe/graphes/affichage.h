@@ -25,8 +25,8 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne);
 
 SDL_Rect *getrect(void);
 
-SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, SDL_Texture *current_car);
-SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,int startx,int starty);
+SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y,int offset[2], SDL_Texture *current_car);
+SDL_Renderer *affichedroite(int **tab,int **dist, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h);
 void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol);
 
 #endif 

@@ -55,10 +55,10 @@ int main()
 
     int nbligne = 10;
     int nbcol = 10;
-    // int x1 = 15;
-    // int y1 = 15;
-    // int x2 = 29;
-    // int y2 = 29;
+    int x1 = 0;
+    int y1 = 0;
+    int x2 = 9;
+    int y2 = 9;
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     Kruskal(graphe, &graphe->nb_aretes);
     genere_graphe_aretes(graphe);
@@ -81,6 +81,8 @@ int main()
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
+    int **path = getpath(mur, nbligne, nbcol, x1, y1, x2, y2);
+    afficheMatriceUTF8(graphe,nbcol,nbligne,x1,y1,x2,y2,path);
     while (program_on)
 
     {
@@ -163,7 +165,7 @@ int main()
     SDL_DestroyWindow(windowtiles);
     SDL_DestroyRenderer(rendererdroite);
     SDL_DestroyWindow(windowdroite);
-    //deplacementsUTF8(graphe, nbcol, nbligne);
+    // deplacementsUTF8(graphe, nbcol, nbligne);
 
     libere_graphe_aretes(graphe);
     libere_graphe_aretes(g);

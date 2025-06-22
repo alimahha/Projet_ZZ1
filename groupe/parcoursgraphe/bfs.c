@@ -38,7 +38,7 @@ void bfsrec(int **mur, int **dist, int **visited, int nbcol, int nbligne, file *
 
 int **createdist(int **mur, int nbligne, int nbcol, int startx, int starty)
 {
-    int **dist = malloc(nbcol * sizeof(int *));
+    int **dist = malloc(nbligne * sizeof(int *));
     int **visited = malloc(nbligne * sizeof(int *));
 
     for (int i = 0; i < nbligne; i++)

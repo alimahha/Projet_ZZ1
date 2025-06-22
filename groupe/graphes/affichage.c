@@ -364,7 +364,7 @@ SDL_Rect *getrect()
     return r;
 }
 
-SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, SDL_Texture *current_car)
+SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
@@ -375,38 +375,43 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
     // Clear le renderer
     SDL_RenderClear(renderer);
 
-    // Dessin du labyrinthe
+    // Dessin du labyrinthe (tiles)
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
         {
-            SDL_Rect dest = {.x = j * tile_width, .y = i * tile_height, .w = tile_width, .h = tile_height};
+            SDL_Rect dest = {
+                .x = j * tile_width,
+                .y = i * tile_height,
+                .w = tile_width,
+                .h = tile_height
+            };
             SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
         }
     }
 
-    float scale = 0.1f; // par exemple, 25% de la taille originale
-
+    // Taille et position de la voiture
+    float scale = 0.1f;
     int tex_w, tex_h;
     SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
-
     int car_w = (int)(tex_w * scale);
     int car_h = (int)(tex_h * scale);
 
-    int car_x_pos = car_x * tile_width + (tile_width - car_w) / 2;
-    int car_y_pos = car_y * tile_height + (tile_height - car_h) / 2;
+    // Appliquer les offsets ici :
+    int car_x_pos = car_x * tile_width + (tile_width - car_w) / 2 + offset[1];
+    int car_y_pos = car_y * tile_height + (tile_height - car_h) / 2 - offset[0];
 
     SDL_Rect car_rect = {
         .x = car_x_pos,
         .y = car_y_pos,
         .w = car_w,
-        .h = car_h};
+        .h = car_h
+    };
 
     SDL_RenderCopy(renderer, current_car, NULL, &car_rect);
-
     SDL_RenderPresent(renderer);
 
-    // Libération
+    // Libérations
     for (int i = 0; i < nbligne; i++)
         free(tab[i]);
     free(tab);
@@ -415,6 +420,7 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
 
     return renderer;
 }
+
 
 void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness)
 {
@@ -440,12 +446,10 @@ void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickn
     }
 }
 
-SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int startx, int starty)
+SDL_Renderer *affichedroite(int **tab, int **dist, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
 {
-    int **tab = Creatematrix(g, nbcol, nbligne);
     int cell_width = w / nbcol;
     int cell_height = h / nbligne;
-    int **dist = createdist(tab, nbligne, nbcol, startx, starty);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // fond blanc
     SDL_RenderClear(renderer);
 
@@ -461,11 +465,14 @@ SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Render
     {
         for (int j = 0; j < nbcol; j++)
         {
-            float ratio = (float)dist[i][j] / vmax;
+            if (dist[i][j] != -1)
+            {
+                float ratio = (float)dist[i][j] / vmax;
 
-            SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
-            SDL_SetRenderDrawColor(renderer, (Uint8)(255 * (1 - ratio)), 0, (Uint8)(255 * ratio), 255);
-            SDL_RenderFillRect(renderer, &rect);
+                SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
+                SDL_SetRenderDrawColor(renderer, (Uint8)(255 * (1 - ratio)), 0, (Uint8)(255 * ratio), 255);
+                SDL_RenderFillRect(renderer, &rect);
+            }
         }
     }
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // lignes noires
@@ -494,30 +501,33 @@ SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Render
             }
         }
     }
-    for (int i = 0; i < nbligne; i++)
-        free(tab[i]);
-    free(tab);
-
     return renderer;
 }
 
-void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol) {
-    srand(time(NULL));  // Initialise le générateur aléatoire (une fois par exécution)
+void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol)
+{
+    srand(time(NULL)); // Initialise le générateur aléatoire (une fois par exécution)
 
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            int r = rand() % 100;  // Tire un nombre aléatoire entre 0 et 99
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            int r = rand() % 100; // Tire un nombre aléatoire entre 0 et 99
 
-            if (r < 60) {
+            if (r < 60)
+            {
                 // 60 % des cases : ROUTE (pas besoin d’ajouter car ROUTE = 0)
-            } else if (r < 90) {
+            }
+            else if (r < 90)
+            {
                 // 30 % des cases : ajouter le terrain HERBE (bit 16)
                 mur[i][j] |= HERBE;
-            } else {
+            }
+            else
+            {
                 // 10 % des cases : ajouter le terrain EAU (bit 32)
                 mur[i][j] |= EAU;
             }
         }
     }
 }
-
