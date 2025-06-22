@@ -28,5 +28,6 @@ SDL_Rect *getrect(void);
 SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, SDL_Texture *current_car);
 SDL_Renderer *affichedroite(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,int startx,int starty);
 void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol);
+void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness);
 
 #endif 
