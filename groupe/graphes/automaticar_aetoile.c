@@ -97,7 +97,6 @@ int main()
     affiche_matrice(path, nbligne, nbcol);
     afficheMatriceUTF8(graphe, nbcol, nbligne, mycar->x, mycar->y, destx, desty, path);
     while (program_on)
-
     {
         while (SDL_PollEvent(&event))
         {
@@ -121,9 +120,9 @@ int main()
         int cell_width = wtiles / nbcol;
         int cell_height = htiles / nbligne;
         if(mur[mycar->x][mycar->y] & HERBE){
-            speed=8;
+            speed=32;
         }else if( mur[mycar->x][mycar->y] & EAU){
-            speed=4;
+            speed=64;
         }else{
             speed=16;
         }
@@ -269,18 +268,11 @@ int main()
             }
         }
         // Affichage labyrinthe tuiles
-        renderertiles = afficheSDL(graphe, nbcol, nbligne, renderertiles, wtiles, htiles, mycar->y, mycar->x, mycar->offset, cartexture[mycar->orientation]);
+        
+        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles, mycar->y, mycar->x, mycar->offset, cartexture[mycar->orientation]);
 
         // Affichage mur + carré rouge dans fenêtre droite
         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
-
-        // SDL_Rect rect = {
-        //     .x = mycar->y * cell_height + cell_height / 4,
-        //     .y = mycar->x * cell_width + cell_width / 4,
-        //     .w = cell_width / 2,
-        //     .h = cell_height / 2};
-        // SDL_SetRenderDrawColor(rendererdroite, 0, 0, 0, 255);
-        // SDL_RenderFillRect(rendererdroite, &rect);
         SDL_RenderPresent(rendererdroite);
 
         SDL_Delay(16);

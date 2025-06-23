@@ -344,7 +344,7 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 SDL_Rect *getrect()
 {
     SDL_Rect *r;
-    r = malloc(50 * sizeof(SDL_Rect));
+    r = malloc(49 * sizeof(SDL_Rect));
     r[0] = (SDL_Rect){34, 136, 16, 16}; // sans wall
     r[1] = (SDL_Rect){17, 136, 16, 16}; // mur gauche avec pilar
     r[2] = (SDL_Rect){34, 119, 16, 16}; // mur haut avec pilar
@@ -400,6 +400,9 @@ SDL_Rect *getrect()
     r[44] = (SDL_Rect){153, 136, 16, 16}; // pilar partout sauf hautdroit
     r[45] = (SDL_Rect){153, 153, 16, 16}; // pilar partout sauf basdroit
     r[46] = (SDL_Rect){170, 119, 16, 16}; // pilar partout sauf basgauche
+
+    r[47] = (SDL_Rect){68, 85, 16, 16}; // herbe
+    r[48] = (SDL_Rect){119, 68, 16, 16}; // eau
     return r;
 }
 
@@ -407,149 +410,208 @@ SDL_Rect *getrect()
 
 int choose(int **matrix, int nbcol, int nbligne, int i, int j)
 {
+    int val = (matrix[i][j] & 15) & 31;
     // Vérification des limites pour éviter les accès hors tableau
     int has_pilar_hg = 0, has_pilar_hd = 0, has_pilar_bg = 0, has_pilar_bd = 0;
-    
+
     // Pilar haut-gauche : vérifier case diagonale haut-gauche
-    if (i > 0 && j > 0) {
-        has_pilar_hg = (matrix[i-1][j-1] & BAS) || (matrix[i-1][j-1] & DROIT);
+    if (i > 0 && j > 0)
+    {
+        has_pilar_hg = (matrix[i - 1][j - 1] & BAS) || (matrix[i - 1][j - 1] & DROIT);
     }
-    
-    // Pilar haut-droite : vérifier case diagonale haut-droite  
-    if (i > 0 && j < nbcol - 1) {
-        has_pilar_hd = (matrix[i-1][j+1] & BAS) || (matrix[i-1][j+1] & GAUCHE);
+
+    // Pilar haut-droite : vérifier case diagonale haut-droite
+    if (i > 0 && j < nbcol - 1)
+    {
+        has_pilar_hd = (matrix[i - 1][j + 1] & BAS) || (matrix[i - 1][j + 1] & GAUCHE);
     }
-    
+
     // Pilar bas-gauche : vérifier case diagonale bas-gauche
-    if (i < nbligne - 1 && j > 0) {
-        has_pilar_bg = (matrix[i+1][j-1] & HAUT) || (matrix[i+1][j-1] & DROIT);
+    if (i < nbligne - 1 && j > 0)
+    {
+        has_pilar_bg = (matrix[i + 1][j - 1] & HAUT) || (matrix[i + 1][j - 1] & DROIT);
     }
-    
+
     // Pilar bas-droite : vérifier case diagonale bas-droite
-    if (i < nbligne - 1 && j < nbcol - 1) {
-        has_pilar_bd = (matrix[i+1][j+1] & HAUT) || (matrix[i+1][j+1] & GAUCHE);
+    if (i < nbligne - 1 && j < nbcol - 1)
+    {
+        has_pilar_bd = (matrix[i + 1][j + 1] & HAUT) || (matrix[i + 1][j + 1] & GAUCHE);
     }
-    
+
     // Traitement selon la valeur de la case actuelle
-    switch (matrix[i][j])
+    switch (val) // regarder que les 4 premier bits
     {
     case 5: // virage haut-gauche
-        if (!has_pilar_hd) {
+        if (!has_pilar_hd)
+        {
             return 16; // virage en L sans pilar
         }
         return 5; // virage en L avec pilar
-        
+
     case 3: // virage haut-droite
-        if (!has_pilar_bd) {
+        if (!has_pilar_bd)
+        {
             return 17; // virage en Γ sans pilar
         }
         return 3; // virage en Γ avec pilar
-        
+
     case 10: // virage bas-gauche
-        if (!has_pilar_bg) {
+        if (!has_pilar_bg)
+        {
             return 18; // virage en ┐ sans pilar
         }
         return 10; // virage en ┐ avec pilar
-        
+
     case 12: // virage bas-droite
-        if (!has_pilar_hg) {
+        if (!has_pilar_hg)
+        {
             return 19; // virage en ┘ sans pilar
         }
         return 12; // virage en ┘ avec pilar
-        
+
     case 2: // mur haut
-        if (!has_pilar_bg && !has_pilar_bd) {
+        if (!has_pilar_bg && !has_pilar_bd)
+        {
             return 20; // mur haut sans pilar
         }
-        else if (!has_pilar_bg && has_pilar_bd) {
+        else if (!has_pilar_bg && has_pilar_bd)
+        {
             return 21; // mur haut avec pilar en bas à droite
         }
-        else if (has_pilar_bg && !has_pilar_bd) {
+        else if (has_pilar_bg && !has_pilar_bd)
+        {
             return 22; // mur haut avec pilar en bas à gauche
         }
         return 2; // mur haut avec pilar
-        
+
     case 4: // mur bas
-        if (!has_pilar_hg && !has_pilar_hd) {
+        if (!has_pilar_hg && !has_pilar_hd)
+        {
             return 23; // mur bas sans pilar
         }
-        else if (!has_pilar_hg && has_pilar_hd) {
+        else if (!has_pilar_hg && has_pilar_hd)
+        {
             return 24; // mur bas avec pilar en haut à droite
         }
-        else if (has_pilar_hg && !has_pilar_hd) {
+        else if (has_pilar_hg && !has_pilar_hd)
+        {
             return 25; // mur bas avec pilar en haut à gauche
         }
         return 4; // mur bas avec pilar
-        
+
     case 8: // mur droit
-        if (!has_pilar_hg && !has_pilar_bg) {
+        if (!has_pilar_hg && !has_pilar_bg)
+        {
             return 26; // mur droit sans pilar
         }
-        else if (!has_pilar_hg && has_pilar_bg) {
+        else if (!has_pilar_hg && has_pilar_bg)
+        {
             return 27; // mur droit avec pilar en haut à gauche
         }
-        else if (has_pilar_hg && !has_pilar_bg) {
+        else if (has_pilar_hg && !has_pilar_bg)
+        {
             return 28; // mur droit avec pilar en bas à gauche
         }
         return 8; // mur droit avec pilar
-        
+
     case 1: // mur gauche
-        if (!has_pilar_hd && !has_pilar_bd) {
+        if (!has_pilar_hd && !has_pilar_bd)
+        {
             return 29; // mur gauche sans pilar
         }
-        else if (!has_pilar_hd && has_pilar_bd) {
+        else if (!has_pilar_hd && has_pilar_bd)
+        {
             return 30; // mur gauche avec pilar en bas à droite
         }
-        else if (has_pilar_hd && !has_pilar_bd) {
+        else if (has_pilar_hd && !has_pilar_bd)
+        {
             return 31; // mur gauche avec pilar en haut à droite
         }
         return 1; // mur gauche avec pilar
-        
+
     case 0: // case ouverte
         // Compter les pilars
         int nb_pilars = has_pilar_hg + has_pilar_hd + has_pilar_bg + has_pilar_bd;
-        
-        if (nb_pilars == 0) {
+
+        if (nb_pilars == 0)
+        {
             return 32; // ouvert sans pilar
         }
-        else if (nb_pilars == 1) {
-            if (has_pilar_hg) return 33; // pilar en haut à gauche
-            if (has_pilar_hd) return 34; // pilar en haut à droite
-            if (has_pilar_bg) return 35; // pilar en bas à gauche
-            if (has_pilar_bd) return 36; // pilar en bas à droite
+        else if (nb_pilars == 1)
+        {
+            if (has_pilar_hg)
+                return 33; // pilar en haut à gauche
+            if (has_pilar_hd)
+                return 34; // pilar en haut à droite
+            if (has_pilar_bg)
+                return 35; // pilar en bas à gauche
+            if (has_pilar_bd)
+                return 36; // pilar en bas à droite
         }
-        else if (nb_pilars == 2) {
-            if (has_pilar_hg && has_pilar_hd) return 37; // pilar haut gauche et haut droite
-            if (has_pilar_hg && has_pilar_bg) return 38; // pilar haut gauche et bas gauche
-            if (has_pilar_hg && has_pilar_bd) return 39; // pilar haut gauche et bas droite
-            if (has_pilar_hd && has_pilar_bd) return 40; // pilar haut droite et bas droite
-            if (has_pilar_hd && has_pilar_bg) return 41; // pilar haut droite et bas gauche
-            if (has_pilar_bg && has_pilar_bd) return 42; // pilar bas gauche et bas droite
+        else if (nb_pilars == 2)
+        {
+            if (has_pilar_hg && has_pilar_hd)
+                return 37; // pilar haut gauche et haut droite
+            if (has_pilar_hg && has_pilar_bg)
+                return 38; // pilar haut gauche et bas gauche
+            if (has_pilar_hg && has_pilar_bd)
+                return 39; // pilar haut gauche et bas droite
+            if (has_pilar_hd && has_pilar_bd)
+                return 40; // pilar haut droite et bas droite
+            if (has_pilar_hd && has_pilar_bg)
+                return 41; // pilar haut droite et bas gauche
+            if (has_pilar_bg && has_pilar_bd)
+                return 42; // pilar bas gauche et bas droite
         }
-        else if (nb_pilars == 3) {
-            if (!has_pilar_hg) return 43; // pilar partout sauf haut gauche
-            if (!has_pilar_hd) return 44; // pilar partout sauf haut droite
-            if (!has_pilar_bg) return 46; // pilar partout sauf bas gauche
-            if (!has_pilar_bd) return 45; // pilar partout sauf bas droite
+        else if (nb_pilars == 3)
+        {
+            if (!has_pilar_hg)
+                return 43; // pilar partout sauf haut gauche
+            if (!has_pilar_hd)
+                return 44; // pilar partout sauf haut droite
+            if (!has_pilar_bg)
+                return 46; // pilar partout sauf bas gauche
+            if (!has_pilar_bd)
+                return 45; // pilar partout sauf bas droite
         }
         break;
-        
+    case 6: // mur haut + mur bas
+        if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
+        {
+            return 6; // ligne verticale sans pilar
+        } 
+    case 9:  
+        if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
+        {
+            return 9; 
+        }
     default:
         // Pour les autres combinaisons de murs, utiliser la valeur par défaut
-        return matrix[i][j];
+        return val;
     }
-    
+
     // Cas par défaut
     return matrix[i][j];
 }
-SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
+
+void affichemat(int **matrice, int nbligne, int nbcol)
 {
-    int **tab = Creatematrix(g, nbcol, nbligne);
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            printf("%3d ", matrice[i][j]); // formaté pour aligner
+        }
+        printf("\n");
+    }
+}
+SDL_Renderer *afficheSDL(int **tab, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
+{
     SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
     SDL_Rect *tabrect = getrect();
     int tile_width = w / nbcol;
     int tile_height = h / nbligne;
-
+    affichemat(tab, nbcol, nbligne);
     // Clear le renderer
     SDL_RenderClear(renderer);
 
@@ -565,11 +627,17 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
                 .h = tile_height};
             int k = choose(tab, nbcol, nbligne, i, j);
             SDL_RenderCopy(renderer, map, &tabrect[k], &dest);
+            if (tab[i][j] & HERBE)
+            {
+                SDL_RenderCopy(renderer, map, &tabrect[47], &dest);
+            }else if(tab[i][j] & EAU){
+                SDL_RenderCopy(renderer, map, &tabrect[48], &dest);
+            }
         }
     }
 
     // Taille et position de la voiture
-    float scale = 0.001*w/nbcol+h/nbligne*0.001;
+    float scale = 0.001 * w / nbcol + h / nbligne * 0.001;
     int tex_w, tex_h;
     SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
     int car_w = (int)(tex_w * scale);
@@ -589,9 +657,6 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
     SDL_RenderPresent(renderer);
 
     // Libérations
-    for (int i = 0; i < nbligne; i++)
-        free(tab[i]);
-    free(tab);
     free(tabrect);
     SDL_DestroyTexture(map);
 

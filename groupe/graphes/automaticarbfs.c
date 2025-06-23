@@ -259,7 +259,7 @@ int main()
             }
         }
         // Affichage labyrinthe tuiles
-        renderertiles = afficheSDL(graphe, nbcol, nbligne, renderertiles, wtiles, htiles, mycar->y, mycar->x, mycar->offset, cartexture[mycar->orientation]);
+        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles, mycar->y, mycar->x, mycar->offset, cartexture[mycar->orientation]);
 
         // Affichage mur + carré rouge dans fenêtre droite
         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
