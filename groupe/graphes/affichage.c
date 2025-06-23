@@ -569,7 +569,7 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
     }
 
     // Taille et position de la voiture
-    float scale = 0.1f;
+    float scale = 0.001*w/nbcol+h/nbligne*0.001;
     int tex_w, tex_h;
     SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
     int car_w = (int)(tex_w * scale);

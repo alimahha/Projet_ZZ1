@@ -41,7 +41,7 @@ int main()
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     Kruskal_p(graphe, &graphe->nb_aretes,0.5);
     genere_graphe_aretes(graphe);
-    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 400, 400, SDL_WINDOW_RESIZABLE);
+    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
     if (!windowtiles)
     {
         fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
