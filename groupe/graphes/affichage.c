@@ -344,26 +344,204 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 SDL_Rect *getrect()
 {
     SDL_Rect *r;
-    r = malloc(16 * sizeof(SDL_Rect));
-    r[0] = (SDL_Rect){34, 136, 16, 16};
-    r[1] = (SDL_Rect){17, 136, 16, 16};
-    r[2] = (SDL_Rect){34, 119, 16, 16};
-    r[3] = (SDL_Rect){17, 119, 16, 16};
-    r[4] = (SDL_Rect){34, 153, 16, 16};
-    r[5] = (SDL_Rect){17, 153, 16, 16};
+    r = malloc(50 * sizeof(SDL_Rect));
+    r[0] = (SDL_Rect){34, 136, 16, 16}; // sans wall
+    r[1] = (SDL_Rect){17, 136, 16, 16}; // mur gauche avec pilar
+    r[2] = (SDL_Rect){34, 119, 16, 16}; // mur haut avec pilar
+    r[3] = (SDL_Rect){17, 119, 16, 16}; // virage en Γ avec pilar
+    r[4] = (SDL_Rect){34, 153, 16, 16}; // mur bas avec pilar
+    r[5] = (SDL_Rect){17, 153, 16, 16}; // virage en L avec pilar
     r[6] = (SDL_Rect){34, 102, 16, 16};
     r[7] = (SDL_Rect){17, 102, 16, 16};
-    r[8] = (SDL_Rect){51, 136, 16, 16};
+    r[8] = (SDL_Rect){51, 136, 16, 16}; // mur droit avec pilar
     r[9] = (SDL_Rect){0, 136, 16, 16};
-    r[10] = (SDL_Rect){51, 119, 16, 16};
+    r[10] = (SDL_Rect){51, 119, 16, 16}; // virage ┐ avec pilar
     r[11] = (SDL_Rect){0, 119, 16, 16};
-    r[12] = (SDL_Rect){51, 153, 16, 16};
+    r[12] = (SDL_Rect){51, 153, 16, 16}; // virage ┘ avec pilar
     r[13] = (SDL_Rect){0, 153, 16, 16};
     r[14] = (SDL_Rect){51, 102, 16, 16};
-    r[15] = (SDL_Rect){0, 102, 16, 16};
+    r[15] = (SDL_Rect){0, 102, 16, 16}; // full wall
+
+    r[16] = (SDL_Rect){68, 102, 16, 16}; // virage L sans pilar
+    r[17] = (SDL_Rect){68, 119, 16, 16}; // virage en Γ sans pilar
+    r[18] = (SDL_Rect){68, 136, 16, 16}; // virage en ┐ sans pilar
+    r[19] = (SDL_Rect){68, 153, 16, 16}; // virage en ┘ sans pilar
+
+    r[20] = (SDL_Rect){85, 119, 16, 16}; // mur haut sans pilar
+    r[21] = (SDL_Rect){85, 136, 16, 16}; // mur haut avec pilar en bas a droite
+    r[22] = (SDL_Rect){85, 153, 16, 16}; // mur haut avec pilar en bas a gauche
+
+    r[23] = (SDL_Rect){102, 119, 16, 16}; // mur bas sans pilar
+    r[24] = (SDL_Rect){102, 136, 16, 16}; // mur bas avec pilar en haut a droite
+    r[25] = (SDL_Rect){102, 153, 16, 16}; // mur bas avec pilar en haut a gauche
+
+    r[26] = (SDL_Rect){119, 119, 16, 16}; // mur droit sans pilar
+    r[28] = (SDL_Rect){119, 136, 16, 16}; // mur droit avec pilar en bas a gauche
+    r[27] = (SDL_Rect){119, 153, 16, 16}; // mur droit avec pilar en haut a gauche
+
+    r[29] = (SDL_Rect){136, 119, 16, 16}; // mur gauche sans pilar
+    r[30] = (SDL_Rect){136, 136, 16, 16}; // mur gauche avec pilar en bas a droite
+    r[31] = (SDL_Rect){136, 153, 16, 16}; // mur gauche avec pilar en haut a droite
+
+    r[32] = (SDL_Rect){221, 153, 16, 16}; // ouvert sans pilar
+    r[33] = (SDL_Rect){204, 136, 16, 16}; // pilar en haut a gauche
+    r[34] = (SDL_Rect){204, 153, 16, 16}; // pilar en haut a droite
+    r[35] = (SDL_Rect){221, 136, 16, 16}; // pilar en bas a gauche
+    r[36] = (SDL_Rect){221, 119, 16, 16}; // pilar en bas a droite
+
+    r[37] = (SDL_Rect){187, 119, 16, 16}; // pilar hautgauche et hautdroite
+    r[38] = (SDL_Rect){187, 136, 16, 16}; // pilar hautgauche et basgauche
+    r[39] = (SDL_Rect){187, 153, 16, 16}; // pilar hautgauche basdroit
+    r[40] = (SDL_Rect){170, 153, 16, 16}; // pilar hautdroit et basdroit
+    r[41] = (SDL_Rect){204, 119, 16, 16}; // pilar hautdroit et basgauche
+    r[42] = (SDL_Rect){170, 136, 16, 16}; // pilar basgauche et basdroit
+
+    r[43] = (SDL_Rect){153, 119, 16, 16}; // pilar partout sauf hautgauche
+    r[44] = (SDL_Rect){153, 136, 16, 16}; // pilar partout sauf hautdroit
+    r[45] = (SDL_Rect){153, 153, 16, 16}; // pilar partout sauf basdroit
+    r[46] = (SDL_Rect){170, 119, 16, 16}; // pilar partout sauf basgauche
     return r;
 }
 
+// Définitions des directions (à placer en haut du fichier ou dans un header)
+
+int choose(int **matrix, int nbcol, int nbligne, int i, int j)
+{
+    // Vérification des limites pour éviter les accès hors tableau
+    int has_pilar_hg = 0, has_pilar_hd = 0, has_pilar_bg = 0, has_pilar_bd = 0;
+    
+    // Pilar haut-gauche : vérifier case diagonale haut-gauche
+    if (i > 0 && j > 0) {
+        has_pilar_hg = (matrix[i-1][j-1] & BAS) || (matrix[i-1][j-1] & DROIT);
+    }
+    
+    // Pilar haut-droite : vérifier case diagonale haut-droite  
+    if (i > 0 && j < nbcol - 1) {
+        has_pilar_hd = (matrix[i-1][j+1] & BAS) || (matrix[i-1][j+1] & GAUCHE);
+    }
+    
+    // Pilar bas-gauche : vérifier case diagonale bas-gauche
+    if (i < nbligne - 1 && j > 0) {
+        has_pilar_bg = (matrix[i+1][j-1] & HAUT) || (matrix[i+1][j-1] & DROIT);
+    }
+    
+    // Pilar bas-droite : vérifier case diagonale bas-droite
+    if (i < nbligne - 1 && j < nbcol - 1) {
+        has_pilar_bd = (matrix[i+1][j+1] & HAUT) || (matrix[i+1][j+1] & GAUCHE);
+    }
+    
+    // Traitement selon la valeur de la case actuelle
+    switch (matrix[i][j])
+    {
+    case 5: // virage haut-gauche
+        if (!has_pilar_hd) {
+            return 16; // virage en L sans pilar
+        }
+        return 5; // virage en L avec pilar
+        
+    case 3: // virage haut-droite
+        if (!has_pilar_bd) {
+            return 17; // virage en Γ sans pilar
+        }
+        return 3; // virage en Γ avec pilar
+        
+    case 10: // virage bas-gauche
+        if (!has_pilar_bg) {
+            return 18; // virage en ┐ sans pilar
+        }
+        return 10; // virage en ┐ avec pilar
+        
+    case 12: // virage bas-droite
+        if (!has_pilar_hg) {
+            return 19; // virage en ┘ sans pilar
+        }
+        return 12; // virage en ┘ avec pilar
+        
+    case 2: // mur haut
+        if (!has_pilar_bg && !has_pilar_bd) {
+            return 20; // mur haut sans pilar
+        }
+        else if (!has_pilar_bg && has_pilar_bd) {
+            return 21; // mur haut avec pilar en bas à droite
+        }
+        else if (has_pilar_bg && !has_pilar_bd) {
+            return 22; // mur haut avec pilar en bas à gauche
+        }
+        return 2; // mur haut avec pilar
+        
+    case 4: // mur bas
+        if (!has_pilar_hg && !has_pilar_hd) {
+            return 23; // mur bas sans pilar
+        }
+        else if (!has_pilar_hg && has_pilar_hd) {
+            return 24; // mur bas avec pilar en haut à droite
+        }
+        else if (has_pilar_hg && !has_pilar_hd) {
+            return 25; // mur bas avec pilar en haut à gauche
+        }
+        return 4; // mur bas avec pilar
+        
+    case 8: // mur droit
+        if (!has_pilar_hg && !has_pilar_bg) {
+            return 26; // mur droit sans pilar
+        }
+        else if (!has_pilar_hg && has_pilar_bg) {
+            return 27; // mur droit avec pilar en haut à gauche
+        }
+        else if (has_pilar_hg && !has_pilar_bg) {
+            return 28; // mur droit avec pilar en bas à gauche
+        }
+        return 8; // mur droit avec pilar
+        
+    case 1: // mur gauche
+        if (!has_pilar_hd && !has_pilar_bd) {
+            return 29; // mur gauche sans pilar
+        }
+        else if (!has_pilar_hd && has_pilar_bd) {
+            return 30; // mur gauche avec pilar en bas à droite
+        }
+        else if (has_pilar_hd && !has_pilar_bd) {
+            return 31; // mur gauche avec pilar en haut à droite
+        }
+        return 1; // mur gauche avec pilar
+        
+    case 0: // case ouverte
+        // Compter les pilars
+        int nb_pilars = has_pilar_hg + has_pilar_hd + has_pilar_bg + has_pilar_bd;
+        
+        if (nb_pilars == 0) {
+            return 32; // ouvert sans pilar
+        }
+        else if (nb_pilars == 1) {
+            if (has_pilar_hg) return 33; // pilar en haut à gauche
+            if (has_pilar_hd) return 34; // pilar en haut à droite
+            if (has_pilar_bg) return 35; // pilar en bas à gauche
+            if (has_pilar_bd) return 36; // pilar en bas à droite
+        }
+        else if (nb_pilars == 2) {
+            if (has_pilar_hg && has_pilar_hd) return 37; // pilar haut gauche et haut droite
+            if (has_pilar_hg && has_pilar_bg) return 38; // pilar haut gauche et bas gauche
+            if (has_pilar_hg && has_pilar_bd) return 39; // pilar haut gauche et bas droite
+            if (has_pilar_hd && has_pilar_bd) return 40; // pilar haut droite et bas droite
+            if (has_pilar_hd && has_pilar_bg) return 41; // pilar haut droite et bas gauche
+            if (has_pilar_bg && has_pilar_bd) return 42; // pilar bas gauche et bas droite
+        }
+        else if (nb_pilars == 3) {
+            if (!has_pilar_hg) return 43; // pilar partout sauf haut gauche
+            if (!has_pilar_hd) return 44; // pilar partout sauf haut droite
+            if (!has_pilar_bg) return 46; // pilar partout sauf bas gauche
+            if (!has_pilar_bd) return 45; // pilar partout sauf bas droite
+        }
+        break;
+        
+    default:
+        // Pour les autres combinaisons de murs, utiliser la valeur par défaut
+        return matrix[i][j];
+    }
+    
+    // Cas par défaut
+    return matrix[i][j];
+}
 SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
@@ -384,14 +562,14 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
                 .x = j * tile_width,
                 .y = i * tile_height,
                 .w = tile_width,
-                .h = tile_height
-            };
-            SDL_RenderCopy(renderer, map, &tabrect[tab[i][j]], &dest);
+                .h = tile_height};
+            int k = choose(tab, nbcol, nbligne, i, j);
+            SDL_RenderCopy(renderer, map, &tabrect[k], &dest);
         }
     }
 
     // Taille et position de la voiture
-    float scale = 0.1f;
+    float scale = 0.001*w/nbcol+h/nbligne*0.001;
     int tex_w, tex_h;
     SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
     int car_w = (int)(tex_w * scale);
@@ -405,8 +583,7 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
         .x = car_x_pos,
         .y = car_y_pos,
         .w = car_w,
-        .h = car_h
-    };
+        .h = car_h};
 
     SDL_RenderCopy(renderer, current_car, NULL, &car_rect);
     SDL_RenderPresent(renderer);
@@ -420,7 +597,6 @@ SDL_Renderer *afficheSDL(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer 
 
     return renderer;
 }
-
 
 void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness)
 {
@@ -533,7 +709,7 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol)
 }
 
 SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,
-                             int startx, int starty, int endx, int endy, int **path)
+                                    int startx, int starty, int endx, int endy, int **path)
 {
     int **tab = Creatematrix(g, nbcol, nbligne);
     int cell_width = w / nbcol;
@@ -544,16 +720,22 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
     SDL_RenderClear(renderer);
 
     // Dessin des cases
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
             SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
 
-            if ((i == startx && j == starty) || (i == endx && j == endy)) {
+            if ((i == startx && j == starty) || (i == endx && j == endy))
+            {
                 SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // ✅ Départ ou arrivée : bleu
             }
-            else if (path != NULL && path[i][j] != -1) {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);   // ✅ Chemin : noir
-            } else {
+            else if (path != NULL && path[i][j] != -1)
+            {
+                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // ✅ Chemin : noir
+            }
+            else
+            {
                 SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // ✅ Fond : rouge
             }
 
@@ -563,8 +745,10 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
 
     // Dessin des murs en blanc
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // ✅ Murs : blanc
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
             int x = j * cell_width;
             int y = i * cell_height;
 
@@ -582,7 +766,8 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
     SDL_RenderPresent(renderer);
 
     // Libérations
-    for (int i = 0; i < nbligne; i++) {
+    for (int i = 0; i < nbligne; i++)
+    {
         free(tab[i]);
     }
     free(tab);
