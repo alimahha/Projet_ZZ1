@@ -53,7 +53,7 @@ SDL_Renderer *affichedroite_astar(graphe_aretes *g, int nbcol, int nbligne, SDL_
     SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
     for (int i = 0; i < nbligne; i++) {
         for (int j = 0; j < nbcol; j++) {
-            if (chemin[i][j] == 1) {
+            if (chemin[i][j] != -1) {
                 SDL_Rect rect = {j * cell_width, i * cell_height, cell_width, cell_height};
                 SDL_RenderFillRect(renderer, &rect);
             }

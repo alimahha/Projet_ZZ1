@@ -16,7 +16,7 @@ int heuristique_tchebychev(int x1, int y1, int x2, int y2) {
 }
 
 
-int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal,Heuristique heuristique, int **visited_out) {
+int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_goal, int y_goal, Heuristique heuristique, int **visited_out) {
     int taille = nbligne * nbcol;
     int *fscore = malloc(taille * sizeof(int));
     int *gscore = malloc(taille * sizeof(int));
@@ -72,26 +72,29 @@ int **a_star(int **mur, int nbligne, int nbcol, int x_start, int y_start, int x_
         }
     }
 
-    // Reconstruire le chemin sous forme de matrice
+    // Reconstruction du chemin sous forme de matrice de distances (coûts)
     int **chemin = malloc(nbligne * sizeof(int *));
     for (int i = 0; i < nbligne; i++) {
         chemin[i] = malloc(nbcol * sizeof(int));
         for (int j = 0; j < nbcol; j++) {
-            chemin[i][j] = -1;
+            chemin[i][j] = -1;  // initialisation à -1 partout
         }
     }
 
+    // On remonte le chemin en mettant la valeur gscore sur les cases du chemin
     int courant = goal;
-    while (courant != -1) {
-        int cx = courant / nbcol;
-        int cy = courant % nbcol;
-        chemin[cx][cy] = 1;
-        courant = came_from[courant];
+    if (came_from[goal] != -1 || goal == start) { // chemin trouvé (ou départ=arrivée)
+        while (courant != -1) {
+            int cx = courant / nbcol;
+            int cy = courant % nbcol;
+            chemin[cx][cy] = gscore[courant];
+            courant = came_from[courant];
+        }
     }
+    // Sinon chemin non trouvé, chemin reste tout à -1
 
     *visited_out = visited;
 
-    // Nettoyage
     free(fscore);
     free(gscore);
     free(came_from);
