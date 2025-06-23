@@ -8,9 +8,10 @@
 #include "graphe_adjacence.h"
 #include "graphe_aretes.h"
 #include "affichage.h"
+#include "../parcoursgraphe/bfs.h"
 #include "../parcoursgraphe/a_star.h"
 
-#define SPEED 16
+#define OFFSET_EPSILON 15
 typedef struct
 {
     int x;
@@ -35,12 +36,12 @@ int main()
     SDL_Init(SDL_INIT_VIDEO);
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
-    int nbligne = 15;
-    int nbcol = 15;
+    int nbligne = 10;
+    int nbcol = 10;
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
-    Kruskal_p(graphe, &graphe->nb_aretes,0.4);
+    Kruskal_p(graphe, &graphe->nb_aretes,0.5);
     genere_graphe_aretes(graphe);
-    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 400, 400, SDL_WINDOW_RESIZABLE);
+    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
     if (!windowtiles)
     {
         fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
@@ -79,15 +80,22 @@ int main()
 
     int destx = rand() % nbligne;
     int desty = rand() % nbcol;
-    printf("mycarx %d\nmycary %d\ndestx %d\ndesty %d\n",mycar->x,mycar->y,destx,desty);
+    printf("mycarx %d\nmycary %d\ndestx %d\ndesty %d\n", mycar->x, mycar->y, destx, desty);
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int* visited = NULL;
+    int speed=16;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
+    int *visited=NULL;
+    ajouterPoidsTerrain(mur,nbligne,nbcol);
     int **path = a_star(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty,heuristique_manhattan,&visited);
+    if (!path || path[mycar->x][mycar->y] < 0)
+    {
+        affiche_matrice(path,nbligne,nbcol);
+        printf("\n %d\n",path[mycar->x][mycar->y]);
+        return EXIT_FAILURE;
+    }
     affiche_matrice(path, nbligne, nbcol);
     afficheMatriceUTF8(graphe, nbcol, nbligne, mycar->x, mycar->y, destx, desty, path);
-    
     while (program_on)
 
     {
@@ -112,17 +120,29 @@ int main()
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
         int cell_width = wtiles / nbcol;
         int cell_height = htiles / nbligne;
+        if(mur[mycar->x][mycar->y] & HERBE){
+            speed=8;
+        }else if( mur[mycar->x][mycar->y] & EAU){
+            speed=4;
+        }else{
+            speed=16;
+        }
         if (mycar->x == destx && mycar->y == desty)
         {
             destx = rand() % nbcol;
             desty = rand() % nbligne;
-            path=a_star(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty,heuristique_manhattan,&visited);
+            path = a_star(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty,heuristique_manhattan,&visited);
+            if (!path || path[mycar->x][mycar->y] < 0)
+            {
+                fprintf(stderr, "Erreur : aucun chemin trouvé.\n");
+                return EXIT_FAILURE;
+            }
         }
-        else //partie offset pour un rendu + fluide
+        else // partie offset pour un rendu + fluide
         {
-            if (mycar->x > 0 && path[mycar->x][mycar->y] == path[mycar->x - 1][mycar->y] - 1)
-            { // on deplace vers le haut la voiture
-                if (mycar->offset[0]+(cell_height / SPEED)> cell_height / 2)
+            if (mycar->x > 0 && path[mycar->x][mycar->y] == path[mycar->x - 1][mycar->y] + 1)
+            {
+                if (mycar->offset[0] + (cell_height / speed) > cell_height / 2)
                 {
                     path[mycar->x][mycar->y] = -1;
                     mycar->x -= 1;
@@ -130,26 +150,31 @@ int main()
                 }
                 else
                 {
-                    if (mycar->offset[1] < 0)
+                    if (abs(mycar->offset[1]) > OFFSET_EPSILON)
                     {
-                        mycar->offset[1] += cell_width / SPEED;
-                        mycar->orientation = 3;
-                    }
-                    else if (mycar->offset[1] > 0)
-                    {
-                        mycar->offset[1] -= cell_width / SPEED;
-                        mycar->orientation = 1;
+                        if (mycar->offset[1] < 0)
+                        {
+                            mycar->offset[1] += cell_width / speed;
+                            mycar->orientation = 3;
+                        }
+                        else
+                        {
+                            mycar->offset[1] -= cell_width / speed;
+                            mycar->orientation = 1;
+                        }
                     }
                     else
                     {
-                        mycar->offset[0] += cell_height / SPEED;
+                        mycar->offset[1] = 0;
+                        mycar->offset[0] += cell_height / speed;
                         mycar->orientation = 0;
                     }
                 }
             }
-            else if (mycar->y < nbcol - 1 && path[mycar->x][mycar->y] == path[mycar->x][mycar->y + 1] - 1)
-            { // on deplace la voiture a droite
-                if (mycar->offset[1]+(cell_width / SPEED)> cell_width / 2)
+
+            else if (mycar->y < nbcol - 1 && path[mycar->x][mycar->y] == path[mycar->x][mycar->y + 1] + 1)
+            {
+                if (mycar->offset[1] + (cell_width / speed) > cell_width / 2)
                 {
                     path[mycar->x][mycar->y] = -1;
                     mycar->y += 1;
@@ -157,74 +182,87 @@ int main()
                 }
                 else
                 {
-                    if (mycar->offset[0] < 0)
+                    if (abs(mycar->offset[0]) > OFFSET_EPSILON)
                     {
-                        mycar->offset[0] += cell_height / SPEED;
-                        mycar->orientation = 0;
-                    }
-                    else if (mycar->offset[0] > 0)
-                    {
-                        mycar->offset[0] -= cell_height / SPEED;
-                        mycar->orientation = 2;
+                        if (mycar->offset[0] < 0)
+                        {
+                            mycar->offset[0] += cell_height / speed;
+                            mycar->orientation = 0;
+                        }
+                        else
+                        {
+                            mycar->offset[0] -= cell_height / speed;
+                            mycar->orientation = 2;
+                        }
                     }
                     else
                     {
-                        mycar->offset[1] += cell_width / SPEED;
+                        mycar->offset[0] = 0;
+                        mycar->offset[1] += cell_width / speed;
                         mycar->orientation = 3;
                     }
                 }
             }
-            else if (mycar->x < nbligne - 1 && path[mycar->x][mycar->y] == path[mycar->x + 1][mycar->y] - 1)
+
+            else if (mycar->x < nbligne - 1 && path[mycar->x][mycar->y] == path[mycar->x + 1][mycar->y] + 1)
             {
-                if (mycar->offset[0]- (cell_width / SPEED)< -cell_height / 2) // Correction ici
+                if (mycar->offset[0] - (cell_height / speed) < -cell_height / 2)
                 {
                     path[mycar->x][mycar->y] = -1;
                     mycar->x += 1;
-                    mycar->offset[0] = cell_height / 2; // Continue glissement
+                    mycar->offset[0] = cell_height / 2;
                 }
                 else
                 {
-                    if (mycar->offset[1] < 0)
+                    if (abs(mycar->offset[1]) > OFFSET_EPSILON)
                     {
-                        mycar->offset[1] += cell_width / SPEED;
-                        mycar->orientation = 3;
-                    }
-                    else if (mycar->offset[1] > 0)
-                    {
-                        mycar->offset[1] -= cell_width / SPEED;
-                        mycar->orientation = 1;
+                        if (mycar->offset[1] < 0)
+                        {
+                            mycar->offset[1] += cell_width / speed;
+                            mycar->orientation = 3;
+                        }
+                        else
+                        {
+                            mycar->offset[1] -= cell_width / speed;
+                            mycar->orientation = 1;
+                        }
                     }
                     else
                     {
-                        mycar->offset[0] -= cell_height / SPEED; // Correction ici
+                        mycar->offset[1] = 0;
+                        mycar->offset[0] -= cell_height / speed;
                         mycar->orientation = 2;
                     }
                 }
             }
 
-            else // deplacement vers la gauche
+            else
             {
-                if (mycar->offset[1]-(cell_width / SPEED) < -cell_width / 2) // Correction ici
+                if (mycar->offset[1] - (cell_width / speed) < -cell_width / 2)
                 {
                     path[mycar->x][mycar->y] = -1;
                     mycar->y -= 1;
-                    mycar->offset[1] = cell_width / 2; // Continue glissement
+                    mycar->offset[1] = cell_width / 2;
                 }
                 else
                 {
-                    if (mycar->offset[0] < 0)
+                    if (abs(mycar->offset[0]) > OFFSET_EPSILON)
                     {
-                        mycar->offset[0] += cell_height / SPEED;
-                        mycar->orientation = 0;
-                    }
-                    else if (mycar->offset[0] > 0)
-                    {
-                        mycar->offset[0] -= cell_height / SPEED;
-                        mycar->orientation = 2;
+                        if (mycar->offset[0] < 0)
+                        {
+                            mycar->offset[0] += cell_height / speed;
+                            mycar->orientation = 0;
+                        }
+                        else
+                        {
+                            mycar->offset[0] -= cell_height / speed;
+                            mycar->orientation = 2;
+                        }
                     }
                     else
                     {
-                        mycar->offset[1] -= cell_width / SPEED; // Correction ici
+                        mycar->offset[0] = 0;
+                        mycar->offset[1] -= cell_width / speed;
                         mycar->orientation = 1;
                     }
                 }
@@ -236,13 +274,13 @@ int main()
         // Affichage mur + carré rouge dans fenêtre droite
         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
 
-        SDL_Rect rect = {
-            .x = mycar->y * cell_height + cell_height / 4,
-            .y = mycar->x * cell_width + cell_width / 4,
-            .w = cell_width / 2,
-            .h = cell_height / 2};
-        SDL_SetRenderDrawColor(rendererdroite, 0, 0, 0, 255);
-        SDL_RenderFillRect(rendererdroite, &rect);
+        // SDL_Rect rect = {
+        //     .x = mycar->y * cell_height + cell_height / 4,
+        //     .y = mycar->x * cell_width + cell_width / 4,
+        //     .w = cell_width / 2,
+        //     .h = cell_height / 2};
+        // SDL_SetRenderDrawColor(rendererdroite, 0, 0, 0, 255);
+        // SDL_RenderFillRect(rendererdroite, &rect);
         SDL_RenderPresent(rendererdroite);
 
         SDL_Delay(16);

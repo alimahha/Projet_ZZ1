@@ -697,12 +697,12 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol)
             else if (r < 90)
             {
                 // 30 % des cases : ajouter le terrain HERBE (bit 16)
-                mur[i][j] |= HERBE;
+                mur[i][j] += HERBE;
             }
             else
             {
                 // 10 % des cases : ajouter le terrain EAU (bit 32)
-                mur[i][j] |= EAU;
+                mur[i][j] += EAU;
             }
         }
     }
