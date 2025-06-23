@@ -80,7 +80,6 @@ void afficher_exploration(int **mur_connu, int **mur_reel,
     SDL_RenderPresent(renderer);
 }
 
-// Exploration avec suivi du chemin et affichage simplifié
 int explorer_labyrinthe_destination_connue(int **mur_reel,
                                            int **mur_connu,
                                            int **visite,
@@ -90,7 +89,7 @@ int explorer_labyrinthe_destination_connue(int **mur_reel,
 {
     if (*pos_x == x_dest && *pos_y == y_dest)
     {
-        return 1; // destination atteinte
+        return 1;
     }
 
     int dx[4] = {-1, 1, 0, 0};
@@ -102,10 +101,8 @@ int explorer_labyrinthe_destination_connue(int **mur_reel,
 
     while (!transite)
     {
-        // 1. Recalcul heuristique estimée depuis destination
         int **dist = dijkstra(mur_connu, nbligne, nbcol, x_dest, y_dest);
 
-        // 2. Sélection du voisin estimé le plus prometteur
         int best_d = INF, best_dir = -1, nx = -1, ny = -1;
         for (int d = 0; d < 4; d++)
         {
@@ -129,19 +126,17 @@ int explorer_labyrinthe_destination_connue(int **mur_reel,
 
         if (best_dir == -1)
         {
-            return -1; // Aucun chemin trouvé
+            return -1;
         }
 
-        // 3. Vérification avec le mur réel
         if (mur_reel[*pos_x][*pos_y] & murs_dir[best_dir])
         {
-            // Mur découvert → mise à jour du mur connu
+
             mur_connu[*pos_x][*pos_y] |= murs_dir[best_dir];
             mur_connu[nx][ny] |= opp[best_dir];
         }
         else
         {
-            // Déplacement réussi
             *pos_x = nx;
             *pos_y = ny;
             visite[*pos_x][*pos_y] = 1;
@@ -177,7 +172,7 @@ int explorer_par_chemin_estime(int **mur_reel,
         int **path = chemin_dijkstra(mur_connu, nbligne, nbcol,
                                      *pos_x, *pos_y, x_dest, y_dest);
 
-        if (path[x_dest][y_dest] == 0) {
+        if (path[x_dest][y_dest] == -1) {
             // Pas de chemin connu actuellement
             for (int i = 0; i < nbligne; i++) free(path[i]);
             free(path);
@@ -185,6 +180,8 @@ int explorer_par_chemin_estime(int **mur_reel,
         }
 
         int deplacement_possible = 0;
+        int current_step = path[*pos_x][*pos_y];
+        int next_step = current_step + 1; // On cherche le prochain pas (numéro supérieur)
 
         for (int d = 0; d < 4; d++) {
             int nx = *pos_x + dx[d];
@@ -192,9 +189,10 @@ int explorer_par_chemin_estime(int **mur_reel,
 
             if (nx < 0 || nx >= nbligne || ny < 0 || ny >= nbcol) continue;
 
-            if (path[nx][ny] == 1) {
+            // On cherche la case avec le numéro de pas suivant (current_step + 1)
+            if (path[nx][ny] == next_step) {
                 if (mur_reel[*pos_x][*pos_y] & murs_dir[d]) {
-                    // Découverte d’un mur réel
+                    // Découverte d'un mur réel
                     mur_connu[*pos_x][*pos_y] |= murs_dir[d];
                     mur_connu[nx][ny] |= opp[d];
                     // On va recalculer au prochain tour
@@ -216,13 +214,9 @@ int explorer_par_chemin_estime(int **mur_reel,
             return 0; // un pas effectué
     }
 
-    // Après plusieurs recalculs on n’a pas pu bouger
+    // Après plusieurs recalculs on n'a pas pu bouger
     return -1;
 }
-
-
-
-
 
 int main()
 {
@@ -287,9 +281,8 @@ int main()
         afficher_exploration(mur_connu, mur, visite, nbligne, nbcol,
                              x_start, y_start, x_dest, y_dest,
                              pos_x, pos_y, renderer, LARGEUR_FENETRE, HAUTEUR_FENETRE);
-        
-        printf("Position actuelle : (%d, %d)\n", pos_x, pos_y);
 
+        printf("Position actuelle : (%d, %d)\n", pos_x, pos_y);
 
         SDL_Delay(100); // Pause pour voir l'animation
     }
