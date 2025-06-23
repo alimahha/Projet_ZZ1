@@ -15,6 +15,5 @@
 int getPoids(int val);
 int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start);
 int **chemin_dijkstra(int **mur, int nbligne, int nbcol, int x1, int y1, int x2, int y2);
-int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start);
 
 #endif
