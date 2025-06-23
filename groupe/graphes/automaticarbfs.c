@@ -36,8 +36,8 @@ int main()
     SDL_Init(SDL_INIT_VIDEO);
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
-    int nbligne = 30;
-    int nbcol = 30;
+    int nbligne = 10;
+    int nbcol = 10;
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     Kruskal_p(graphe, &graphe->nb_aretes,0.5);
     genere_graphe_aretes(graphe);
@@ -85,13 +85,13 @@ int main()
     SDL_Event event;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     int **path = getpath(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty);
+    affiche_matrice(path,nbligne,nbcol);
     if (!path || path[mycar->x][mycar->y] < 0)
     {
         affiche_matrice(path,nbligne,nbcol);
         printf("\n %d\n",path[mycar->x][mycar->y]);
         return EXIT_FAILURE;
     }
-    affiche_matrice(path, nbligne, nbcol);
     afficheMatriceUTF8(graphe, nbcol, nbligne, mycar->x, mycar->y, destx, desty, path);
     while (program_on)
 
@@ -124,7 +124,7 @@ int main()
             path = getpath(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty);
             if (!path || path[mycar->x][mycar->y] < 0)
             {
-                fprintf(stderr, "Erreur : aucun chemin trouvé.\n");
+                fprintf(stderr, "Erreur : aucun chemi n trouvé.\n");
                 return EXIT_FAILURE;
             }
         }
