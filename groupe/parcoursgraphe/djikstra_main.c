@@ -48,7 +48,7 @@ int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2
             path[i][j] = -1; // initialisation à -1 (pas sur le chemin)
         }
     }
-
+    
     // Vérifier si un chemin existe
     if (dist[x2][y2] == INF)
     {
@@ -58,10 +58,6 @@ int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2
         free(dist);
         return path;
     }
-
-    // Reconstruction du chemin en remontant depuis la destination
-    int current_x = x2, current_y = y2;
-    int step_number = 0;
     
     // D'abord, compter la longueur du chemin
     int longueur = 0;
@@ -74,19 +70,19 @@ int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2
         int dy[] = {0, 0, -1, 1};
         int murs_dir[] = {HAUT, BAS, GAUCHE, DROIT};
         int found = 0;
-
+        
         for (int d = 0; d < 4; d++)
         {
             int nx = temp_x + dx[d];
             int ny = temp_y + dy[d];
-
+            
             if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
             {
                 // Vérifier si on peut aller vers cette case (pas de mur)
                 if (!(mur[temp_x][temp_y] & murs_dir[d]))
                 {
-                    // Vérifier si c'est sur le chemin optimal (distance plus petite)
-                    if (dist[nx][ny] < dist[temp_x][temp_y] && dist[nx][ny] != INF)
+                    // CORRECTION : Vérifier que c'est le vrai prédécesseur
+                    if (dist[nx][ny] + getPoids(mur[temp_x][temp_y]) == dist[temp_x][temp_y])
                     {
                         temp_x = nx;
                         temp_y = ny;
@@ -102,32 +98,32 @@ int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2
             break;
         }
     }
-
+    
     // Maintenant reconstruire le chemin avec les bons numéros
-    current_x = x2;
-    current_y = y2;
-    step_number = longueur;
+    int current_x = x2;
+    int current_y = y2;
+    int step_number = longueur;
     path[current_x][current_y] = step_number;
-
+    
     while (!(current_x == x1 && current_y == y1))
     {
         int dx[] = {-1, 1, 0, 0};
         int dy[] = {0, 0, -1, 1};
         int murs_dir[] = {HAUT, BAS, GAUCHE, DROIT};
         int found = 0;
-
+        
         for (int d = 0; d < 4; d++)
         {
             int nx = current_x + dx[d];
             int ny = current_y + dy[d];
-
+            
             if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
             {
                 // Vérifier si on peut aller vers cette case (pas de mur)
                 if (!(mur[current_x][current_y] & murs_dir[d]))
                 {
-                    // Vérifier si c'est sur le chemin optimal
-                    if (dist[nx][ny] < dist[current_x][current_y] && dist[nx][ny] != INF)
+                    // CORRECTION : Vérifier que c'est le vrai prédécesseur
+                    if (dist[nx][ny] + getPoids(mur[current_x][current_y]) == dist[current_x][current_y])
                     {
                         current_x = nx;
                         current_y = ny;
@@ -142,10 +138,10 @@ int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2
         if (!found)
             break;
     }
-
+    
     // S'assurer que le point de départ est à 0
     path[x1][y1] = 0;
-
+    
     // Libérer la matrice des distances
     for (int i = 0; i < nbligne; i++)
         free(dist[i]);
