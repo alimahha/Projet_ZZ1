@@ -190,7 +190,7 @@ SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer
     return renderer;
 }
 
-void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite, int nbcol, int nbligne)
+void draw_car_point_items(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite, int nbcol, int nbligne, int fuel_boost_active, int is_stunned)
 {
     int cell_w = wdroite / nbcol;
     int cell_h = hdroite / nbligne;
@@ -199,15 +199,23 @@ void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite
     int car_display_x = (int)(mycar->display_y * cell_w + cell_w / 2);
     int car_display_y = (int)(mycar->display_x * cell_h + cell_h / 2);
 
-    // Dessiner un petit carré bleu pour la voiture
+    // Dessiner un petit carré pour la voiture
     SDL_Rect car_rect = {
         car_display_x - 3,
         car_display_y - 3,
         6,
         6};
 
-    // Couleur différente selon l'état
-    if (mycar->is_moving)
+    // Couleur selon l'état et les effets
+    if (is_stunned)
+    {
+        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255); // Gris si immobilisé
+    }
+    else if (fuel_boost_active)
+    {
+        SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255); // Jaune si boost actif
+    }
+    else if (mycar->is_moving)
     {
         SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255); // Orange si en mouvement
     }
@@ -254,6 +262,12 @@ int main()
     // Variables pour les objets ramassés
     int bidon_collected = 0;
     int cadenas_collected = 0;
+    
+    // Variables pour les effets des objets
+    int fuel_boost_timer = 0;  // Timer pour l'effet du bidon d'essence
+    int fuel_boost_duration = 300; // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
+    int eclaireur_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur
+    int eclaireur_stun_duration = 120; // Durée de l'immobilisation (240 frames = ~4 secondes)
 
     // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
@@ -431,7 +445,12 @@ int main()
 
         // Mettre à jour les animations
         update_animation(mycar, speedcar);
-        update_animation(eclaireur, speedeclaireur);
+        
+        // L'éclaireur ne bouge que s'il n'est pas immobilisé
+        if (eclaireur_stun_timer <= 0)
+        {
+            update_animation(eclaireur, speedeclaireur);
+        }
 
         // Vérifier la collecte d'objets (uniquement quand la voiture ne bouge pas)
         if (!mycar->is_moving)
@@ -439,18 +458,44 @@ int main()
             if (collect_item(&bidon, mycar) && !bidon_collected)
             {
                 bidon_collected = 1;
-                speedcar+=
-                printf("Bidon ramassé!\n");
+                fuel_boost_timer = fuel_boost_duration; // Activer le boost de vitesse
+                printf("Bidon d'essence ramassé! Boost de vitesse activé!\n");
             }
             if (collect_item(&cadenas, mycar) && !cadenas_collected)
             {
                 cadenas_collected = 1;
-                printf("Cadenas ramassé!\n");
+                eclaireur_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur
+                printf("Cadenas ramassé! L'éclaireur est temporairement immobilisé!\n");
             }
             
+            // Condition de victoire
+            if (bidon_collected && cadenas_collected)
+            {
+                printf("VICTOIRE! Tous les objets ont été ramassés!\n");
+                // Vous pouvez ajouter ici une condition de fin ou continuer le jeu
+            }
         }
 
-        // Gestion de la vitesse selon le terrain
+        // Gérer les timers des effets
+        if (fuel_boost_timer > 0)
+        {
+            fuel_boost_timer--;
+            if (fuel_boost_timer == 0)
+            {
+                printf("Effet du bidon d'essence terminé.\n");
+            }
+        }
+        
+        if (eclaireur_stun_timer > 0)
+        {
+            eclaireur_stun_timer--;
+            if (eclaireur_stun_timer == 0)
+            {
+                printf("L'éclaireur reprend sa poursuite!\n");
+            }
+        }
+
+        // Gestion de la vitesse selon le terrain et les effets des objets
         if (mur[eclaireur->x][eclaireur->y] & HERBE)
             speedeclaireur = 32;
         else if (mur[eclaireur->x][eclaireur->y] & EAU)
@@ -458,12 +503,20 @@ int main()
         else
             speedeclaireur = 16;
 
+        // Vitesse du joueur avec effet du bidon d'essence
+        int base_speed_normal = 4;
+        int base_speed_herbe = 8;
+        int base_speed_eau = 16;
+        
+        // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
+        float speed_multiplier = (fuel_boost_timer > 0) ? 0.5f : 1.0f; // Boost = vitesse 2x plus rapide (diviser par 2)
+        
         if (mur[mycar->x][mycar->y] & HERBE)
-            speedcar = 8;
+            speedcar = (int)(base_speed_herbe * speed_multiplier);
         else if (mur[mycar->x][mycar->y] & EAU)
-            speedcar = 16;
+            speedcar = (int)(base_speed_eau * speed_multiplier);
         else
-            speedcar = 4;
+            speedcar = (int)(base_speed_normal * speed_multiplier);
 
         // Vérifier la collision
         if (eclaireur->x == mycar->x && eclaireur->y == mycar->y)
@@ -472,25 +525,25 @@ int main()
             exit(0);
         }
 
-        // Mouvement automatique de l'éclaireur (seulement s'il n'est pas en mouvement)
-        if (!eclaireur->is_moving && path && path[eclaireur->x] && path[eclaireur->x][eclaireur->y] >= 0)
+        // Mouvement automatique de l'éclaireur (seulement s'il n'est pas en mouvement ET pas immobilisé)
+        if (!eclaireur->is_moving && eclaireur_stun_timer <= 0 && path && path[eclaireur->x] && path[eclaireur->x][eclaireur->y] >= 0)
         {
             // Logique de mouvement de l'éclaireur basée sur A*
             if (eclaireur->x > 0 && path[eclaireur->x - 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x - 1][eclaireur->y] + 1)
             {
-                //start_move(eclaireur, 0, mur, nbligne, nbcol); // Nord
+                start_move(eclaireur, 0, mur, nbligne, nbcol); // Nord
             }
             else if (eclaireur->y < nbcol - 1 && path[eclaireur->x][eclaireur->y + 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y + 1] + 1)
             {
-                //start_move(eclaireur, 3, mur, nbligne, nbcol); // Est
+                start_move(eclaireur, 3, mur, nbligne, nbcol); // Est
             }
             else if (eclaireur->x < nbligne - 1 && path[eclaireur->x + 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x + 1][eclaireur->y] + 1)
             {
-                //start_move(eclaireur, 2, mur, nbligne, nbcol); // Sud
+                start_move(eclaireur, 2, mur, nbligne, nbcol); // Sud
             }
             else if (eclaireur->y > 0 && path[eclaireur->x][eclaireur->y - 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y - 1] + 1)
             {
-                //start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
+                start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
             }
         }
 
@@ -511,8 +564,8 @@ int main()
         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
 
         // Dessiner les points des voitures et objets sur la mini-carte
-        draw_car_point(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne);
-        draw_car_point(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne);
+        draw_car_point_items(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne, fuel_boost_timer > 0, 0);
+        draw_car_point_items(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne, 0, eclaireur_stun_timer > 0);
         draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0); // Jaune pour le bidon
         draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255); // Magenta pour le cadenas
 
