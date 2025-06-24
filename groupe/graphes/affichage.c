@@ -582,21 +582,18 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
             return 6; // ligne verticale sans pilar
         }
         break;
-
     case 9:
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
             return 9;
         }
-        break;
-        
     default:
         // Pour les autres combinaisons de murs, utiliser la valeur par défaut
         return val;
     }
 
     // Cas par défaut
-    return matrix[i][j];
+    return val;
 }
 
 void affichemat(int **matrice, int nbligne, int nbcol)
@@ -623,7 +620,7 @@ SDL_Renderer *affichecar(int nbcol, int nbligne, SDL_Renderer *renderer, int w, 
 
     // Appliquer les offsets ici :
     int car_x_pos = car_x * tile_width + (tile_width - car_w) / 2 + offset[1];
-    int car_y_pos = car_y * tile_height + (tile_height - car_h) / 2 - offset[0];
+    int car_y_pos = car_y * tile_height + (tile_height - car_h) / 2 + offset[0];
 
     SDL_Rect car_rect = {
         .x = car_x_pos,
