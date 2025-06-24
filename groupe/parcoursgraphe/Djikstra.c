@@ -20,7 +20,7 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
         for (int j = 0; j < nbcol; j++) {
             dist[i][j] = INF;
             visited[i][j] = 0;
-            dist_array[i * nbcol + j] = INF;  // Synchronisation avec le tableau 1D
+            dist_array[i * nbcol + j] = INF;
         }
     }
     
@@ -43,7 +43,7 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
         int x = current / nbcol;
         int y = current % nbcol;
         
-        if (visited[x][y]) continue;  // Déjà traité
+        if (visited[x][y]) continue;
         visited[x][y] = 1;
         
         // Exploration des voisins
@@ -60,13 +60,14 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
                 continue;
             
             // Calcul de la nouvelle distance
-            int poids = getPoids(mur[nx][ny]);
-            int nouvelle_dist = dist[x][y] + poids;
+            // Le coût est le poids de la case de destination
+            int poids_destination = getPoids(mur[nx][ny]);
+            int nouvelle_dist = dist[x][y] + poids_destination;
             
             // Mise à jour si on trouve un chemin plus court
             if (nouvelle_dist < dist[nx][ny]) {
                 dist[nx][ny] = nouvelle_dist;
-                dist_array[nx * nbcol + ny] = nouvelle_dist;  // Synchronisation
+                dist_array[nx * nbcol + ny] = nouvelle_dist;
                 inserer_tasA(tas, nx * nbcol + ny, dist_array);
             }
         }
@@ -76,7 +77,7 @@ int **dijkstra(int **mur, int nbligne, int nbcol, int x_start, int y_start) {
     for (int i = 0; i < nbligne; i++)
         free(visited[i]);
     free(visited);
-    free(dist_array);  // Libération du tableau 1D
+    free(dist_array);
     liberer_tasA(tas);
     
     return dist;
