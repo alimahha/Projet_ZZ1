@@ -62,7 +62,6 @@ struct bst *bstDelete(struct bst *root, int key)
     {
         if (root->key == key)
         {
-
             if (root->left == NULL && root->right == NULL)
             {
                 free(root);
@@ -82,13 +81,18 @@ struct bst *bstDelete(struct bst *root, int key)
             }
             else
             {
+                // CAS AVEC DEUX ENFANTS - CORRECTION ICI
                 int key2 = bstMinValue(root->right)->key;
-                bstDelete(root, key2);
-                struct bst *new = bstCreateNode(key2);
-                new->left = root->left;
-                new->right = root->right;
-                free(root);
-                return new;
+                
+                // ERREUR ÉTAIT ICI: vous appeliez bstDelete(root, key2) 
+                // au lieu de bstDelete(root->right, key2)
+                root->right = bstDelete(root->right, key2);
+                
+                // Remplacer la clé du nœud actuel par la clé du successeur
+                root->key = key2;
+                
+                // Pas besoin de créer un nouveau nœud ni de libérer root
+                return root;
             }
         }
         else
@@ -101,6 +105,7 @@ struct bst *bstDelete(struct bst *root, int key)
             {
                 root->right = bstDelete(root->right, key);
             }
+            return root; // AJOUT: il faut retourner root dans ce cas
         }
     }
 }

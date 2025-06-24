@@ -1,26 +1,70 @@
 #include "algo.h"
+#include "../structures/abr.h"
 
-// Fonction pour trouver le noeud non visité le plus proche dans O
-int trouver_plus_proche_dans_O(int **mur_connu, int **O, int **visite,
-                               int pos_x, int pos_y, int nbligne, int nbcol,
-                               int *proche_x, int *proche_y) {
+// Fonction pour convertir coordonn�es (x,y) en cl� unique pour l'ABR
+int coords_to_key(int x, int y, int nbcol) {
+    return x * nbcol + y;
+}
+
+// Fonction pour convertir cl� ABR en coordonn�es (x,y)
+void key_to_coords(int key, int nbcol, int *x, int *y) {
+    *x = key / nbcol;
+    *y = key % nbcol;
+}
+
+// Fonction pour v�rifier si un noeud est dans l'ABR O
+int est_dans_O(struct bst *O, int x, int y, int nbcol) {
+    int key = coords_to_key(x, y, nbcol);
+    struct bst *current = O;
+    
+    while (current != NULL) {
+        if (current->key == key) {
+            return 1;
+        } else if (key < current->key) {
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+    return 0;
+}
+
+// Fonction pour trouver le noeud non visit� le plus proche dans O (version ABR)
+int trouver_plus_proche_dans_O_abr(int **mur_connu, struct bst *O, int **visite,
+                                   int pos_x, int pos_y, int nbligne, int nbcol,
+                                   int *proche_x, int *proche_y) {
+    if (O == NULL) return 0;
+    
     int **dist = dijkstra(mur_connu, nbligne, nbcol, pos_x, pos_y);
+    if (dist == NULL) return 0;
     
     int min_dist = INF;
     int trouve = 0;
     
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            if (O[i][j] == 1 && dist[i][j] < min_dist) {
-                min_dist = dist[i][j];
-                *proche_x = i;
-                *proche_y = j;
+    // Fonction r�cursive pour parcourir l'ABR O
+    void parcourir_O(struct bst *node) {
+        if (node == NULL) return;
+        
+        int x, y;
+        key_to_coords(node->key, nbcol, &x, &y);
+        
+        // V�rifier que les coordonn�es sont valides
+        if (x >= 0 && x < nbligne && y >= 0 && y < nbcol) {
+            if (dist[x][y] < min_dist && dist[x][y] != INF) {
+                min_dist = dist[x][y];
+                *proche_x = x;
+                *proche_y = y;
                 trouve = 1;
             }
         }
+        
+        parcourir_O(node->left);
+        parcourir_O(node->right);
     }
     
-    // Libérer la matrice de distances
+    parcourir_O(O);
+    
+    // Lib�rer la matrice de distances
     for (int i = 0; i < nbligne; i++) {
         free(dist[i]);
     }
@@ -29,12 +73,12 @@ int trouver_plus_proche_dans_O(int **mur_connu, int **O, int **visite,
     return trouve;
 }
 
-// Fonction pour se déplacer d'un pas vers une case cible
+// Fonction pour se d�placer d'un pas vers une case cible
 int se_deplacer_un_pas_vers_cible(int **mur_reel, int **mur_connu, int **compteur_traversees,
                                   int *pos_x, int *pos_y, int cible_x, int cible_y,
                                   int nbligne, int nbcol) {
     
-    // Si on est déjà à la destination
+    // Si on est d�j� � la destination
     if (*pos_x == cible_x && *pos_y == cible_y) {
         return 1;
     }
@@ -62,24 +106,24 @@ int se_deplacer_un_pas_vers_cible(int **mur_reel, int **mur_connu, int **compteu
         
         if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol) {
             if (chemin[nx][ny] == prochaine_etape) {
-                // Vérifier s'il y a un mur
+                // V�rifier s'il y a un mur
                 if (mur_reel[*pos_x][*pos_y] & murs_dir[d]) {
-                    // Découvrir le mur
+                    // D�couvrir le mur
                     mur_connu[*pos_x][*pos_y] |= murs_dir[d];
                     mur_connu[nx][ny] |= opp[d];
                     
                     for (int i = 0; i < nbligne; i++) free(chemin[i]);
                     free(chemin);
-                    return 0; // Mur découvert, il faut recalculer
+                    return 0; // Mur d�couvert, il faut recalculer
                 } else {
-                    // Se déplacer d'un pas seulement
+                    // Se d�placer d'un pas seulement
                     *pos_x = nx;
                     *pos_y = ny;
                     compteur_traversees[nx][ny]++;
                     
                     for (int i = 0; i < nbligne; i++) free(chemin[i]);
                     free(chemin);
-                    return 2; // Déplacement réussi, continue vers la cible
+                    return 2; // D�placement r�ussi, continue vers la cible
                 }
             }
         }
@@ -87,30 +131,33 @@ int se_deplacer_un_pas_vers_cible(int **mur_reel, int **mur_connu, int **compteu
     
     for (int i = 0; i < nbligne; i++) free(chemin[i]);
     free(chemin);
-    return 0; // Impossible de se déplacer
+    return 0; // Impossible de se d�placer
 }
 
-// Fonction principale du DFS adapté
-int dfs_adapte_exploration(int **mur_reel, int **mur_connu, int **visite, 
-                          int **compteur_traversees, int **O,
-                          int nbligne, int nbcol, int x_dest, int y_dest,
-                          int *pos_x, int *pos_y, SDL_Renderer *renderer) {
+// Fonction principale du DFS adapt� avec ABR
+int dfs_adapte_exploration_abr(int **mur_reel, int **mur_connu, int **visite, 
+                              int **compteur_traversees, struct bst **O,
+                              int nbligne, int nbcol, int x_dest, int y_dest,
+                              int *pos_x, int *pos_y, SDL_Renderer *renderer) {
     
-    // Si on est déjà à la destination
+    // Si on est d�j� � la destination
     if (*pos_x == x_dest && *pos_y == y_dest) {
         return 1;
     }
     
-    // Marquer la position actuelle comme visitée
+    // Marquer la position actuelle comme visit�e
     visite[*pos_x][*pos_y] = 1;
-    O[*pos_x][*pos_y] = 0; // Retirer de O (on ne cherche plus à l'atteindre)
+    
+    // Retirer la position actuelle de O
+    int current_key = coords_to_key(*pos_x, *pos_y, nbcol);
+    *O = bstDelete(*O, current_key);
     
     int dx[] = {-1, 1, 0, 0};
     int dy[] = {0, 0, -1, 1};
     int murs_dir[] = {HAUT, BAS, GAUCHE, DROIT};
     int opp[] = {BAS, HAUT, DROIT, GAUCHE};
     
-    // Mélanger l'ordre des directions pour plus de variété
+    // M�langer l'ordre des directions pour plus de vari�t�
     int directions[4] = {0, 1, 2, 3};
     for (int i = 0; i < 4; i++) {
         int j = rand() % 4;
@@ -128,21 +175,24 @@ int dfs_adapte_exploration(int **mur_reel, int **mur_connu, int **visite,
         int nx = *pos_x + dx[d];
         int ny = *pos_y + dy[d];
         
-        // Vérifier les limites
+        // V�rifier les limites
         if (nx < 0 || nx >= nbligne || ny < 0 || ny >= nbcol) continue;
         
-        // Vérifier s'il y a un mur
+        // V�rifier s'il y a un mur
         if (mur_reel[*pos_x][*pos_y] & murs_dir[d]) {
-            // Découvrir le mur
+            // D�couvrir le mur
             mur_connu[*pos_x][*pos_y] |= murs_dir[d];
             mur_connu[nx][ny] |= opp[d];
             continue;
         }
         
-        // Si le voisin n'a pas été visité
+        // Si le voisin n'a pas �t� visit�
         if (visite[nx][ny] == 0) {
-            // L'ajouter à O s'il n'y est pas déjà
-            O[nx][ny] = 1;
+            // L'ajouter � O s'il n'y est pas d�j�
+            if (!est_dans_O(*O, nx, ny, nbcol)) {
+                int neighbor_key = coords_to_key(nx, ny, nbcol);
+                *O = bstInsert(*O, neighbor_key);
+            }
             
             // Choisir le premier voisin accessible comme suivant
             if (!trouve_voisin_accessible) {
@@ -154,37 +204,42 @@ int dfs_adapte_exploration(int **mur_reel, int **mur_connu, int **visite,
     }
     
     if (trouve_voisin_accessible) {
-        // Se déplacer vers le voisin choisi
+        // Se d�placer vers le voisin choisi
         *pos_x = suivant_x;
         *pos_y = suivant_y;
         compteur_traversees[*pos_x][*pos_y]++;
         return 0; // Continue l'exploration
     } else {
-        // Tous les voisins ont été visités, chercher le plus proche dans O
+        // Tous les voisins ont �t� visit�s, chercher le plus proche dans O
+        if (*O == NULL) {
+            // Plus rien dans O, exploration termin�e
+            return -1;
+        }
+        
         int proche_x, proche_y;
-        if (trouver_plus_proche_dans_O(mur_connu, O, visite, *pos_x, *pos_y, 
-                                      nbligne, nbcol, &proche_x, &proche_y)) {
-            // Se déplacer d'un pas vers le noeud le plus proche
+        if (trouver_plus_proche_dans_O_abr(mur_connu, *O, visite, *pos_x, *pos_y, 
+                                          nbligne, nbcol, &proche_x, &proche_y)) {
+            // Se d�placer d'un pas vers le noeud le plus proche
             int resultat_deplacement = se_deplacer_un_pas_vers_cible(mur_reel, mur_connu, compteur_traversees,
                                                                      pos_x, pos_y, proche_x, proche_y, nbligne, nbcol);
             if (resultat_deplacement == 0) {
-                // Mur découvert ou problème, on recalculera au prochain appel
+                // Mur d�couvert ou probl�me, on recalculera au prochain appel
                 return 0;
             } else if (resultat_deplacement == 1) {
-                // Arrivé à la cible, continuer l'exploration depuis cette position
+                // Arriv� � la cible, continuer l'exploration depuis cette position
                 return 0;
             } else {
-                // Déplacement réussi, continuer vers la cible
+                // D�placement r�ussi, continuer vers la cible
                 return 0;
             }
         } else {
-            // Aucun noeud accessible dans O, exploration terminée sans trouver la destination
+            // Aucun noeud accessible dans O, exploration termin�e sans trouver la destination
             return -1;
         }
     }
 }
 
-// Fonction d'affichage avec compteur de traversées
+// Fonction d'affichage avec compteur de travers�es
 void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **compteur_traversees,
                                        int nbligne, int nbcol, int x_start, int y_start,
                                        int x_dest, int y_dest, int pos_x, int pos_y,
@@ -203,24 +258,27 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
     for (int j = 0; j <= nbcol; j++)
         SDL_RenderDrawLine(renderer, j * cell_w, 0, j * cell_w, HAUTEUR_FENETRE);
     
-    // Colorier les cases selon le nombre de traversées et si elles sont visitées
+    // Colorier les cases selon le nombre de travers�es et si elles sont visit�es
     for (int i = 0; i < nbligne; i++) {
         for (int j = 0; j < nbcol; j++) {
-            if (visite[i][j]) {
+            if (visite[i][j] || compteur_traversees[i][j] > 0) {
                 if (compteur_traversees[i][j] == 1) {
-                    // Une seule traversée : bleu clair
+                    // Une seule travers�e : bleu clair
                     SDL_SetRenderDrawColor(renderer, 173, 216, 230, 255);
                 } else if (compteur_traversees[i][j] == 2) {
-                    // Deux traversées : violet
+                    // Deux travers�es : violet
                     SDL_SetRenderDrawColor(renderer, 255, 0, 255, 255);
                 } else if (compteur_traversees[i][j] == 3) {
-                    // Trois traversées : orange
+                    // Trois travers�es : orange
                     SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255);
-                } else if (compteur_traversees[i][j] >= 4) {
-                    // Quatre traversées ou plus : rouge intense
+                } else if (compteur_traversees[i][j] >= 4 && compteur_traversees[i][j] < 10) {
+                    // Quatre � neuf travers�es : rouge
                     SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+                } else if (compteur_traversees[i][j] >= 10) {
+                    // Dix travers�es ou plus : rouge tr�s fonc�
+                    SDL_SetRenderDrawColor(renderer, 139, 0, 0, 255);
                 } else {
-                    // Cases visitées mais jamais traversées (ne devrait pas arriver)
+                    // Cases visit�es mais jamais travers�es (ne devrait pas arriver)
                     SDL_SetRenderDrawColor(renderer, 200, 200, 200, 255);
                 }
                 SDL_Rect r = {j * cell_w + 1, i * cell_h + 1, cell_w - 2, cell_h - 2};
@@ -229,7 +287,7 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
         }
     }
     
-    // Point de départ (vert)
+    // Point de d�part (vert)
     SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
     SDL_Rect rs = {y_start * cell_w + 1, x_start * cell_h + 1, cell_w - 2, cell_h - 2};
     SDL_RenderFillRect(renderer, &rs);
@@ -244,7 +302,7 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
     SDL_Rect rc = {pos_y * cell_w + cell_w/4, pos_x * cell_h + cell_h/4, cell_w/2, cell_h/2};
     SDL_RenderFillRect(renderer, &rc);
     
-    // Murs découverts
+    // Murs d�couverts
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     for (int i = 0; i < nbligne; i++) {
         for (int j = 0; j < nbcol; j++) {
@@ -263,12 +321,12 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
     SDL_RenderPresent(renderer);
 }
 
-// Main adapté pour le DFS avec destination inconnue
+// Main adapt� pour le DFS avec ABR
 int main() {
     srand(time(NULL));
     int nbligne = 10, nbcol = 10;
     
-    // Génération du labyrinthe
+    // G�n�ration du labyrinthe
     graphe_aretes *g = genere_graphe_laby(nbcol, nbligne);
     Kruskal_p(g, &g->nb_aretes, 0.3);
     int **mur = Creatematrix(g, nbcol, nbligne);
@@ -276,56 +334,63 @@ int main() {
     
     int x_start, y_start, x_dest, y_dest;
     
-    // Générer un point de départ aléatoire
+    // G�n�rer un point de d�part al�atoire
     x_start = rand() % nbligne;
     y_start = rand() % nbcol;
     
-    // Générer un point d'arrivée aléatoire différent du départ
+    // G�n�rer un point d'arriv�e al�atoire diff�rent du d�part
     do {
         x_dest = rand() % nbligne;
         y_dest = rand() % nbcol;
     } while (x_dest == x_start && y_dest == y_start);
     
-    printf("Point de départ: (%d, %d)\n", x_start, y_start);
+    printf("Point de d�part: (%d, %d)\n", x_start, y_start);
     printf("Destination: (%d, %d)\n", x_dest, y_dest);
     
     // Initialisation des matrices
     int **mur_connu = malloc(nbligne * sizeof(int *));
     int **visite = malloc(nbligne * sizeof(int *));
     int **compteur_traversees = malloc(nbligne * sizeof(int *));
-    int **O = malloc(nbligne * sizeof(int *)); // Matrice des noeuds découverts non visités
     
     for (int i = 0; i < nbligne; i++) {
         mur_connu[i] = calloc(nbcol, sizeof(int));
         visite[i] = calloc(nbcol, sizeof(int));
         compteur_traversees[i] = calloc(nbcol, sizeof(int));
-        O[i] = calloc(nbcol, sizeof(int));
     }
+    
+    // Initialisation de l'ABR O
+    struct bst *O = NULL;
     
     copier_terrains(mur, mur_connu, nbligne, nbcol);
     
     // Initialisation SDL
     SDL_Init(SDL_INIT_VIDEO);
-    SDL_Window *window = SDL_CreateWindow("DFS Adapté - Destination Inconnue",
+    SDL_Window *window = SDL_CreateWindow("DFS Adapt� avec ABR - Destination Inconnue",
                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                          LARGEUR_FENETRE, HAUTEUR_FENETRE, SDL_WINDOW_SHOWN);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     
     int pos_x = x_start, pos_y = y_start;
     compteur_traversees[x_start][y_start] = 1;
-    O[x_start][y_start] = 1; // Ajouter le point de départ à O
+    
+    // Ajouter le point de d�part � O
+    int start_key = coords_to_key(x_start, y_start, nbcol);
+    O = bstInsert(O, start_key);
     
     SDL_Event e;
     int running = 1;
     int exploration_terminee = 0;
+    int apprentissage_termine = 0;
+    int cycles_apprentissage = 0;
+    int destination_x = -1, destination_y = -1;
     
     while (running) {
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) running = 0;
             if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_SPACE) {
-                // Redémarrer l'exploration avec de nouveaux points aléatoires
+                // Red�marrer l'exploration avec de nouveaux points al�atoires
                 
-                // Générer de nouveaux points aléatoires
+                // G�n�rer de nouveaux points al�atoires
                 x_start = rand() % nbligne;
                 y_start = rand() % nbcol;
                 
@@ -335,14 +400,19 @@ int main() {
                 } while (x_dest == x_start && y_dest == y_start);
                 
                 printf("\n=== NOUVELLE EXPLORATION ===\n");
-                printf("Nouveau point de départ: (%d, %d)\n", x_start, y_start);
+                printf("Nouveau point de d�part: (%d, %d)\n", x_start, y_start);
                 printf("Nouvelle destination: (%d, %d)\n", x_dest, y_dest);
+                
+                // Lib�rer l'ancien ABR O
+                if (O != NULL) {
+                    bstFree(O);
+                    O = NULL;
+                }
                 
                 for (int i = 0; i < nbligne; i++) {
                     for (int j = 0; j < nbcol; j++) {
                         visite[i][j] = 0;
                         compteur_traversees[i][j] = 0;
-                        O[i][j] = 0;
                         mur_connu[i][j] = 0;
                     }
                 }
@@ -350,20 +420,27 @@ int main() {
                 pos_x = x_start;
                 pos_y = y_start;
                 compteur_traversees[x_start][y_start] = 1;
-                O[x_start][y_start] = 1;
+                
+                // R�initialiser l'ABR O avec le point de d�part
+                start_key = coords_to_key(x_start, y_start, nbcol);
+                O = bstInsert(O, start_key);
+                
                 exploration_terminee = 0;
+                apprentissage_termine = 0;
+                cycles_apprentissage = 0;
             }
         }
         
         if (!exploration_terminee) {
-            int resultat = dfs_adapte_exploration(mur, mur_connu, visite, compteur_traversees, O,
-                                                 nbligne, nbcol, x_dest, y_dest, &pos_x, &pos_y, renderer);
+            // PHASE 1: EXPLORATION avec ABR
+            int resultat = dfs_adapte_exploration_abr(mur, mur_connu, visite, compteur_traversees, &O,
+                                                     nbligne, nbcol, x_dest, y_dest, &pos_x, &pos_y, renderer);
             
             if (resultat == 1) {
-                printf("Destination trouvée à (%d, %d) !\n", pos_x, pos_y);
+                printf("Destination trouv�e � (%d, %d) !\n", pos_x, pos_y);
                 
                 // Afficher les statistiques de la phase d'exploration
-                printf("\n=== PHASE 1: EXPLORATION (DFS adapté) ===\n");
+                printf("\n=== PHASE 1: EXPLORATION (DFS adapt� avec ABR) ===\n");
                 int total_traversees_exploration = 0;
                 for (int i = 0; i < nbligne; i++) {
                     for (int j = 0; j < nbcol; j++) {
@@ -372,22 +449,21 @@ int main() {
                         }
                     }
                 }
-                printf("Total de déplacements pour trouver la destination: %d\n", total_traversees_exploration - 1);
+                printf("Total de d�placements pour trouver la destination: %d\n", total_traversees_exploration - 1);
                 
-                // Sauvegarder les coordonnées de la destination trouvée
-                int destination_x = pos_x;
-                int destination_y = pos_y;
+                // Sauvegarder les coordonn�es de la destination trouv�e
+                destination_x = pos_x;
+                destination_y = pos_y;
                 
-                // PHASE 2: Apprentissage du chemin optimal comme dans votre exemple
                 printf("\n=== PHASE 2: APPRENTISSAGE DU CHEMIN OPTIMAL ===\n");
-                printf("Téléportation au point de départ avec la connaissance des murs...\n");
-                printf("Début de l'apprentissage du chemin optimal vers (%d, %d)...\n", destination_x, destination_y);
+                printf("T�l�portation au point de d�part avec la connaissance des murs...\n");
+                printf("D�but de l'apprentissage du chemin optimal vers (%d, %d)...\n", destination_x, destination_y);
                 
-                // Se téléporter au départ (on garde mur_connu)
+                // Se t�l�porter au d�part (on garde mur_connu)
                 pos_x = x_start;
                 pos_y = y_start;
                 
-                // Réinitialiser seulement la matrice visite pour l'apprentissage
+                // R�initialiser seulement la matrice visite pour l'apprentissage
                 for (int i = 0; i < nbligne; i++) {
                     for (int j = 0; j < nbcol; j++) {
                         visite[i][j] = 0;
@@ -395,90 +471,71 @@ int main() {
                 }
                 visite[x_start][y_start] = 1;
                 
-                // Boucle d'apprentissage comme dans votre exemple de référence
-                int apprentissage_en_cours = 1;
-                while (apprentissage_en_cours) {
-                    // Redémarrer si destination atteinte (comme dans votre exemple)
-                    if (pos_x == destination_x && pos_y == destination_y) {
-                        printf("Chemin optimal trouvé ! Retour au départ pour continuer l'apprentissage...\n");
-                        pos_x = x_start;
-                        pos_y = y_start;
-                        // Réinitialiser la matrice visite pour le prochain essai
-                        for (int i = 0; i < nbligne; i++) {
-                            for (int j = 0; j < nbcol; j++) {
-                                visite[i][j] = 0;
-                            }
-                        }
-                        visite[x_start][y_start] = 1;
-                        
-                        // Après quelques cycles, on peut considérer l'apprentissage terminé
-                        // Pour cette demo, on fait juste quelques cycles
-                        static int cycles_apprentissage = 0;
-                        cycles_apprentissage++;
-                        if (cycles_apprentissage >= 3) {
-                            printf("Apprentissage terminé après %d cycles.\n", cycles_apprentissage);
-                            apprentissage_en_cours = 0;
-                            cycles_apprentissage = 0; // Reset pour la prochaine exploration
-                            break;
-                        }
-                    }
-                    
-                    if (apprentissage_en_cours) {
-                        explorer_pour_chemin_optimal(mur, mur_connu, visite, nbligne, nbcol,
-                                                    destination_x, destination_y, &pos_x, &pos_y);
-                        
-                        compteur_traversees[pos_x][pos_y]++; // Compter les traversées de l'apprentissage
-                        
-                        // Affichage pendant l'apprentissage (plus rapide)
-                        afficher_exploration_avec_compteur(mur_connu, visite, compteur_traversees, nbligne, nbcol,
-                                                          x_start, y_start, destination_x, destination_y, pos_x, pos_y, renderer);
-                        SDL_Delay(100); // Plus rapide pour l'apprentissage
-                        
-                        // Gérer les événements SDL pendant l'apprentissage
-                        SDL_Event apprentissage_event;
-                        while (SDL_PollEvent(&apprentissage_event)) {
-                            if (apprentissage_event.type == SDL_QUIT) {
-                                running = 0;
-                                apprentissage_en_cours = 0;
-                            }
-                        }
-                    }
-                }
-                
-                // Statistiques finales
-                printf("\n=== STATISTIQUES FINALES ===\n");
-                int total_traversees_final = 0;
-                int cases_revisitees = 0;
-                
+                exploration_terminee = 1;
+            } else if (resultat == -1) {
+                printf("Exploration termin�e sans trouver la destination.\n");
+                exploration_terminee = 1;
+                apprentissage_termine = 1; // Pas d'apprentissage si pas de destination
+            }
+        } else if (!apprentissage_termine) {
+            // PHASE 2: APPRENTISSAGE
+            
+            // Red�marrer si destination atteinte
+            if (pos_x == destination_x && pos_y == destination_y) {
+                cycles_apprentissage++;
+                printf("Cycle d'apprentissage %d termin� ! Retour au d�part...\n", cycles_apprentissage);
+                pos_x = x_start;
+                pos_y = y_start;
+                // R�initialiser la matrice visite pour le prochain essai
                 for (int i = 0; i < nbligne; i++) {
                     for (int j = 0; j < nbcol; j++) {
-                        if (compteur_traversees[i][j] > 0) {
-                            total_traversees_final += compteur_traversees[i][j];
-                            if (compteur_traversees[i][j] > 1) {
-                                cases_revisitees++;
-                                printf("Case (%d,%d): %d traversées\n", i, j, compteur_traversees[i][j]);
-                            }
-                        }
+                        visite[i][j] = 0;
                     }
                 }
+                visite[x_start][y_start] = 1;
                 
-                printf("Total de déplacements (exploration + apprentissage): %d\n", total_traversees_final - 1);
-                printf("Déplacements supplémentaires pour l'apprentissage: %d\n", 
-                       total_traversees_final - total_traversees_exploration);
-                printf("Nombre de cases revisitées: %d\n", cases_revisitees);
-                
-                exploration_terminee = 1;
-                
-            } else if (resultat == -1) {
-                printf("Exploration terminée sans trouver la destination.\n");
-                exploration_terminee = 1;
+                // Apr�s quelques cycles, on passe � la boucle infinie
+                if (cycles_apprentissage >= 3) {
+                    printf("=== PHASE 3: BOUCLE OPTIMALE INFINIE ===\n");
+                    printf("Apprentissage termin� ! D�but de la boucle optimale infinie...\n");
+                    apprentissage_termine = 1;
+                }
+            } else {
+                // Continuer l'apprentissage
+                explorer_pour_chemin_optimal(mur, mur_connu, visite, nbligne, nbcol,
+                                            destination_x, destination_y, &pos_x, &pos_y);
+                compteur_traversees[pos_x][pos_y]++;
             }
+            
+            SDL_Delay(100); // Plus rapide pour l'apprentissage
+        } else {
+            // PHASE 3: BOUCLE OPTIMALE INFINIE
+            
+            // Red�marrer si destination atteinte (comme dans votre exemple)
+            if (pos_x == destination_x && pos_y == destination_y) {
+                pos_x = x_start;
+                pos_y = y_start;
+                // Pas besoin de r�initialiser visite car on garde la connaissance des murs
+            }
+            
+            // Utiliser la m�me fonction que dans votre exemple
+            explorer_pour_chemin_optimal(mur, mur_connu, visite, nbligne, nbcol,
+                                        destination_x, destination_y, &pos_x, &pos_y);
+            
+            compteur_traversees[pos_x][pos_y]++;
+            
+            SDL_Delay(150); // Vitesse normale pour la boucle optimale
         }
         
         afficher_exploration_avec_compteur(mur_connu, visite, compteur_traversees, nbligne, nbcol,
                                           x_start, y_start, x_dest, y_dest, pos_x, pos_y, renderer);
         
-        SDL_Delay(200);
+        if (!apprentissage_termine && exploration_terminee) {
+            // Pendant l'apprentissage, affichage plus rapide
+            continue;
+        } else if (!exploration_terminee) {
+            SDL_Delay(200); // Exploration normale
+        }
     }
     
     // Nettoyage
@@ -487,13 +544,16 @@ int main() {
         free(mur_connu[i]);
         free(visite[i]);
         free(compteur_traversees[i]);
-        free(O[i]);
     }
     free(mur);
     free(mur_connu);
     free(visite);
     free(compteur_traversees);
-    free(O);
+    
+    // Lib�rer l'ABR O
+    if (O != NULL) {
+        bstFree(O);
+    }
     
     libere_graphe_aretes(g);
     SDL_DestroyRenderer(renderer);
