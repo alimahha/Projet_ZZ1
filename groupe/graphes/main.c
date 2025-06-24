@@ -137,10 +137,10 @@ int main()
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
         // Affichage labyrinthe tuiles
-        renderertiles = afficheSDL(graphe, nbcol, nbligne, renderertiles, wtiles, htiles, posx, posy, current_car);
-
+        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
+        
         // Affichage mur + carré rouge dans fenêtre droite
-        rendererdroite = affichedroite(graphe, nbcol, nbligne, rendererdroite, wdroite, hdroite, posy, posx);
+        rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
         int cell_width = wdroite / nbcol;
         int cell_height = hdroite / nbligne;
 
