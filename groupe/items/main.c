@@ -509,7 +509,7 @@ int main()
         int base_speed_eau = 16;
         
         // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
-        float speed_multiplier = (fuel_boost_timer > 0) ? 0.5f : 1.0f; // Boost = vitesse 2x plus rapide (diviser par 2)
+        float speed_multiplier = (fuel_boost_timer > 0) ? 0.8f : 1.0f; // Boost = vitesse 2x plus rapide (diviser par 2)
         
         if (mur[mycar->x][mycar->y] & HERBE)
             speedcar = (int)(base_speed_herbe * speed_multiplier);
