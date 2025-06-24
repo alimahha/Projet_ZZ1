@@ -575,16 +575,21 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
                 return 45; // pilar partout sauf bas droite
         }
         break;
+        
     case 6: // mur haut + mur bas
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
             return 6; // ligne verticale sans pilar
-        } 
+        }
+        break;
+        
     case 9:  
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
             return 9; 
         }
+        break;
+        
     default:
         // Pour les autres combinaisons de murs, utiliser la valeur par défaut
         return val;
