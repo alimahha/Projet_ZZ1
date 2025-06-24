@@ -8,7 +8,6 @@ int main()
     // Génération du labyrinthe
     graphe_aretes *g = genere_graphe_laby(nbcol, nbligne);
     Kruskal_p(g, &g->nb_aretes, 0.3);
-    genere_graphe_aretes(g);
     int **mur = Creatematrix(g, nbcol, nbligne);
     ajouterPoidsTerrain(mur, nbligne, nbcol);
 
