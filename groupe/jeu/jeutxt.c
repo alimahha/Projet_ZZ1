@@ -7,8 +7,8 @@ int main()
 
     SDL_Window *window = SDL_CreateWindow("Jeu", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 100, 100, SDL_WINDOW_RESIZABLE);
 
-    int nbligne = 10;
-    int nbcol = 10;
+    int nbligne = 15;
+    int nbcol = 15;
     input_state inputs = {0, 0, 0, 0};
 
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
@@ -40,8 +40,7 @@ int main()
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     int *visited = NULL;
     ajouterPoidsTerrain(mur, nbligne, nbcol);
-
-    int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
+    int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y,  mycar->x, mycar->y, heuristique_manhattan, &visited);
     if (!path || path[eclaireur->x][eclaireur->y] < 0)
     {
         affiche_matrice(path, nbligne, nbcol);
@@ -51,7 +50,7 @@ int main()
 
     while (program_on)
     {
-        afficheMatriceUTF8(graphe, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
+        afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
         if (path)
         {
             // Libérer l'ancien chemin
@@ -125,14 +124,14 @@ int main()
         }
 
         // Mettre à jour les animations
-        update_animation(mycar);
-        update_animation(eclaireur);
+        update_animation(mycar,speedcar);
+        update_animation(eclaireur,speedeclaireur);
 
         // Gestion de la vitesse selon le terrain
         if (mur[eclaireur->x][eclaireur->y] & HERBE)
-            speedeclaireur = 32;
+            speedeclaireur = 4;
         else if (mur[eclaireur->x][eclaireur->y] & EAU)
-            speedeclaireur = 50;
+            speedeclaireur = 4;
         else
             speedeclaireur = 16;
 
@@ -171,7 +170,7 @@ int main()
                 start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
             }
         }
-        SDL_Delay(16);
+        SDL_Delay(100);
     }
 
     // Nettoyage final

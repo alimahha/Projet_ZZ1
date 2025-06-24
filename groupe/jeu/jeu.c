@@ -69,7 +69,7 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
 }
 
 // Fonction pour mettre à jour l'animation
-void update_animation(car *mycar)
+void update_animation(car *mycar,int vitesse)
 {
     if (!mycar->is_moving)
         return;
@@ -77,7 +77,7 @@ void update_animation(car *mycar)
     mycar->animation_frame++;
 
     // Interpolation linéaire entre position actuelle et destination
-    float progress = (float)mycar->animation_frame / (float)ANIMATION_FRAMES;
+    float progress = (float)mycar->animation_frame / (float)vitesse;
 
     mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
     mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
@@ -230,7 +230,7 @@ int play()
     }
 
     affiche_matrice(path, nbligne, nbcol);
-    afficheMatriceUTF8(graphe, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
+    afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
 
     while (program_on)
     {
@@ -316,8 +316,8 @@ int play()
         }
 
         // Mettre à jour les animations
-        update_animation(mycar);
-        update_animation(eclaireur);
+        update_animation(mycar,speedcar);
+        update_animation(eclaireur,speedeclaireur);
 
         // Gestion de la vitesse selon le terrain
         if (mur[eclaireur->x][eclaireur->y] & HERBE)

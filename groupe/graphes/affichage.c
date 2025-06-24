@@ -66,9 +66,8 @@ int ispilar(int **mur, int i, int j, int which)
     return 0;
 }
 
-void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1, int x2, int y2, int **path)
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, int x2, int y2, int **path)
 {
-    int **matrice = Creatematrix(g, nbcol, nbligne);
     printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
     for (int i = 0; i < nbligne; i++)
     {
@@ -187,23 +186,40 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1
             {
                 printf(" ");
             } // caractere au milieu a gauche
-
-            if (i == x1 && j == y1)
+            if (matrice[i][j]>=16)
             {
-                printf(" d "); // caractere au milieu
-            }
-            else if (i == x2 && j == y2)
-            {
-                printf(" s ");
-            }
-            else if (path[i][j] != -1)
-            {
-                printf(" . ");
+                if (matrice[i][j] & HERBE)printf("🍀");
+                else printf("💧");
             }
             else
             {
-                printf("   ");
+                printf(" ");
             }
+            if (i == x1 && j == y1)
+            {
+
+                printf("b"); // caractere au milieu
+            }
+            else if (i == x2 && j == y2)
+            {
+                printf("p");
+            }
+            else if (path[i][j] != -1)
+            {
+                printf(".");
+            }
+            else
+            {
+                printf(" ");
+            }
+            if ((matrice[i][j] & HERBE) || (matrice[i][j] & EAU))
+            {
+            }
+            else
+            {
+                printf(" ");
+            }
+
             if (matrice[i][j] & DROIT)
             {
                 printf("│");
@@ -326,7 +342,7 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
     int b = 0; // colonne du joueur
     int **path = getpath(matrice, nbligne, nbcol, a, b, a, b);
     // Affiche la position initiale
-    afficheMatriceUTF8(g, nbcol, nbligne, a, b, a, b, path);
+    afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b, path);
 
     while (1)
     {
@@ -378,7 +394,7 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 
         if (moved)
         {
-            afficheMatriceUTF8(g, nbcol, nbligne, a, b, a, b, path);
+            afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b, path);
         }
     }
 
@@ -635,6 +651,7 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
         {
             return 9;
         }
+        break;
     default:
         // Pour les autres combinaisons de murs, utiliser la valeur par défaut
         return val;
