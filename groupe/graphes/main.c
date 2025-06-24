@@ -60,7 +60,7 @@ int main()
     int x2 = 9;
     int y2 = 9;
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
-    Kruskal(graphe, &graphe->nb_aretes);
+    Kruskal_p(graphe, &graphe->nb_aretes,0.4);
     genere_graphe_aretes(graphe);
 
     SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 400, 400, SDL_WINDOW_RESIZABLE);
@@ -135,12 +135,15 @@ int main()
         int wtiles, htiles, wdroite, hdroite;
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
+        int offset[2]={0,0};
 
         // Affichage labyrinthe tuiles
         renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
-        
+        renderertiles = affichecar(nbcol,nbligne,renderertiles,wtiles,htiles,posx,posy,offset,current_car);
+        SDL_RenderPresent(renderertiles);
+
         // Affichage mur + carré rouge dans fenêtre droite
-        rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
+        rendererdroite = affichedroite(mur, path, nbcol, nbligne,rendererdroite, wdroite, hdroite);
         int cell_width = wdroite / nbcol;
         int cell_height = hdroite / nbligne;
 
