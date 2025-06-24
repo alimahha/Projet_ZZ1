@@ -1,85 +1,13 @@
 #include "Djikstra.h"
 #include <time.h>
 
-#define LARGEUR_FENETRE 600
-#define HAUTEUR_FENETRE 600
+#define LARGEUR_FENETRE 800
+#define HAUTEUR_FENETRE 800
 
-int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2, int y2)
-{
-    int current_x = x2, current_y = y2, step_number = 0;
-    int **dist = dijkstra(mur, nbligne, nbcol, x1, y1);
 
-    if (dist[x2][y2] == INF) {
-        for (int i = 0; i < nbligne; i++) free(dist[i]);
-        free(dist);
-        
-        int **path = malloc(nbligne * sizeof(int *));
-        for (int i = 0; i < nbligne; i++) {
-            path[i] = malloc(nbcol * sizeof(int));
-            for (int j = 0; j < nbcol; j++) path[i][j] = -1;
-        }
-        return path;
-    }
-
-    int **path = malloc(nbligne * sizeof(int *));
-    for (int i = 0; i < nbligne; i++) {
-        path[i] = malloc(nbcol * sizeof(int));
-        for (int j = 0; j < nbcol; j++) path[i][j] = -1;
-    }
-
-    path[current_x][current_y] = step_number;
-
-    while (!(current_x == x1 && current_y == y1)) {
-        int dx[] = {-1, 1, 0, 0};
-        int dy[] = {0, 0, -1, 1};
-        int murs_dir[] = {HAUT, BAS, GAUCHE, DROIT};
-        int found = 0;
-
-        for (int d = 0; d < 4; d++) {
-            int nx = current_x + dx[d];
-            int ny = current_y + dy[d];
-
-            if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol) {
-                if (!(mur[current_x][current_y] & murs_dir[d])) {
-                    int cout_vers_current = getPoids(mur[current_x][current_y]);
-                    
-                    if (dist[nx][ny] + cout_vers_current == dist[current_x][current_y]) {
-                        current_x = nx;
-                        current_y = ny;
-                        step_number++;
-                        path[current_x][current_y] = step_number;
-                        found = 1;
-                        break;
-                    }
-                }
-            }
-        }
-        if (!found) break;
-    }
-
-    int max_step = step_number;
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            if (path[i][j] != -1) path[i][j] = max_step - path[i][j];
-        }
-    }
-
-    for (int i = 0; i < nbligne; i++) free(dist[i]);
-    free(dist);
-    return path;
-}
-
-void copier_terrains(int **mur_source, int **mur_dest, int nbligne, int nbcol) {
-    for (int i = 0; i < nbligne; i++) {
-        for (int j = 0; j < nbcol; j++) {
-            mur_dest[i][j] |= mur_source[i][j] & (HERBE | EAU);
-        }
-    }
-}
-
-void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
-                         int x_start, int y_start, int x_dest, int y_dest,
-                         int pos_x, int pos_y, SDL_Renderer *renderer)
+// Fonction pour afficher le labyrinthe avec les distances et le chemin
+void afficher_dijkstra(int **mur, int **distances, int **chemin, int nbligne, int nbcol,
+                      int x_start, int y_start, int x_dest, int y_dest, SDL_Renderer *renderer)
 {
     int cell_w = LARGEUR_FENETRE / nbcol;
     int cell_h = HAUTEUR_FENETRE / nbligne;
@@ -88,180 +16,281 @@ void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     SDL_RenderClear(renderer);
     
-    // Grille
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    for (int i = 0; i <= nbligne; i++)
-        SDL_RenderDrawLine(renderer, 0, i * cell_h, LARGEUR_FENETRE, i * cell_h);
-    for (int j = 0; j <= nbcol; j++)
-        SDL_RenderDrawLine(renderer, j * cell_w, 0, j * cell_w, HAUTEUR_FENETRE);
-    
-    // Cases visitées (bleu clair)
-    SDL_SetRenderDrawColor(renderer, 173, 216, 230, 255);
+    // Coloration des cases selon le type de terrain
     for (int i = 0; i < nbligne; i++) {
         for (int j = 0; j < nbcol; j++) {
-            if (visite[i][j]) {
-                SDL_Rect r = {j * cell_w + 1, i * cell_h + 1, cell_w - 2, cell_h - 2};
-                SDL_RenderFillRect(renderer, &r);
+            SDL_Rect cell = {j * cell_w + 2, i * cell_h + 2, cell_w - 4, cell_h - 4};
+            
+            // Couleur selon le type de terrain
+            if (mur[i][j] & EAU) {
+                SDL_SetRenderDrawColor(renderer, 100, 150, 255, 255); // Bleu pour l'eau
+            } else if (mur[i][j] & HERBE) {
+                SDL_SetRenderDrawColor(renderer, 144, 238, 144, 255); // Vert clair pour l'herbe
+            } else {
+                SDL_SetRenderDrawColor(renderer, 245, 245, 220, 255); // Beige pour terrain normal
+            }
+            SDL_RenderFillRect(renderer, &cell);
+        }
+    }
+    
+    // Affichage du chemin optimal (en jaune)
+    if (chemin != NULL) {
+        SDL_SetRenderDrawColor(renderer, 255, 255, 0, 200); // Jaune semi-transparent
+        for (int i = 0; i < nbligne; i++) {
+            for (int j = 0; j < nbcol; j++) {
+                if (chemin[i][j] >= 0) {
+                    SDL_Rect cell = {j * cell_w + 5, i * cell_h + 5, cell_w - 10, cell_h - 10};
+                    SDL_RenderFillRect(renderer, &cell);
+                }
             }
         }
     }
     
     // Point de départ (vert)
-    SDL_SetRenderDrawColor(renderer, 0, 128, 0, 255);
-    SDL_Rect rs = {y_start * cell_w + 1, x_start * cell_h + 1, cell_w - 2, cell_h - 2};
-    SDL_RenderFillRect(renderer, &rs);
+    SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+    SDL_Rect start_rect = {y_start * cell_w + cell_w/4, x_start * cell_h + cell_h/4, 
+                          cell_w/2, cell_h/2};
+    SDL_RenderFillRect(renderer, &start_rect);
     
     // Destination (rouge)
     SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_Rect rd = {y_dest * cell_w + 1, x_dest * cell_h + 1, cell_w - 2, cell_h - 2};
-    SDL_RenderFillRect(renderer, &rd);
+    SDL_Rect dest_rect = {y_dest * cell_w + cell_w/4, x_dest * cell_h + cell_h/4, 
+                         cell_w/2, cell_h/2};
+    SDL_RenderFillRect(renderer, &dest_rect);
     
-    // Position actuelle (jaune)
-    SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255);
-    SDL_Rect rc = {pos_y * cell_w + cell_w/4, pos_x * cell_h + cell_h/4, cell_w/2, cell_h/2};
-    SDL_RenderFillRect(renderer, &rc);
-    
-    // Murs découverts
+    // Affichage des murs
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     for (int i = 0; i < nbligne; i++) {
         for (int j = 0; j < nbcol; j++) {
-            int x0 = j * cell_w, y0 = i * cell_h;
-            if (mur_connu[i][j] & GAUCHE)
-                drawline(renderer, x0, y0, x0, y0 + cell_h, 4);
-            if (mur_connu[i][j] & HAUT)
-                drawline(renderer, x0, y0, x0 + cell_w, y0, 4);
-            if (mur_connu[i][j] & BAS)
-                drawline(renderer, x0, y0 + cell_h, x0 + cell_w, y0 + cell_h, 4);
-            if (mur_connu[i][j] & DROIT)
-                drawline(renderer, x0 + cell_w, y0, x0 + cell_w, y0 + cell_h, 4);
+            int x0 = j * cell_w;
+            int y0 = i * cell_h;
+            
+            if (mur[i][j] & GAUCHE)
+                drawline(renderer, x0, y0, x0, y0 + cell_h, 3);
+            if (mur[i][j] & HAUT)
+                drawline(renderer, x0, y0, x0 + cell_w, y0, 3);
+            if (mur[i][j] & BAS)
+                drawline(renderer, x0, y0 + cell_h, x0 + cell_w, y0 + cell_h, 3);
+            if (mur[i][j] & DROIT)
+                drawline(renderer, x0 + cell_w, y0, x0 + cell_w, y0 + cell_h, 3);
         }
     }
+    
+    // Grille légère
+    SDL_SetRenderDrawColor(renderer, 200, 200, 200, 255);
+    for (int i = 0; i <= nbligne; i++)
+        SDL_RenderDrawLine(renderer, 0, i * cell_h, LARGEUR_FENETRE, i * cell_h);
+    for (int j = 0; j <= nbcol; j++)
+        SDL_RenderDrawLine(renderer, j * cell_w, 0, j * cell_w, HAUTEUR_FENETRE);
     
     SDL_RenderPresent(renderer);
 }
 
-int explorer_pour_chemin_optimal(int **mur_reel, int **mur_connu, int **visite,
-                                int nbligne, int nbcol, int x_dest, int y_dest,
-                                int *pos_x, int *pos_y)
-{
-    if (*pos_x == x_dest && *pos_y == y_dest) return 1;
-
-    int dx[4] = {-1, 1, 0, 0};
-    int dy[4] = {0, 0, -1, 1};
-    int murs_dir[4] = {HAUT, BAS, GAUCHE, DROIT};
-    int opp[4] = {BAS, HAUT, DROIT, GAUCHE};
-
-    int **path = chemin_dijkstra2(mur_connu, nbligne, nbcol, *pos_x, *pos_y, x_dest, y_dest);
+// Fonction pour afficher les informations dans la console
+void afficher_infos_dijkstra(int **distances, int **chemin, int nbligne, int nbcol, 
+                            int x_dest, int y_dest) {
+    printf("\n=== INFORMATIONS DIJKSTRA ===\n");
+    printf("Distance minimale vers la destination (%d,%d): %d\n", 
+           x_dest, y_dest, distances[x_dest][y_dest]);
     
-    if (path[x_dest][y_dest] == -1) {
-        for (int i = 0; i < nbligne; i++) free(path[i]);
-        free(path);
-        return -1;
+    if (distances[x_dest][y_dest] == INF) {
+        printf("Aucun chemin possible vers la destination!\n");
+        return;
     }
-
-    int current_step = path[*pos_x][*pos_y];
-    int next_step = current_step + 1;
-
-    for (int d = 0; d < 4; d++) {
-        int nx = *pos_x + dx[d];
-        int ny = *pos_y + dy[d];
-
-        if (nx < 0 || nx >= nbligne || ny < 0 || ny >= nbcol) continue;
-
-        if (path[nx][ny] == next_step) {
-            if (mur_reel[*pos_x][*pos_y] & murs_dir[d]) {
-                mur_connu[*pos_x][*pos_y] |= murs_dir[d];
-                mur_connu[nx][ny] |= opp[d];
-            } else {
-                *pos_x = nx;
-                *pos_y = ny;
-                visite[nx][ny] = 1;
-                for (int i = 0; i < nbligne; i++) free(path[i]);
-                free(path);
-                return 0;
+    
+    printf("\nChemin optimal:\n");
+    // Compter le nombre d'étapes
+    int nb_etapes = 0;
+    for (int i = 0; i < nbligne; i++) {
+        for (int j = 0; j < nbcol; j++) {
+            if (chemin[i][j] >= 0) {
+                nb_etapes++;
             }
-            break;
         }
     }
-
-    for (int i = 0; i < nbligne; i++) free(path[i]);
-    free(path);
-    return -1;
+    
+    // Afficher le chemin dans l'ordre
+    for (int etape = 0; etape < nb_etapes; etape++) {
+        for (int i = 0; i < nbligne; i++) {
+            for (int j = 0; j < nbcol; j++) {
+                if (chemin[i][j] == etape) {
+                    printf("Étape %d: (%d,%d)\n", etape, i, j);
+                    break;
+                }
+            }
+        }
+    }
+    printf("Nombre total d'étapes: %d\n", nb_etapes);
 }
 
-int main()
-{
+int main() {
     srand(time(NULL));
-    int nbligne = 20, nbcol = 20;
+    
+    // Paramètres du labyrinthe
+    int nbligne = 15, nbcol = 15;
+    
+    printf("Génération du labyrinthe %dx%d...\n", nbligne, nbcol);
     
     // Génération du labyrinthe
     graphe_aretes *g = genere_graphe_laby(nbcol, nbligne);
-    Kruskal_p(g, &g->nb_aretes, 0.3);
+    
+    // Appliquer Kruskal avec un seuil pour créer des murs
+    Kruskal_p(g, &g->nb_aretes, 0.4); // 40% des arêtes supprimées
+    
     genere_graphe_aretes(g);
     int **mur = Creatematrix(g, nbcol, nbligne);
+    
+    // Ajouter différents types de terrain
     ajouterPoidsTerrain(mur, nbligne, nbcol);
-
+    
+    // Points de départ et d'arrivée
     int x_start = 0, y_start = 0;
     int x_dest = nbligne - 1, y_dest = nbcol - 1;
-
-    // Initialisation des matrices
-    int **mur_connu = malloc(nbligne * sizeof(int *));
-    int **visite = malloc(nbligne * sizeof(int *));
-    for (int i = 0; i < nbligne; i++) {
-        mur_connu[i] = calloc(nbcol, sizeof(int));
-        visite[i] = calloc(nbcol, sizeof(int));
-    }
-
-    copier_terrains(mur, mur_connu, nbligne, nbcol);
-
+    
+    printf("Point de départ: (%d,%d)\n", x_start, y_start);
+    printf("Destination: (%d,%d)\n", x_dest, y_dest);
+    
+    // Calcul des distances avec Dijkstra
+    printf("\nCalcul des distances avec Dijkstra...\n");
+    int **distances = dijkstra(mur, nbligne, nbcol, x_start, y_start);
+    
+    // Calcul du chemin optimal
+    printf("Calcul du chemin optimal...\n");
+    int **chemin = chemin_dijkstra(mur, nbligne, nbcol, x_start, y_start, x_dest, y_dest);
+    
+    // Affichage des informations
+    afficher_infos_dijkstra(distances, chemin, nbligne, nbcol, x_dest, y_dest);
+    
     // Initialisation SDL
-    SDL_Init(SDL_INIT_VIDEO);
-    SDL_Window *window = SDL_CreateWindow("Exploration Labyrinthe",
-                                          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                          LARGEUR_FENETRE, HAUTEUR_FENETRE, SDL_WINDOW_SHOWN);
+    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+        printf("Erreur SDL_Init: %s\n", SDL_GetError());
+        return 1;
+    }
+    
+    SDL_Window *window = SDL_CreateWindow("Test Dijkstra - Chemin optimal",
+                                         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                         LARGEUR_FENETRE, HAUTEUR_FENETRE, SDL_WINDOW_SHOWN);
+    
+    if (!window) {
+        printf("Erreur création fenêtre: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+    
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
-
-    int pos_x = x_start, pos_y = y_start;
-    visite[x_start][y_start] = 1;
-
+    if (!renderer) {
+        printf("Erreur création renderer: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+    
+    printf("\nFenêtre SDL ouverte. Appuyez sur ESPACE pour recalculer, ESC pour quitter.\n");
+    printf("Légende des couleurs:\n");
+    printf("- Beige: Terrain normal (coût 1)\n");
+    printf("- Vert clair: Herbe (coût 2)\n");
+    printf("- Bleu: Eau (coût 5)\n");
+    printf("- Jaune: Chemin optimal\n");
+    printf("- Vert: Point de départ\n");
+    printf("- Rouge: Destination\n");
+    
     SDL_Event e;
     int running = 1;
-
+    
+    // Affichage initial
+    afficher_dijkstra(mur, distances, chemin, nbligne, nbcol, 
+                     x_start, y_start, x_dest, y_dest, renderer);
+    
     while (running) {
         while (SDL_PollEvent(&e)) {
-            if (e.type == SDL_QUIT) running = 0;
+            if (e.type == SDL_QUIT) {
+                running = 0;
+            } else if (e.type == SDL_KEYDOWN) {
+                switch (e.key.keysym.sym) {
+                    case SDLK_ESCAPE:
+                        running = 0;
+                        break;
+                        
+                    case SDLK_SPACE:
+                        // Régénérer le labyrinthe
+                        printf("\nRégénération du labyrinthe...\n");
+                        
+                        // Libération mémoire
+                        for (int i = 0; i < nbligne; i++) {
+                            free(mur[i]);
+                            free(distances[i]);
+                            free(chemin[i]);
+                        }
+                        free(mur);
+                        free(distances);
+                        free(chemin);
+                        libere_graphe_aretes(g);
+                        
+                        // Nouvelle génération
+                        g = genere_graphe_laby(nbcol, nbligne);
+                        Kruskal_p(g, &g->nb_aretes, 0.3 + (rand() % 30) / 100.0);
+                        genere_graphe_aretes(g);
+                        mur = Creatematrix(g, nbcol, nbligne);
+                        ajouterPoidsTerrain(mur, nbligne, nbcol);
+                        
+                        // Nouveau calcul
+                        distances = dijkstra(mur, nbligne, nbcol, x_start, y_start);
+                        chemin = chemin_dijkstra(mur, nbligne, nbcol, x_start, y_start, x_dest, y_dest);
+                        
+                        afficher_infos_dijkstra(distances, chemin, nbligne, nbcol, x_dest, y_dest);
+                        break;
+                        
+                    case SDLK_r:
+                        // Nouveau calcul avec points aléatoires
+                        x_start = rand() % nbligne;
+                        y_start = rand() % nbcol;
+                        x_dest = rand() % nbligne;
+                        y_dest = rand() % nbcol;
+                        
+                        printf("\nNouveaux points: départ (%d,%d), destination (%d,%d)\n", 
+                               x_start, y_start, x_dest, y_dest);
+                        
+                        // Libération et recalcul
+                        for (int i = 0; i < nbligne; i++) {
+                            free(distances[i]);
+                            free(chemin[i]);
+                        }
+                        free(distances);
+                        free(chemin);
+                        
+                        distances = dijkstra(mur, nbligne, nbcol, x_start, y_start);
+                        chemin = chemin_dijkstra(mur, nbligne, nbcol, x_start, y_start, x_dest, y_dest);
+                        
+                        afficher_infos_dijkstra(distances, chemin, nbligne, nbcol, x_dest, y_dest);
+                        break;
+                }
+            }
         }
-
-        // Redémarrer si destination atteinte
-        if (pos_x == x_dest && pos_y == y_dest) {
-            pos_x = x_start;
-            pos_y = y_start;
-            visite[x_start][y_start] = 1;
-        }
-
-        explorer_pour_chemin_optimal(mur, mur_connu, visite, nbligne, nbcol,
-                                    x_dest, y_dest, &pos_x, &pos_y);
-
-        afficher_exploration(mur_connu, visite, nbligne, nbcol,
-                           x_start, y_start, x_dest, y_dest,
-                           pos_x, pos_y, renderer);
-
-        SDL_Delay(200);
+        
+        // Affichage continu
+        afficher_dijkstra(mur, distances, chemin, nbligne, nbcol, 
+                         x_start, y_start, x_dest, y_dest, renderer);
+        
+        SDL_Delay(50); // Délai pour éviter une consommation CPU excessive
     }
-
-    // Nettoyage
+    
+    // Nettoyage final
+    printf("\nNettoyage et fermeture...\n");
+    
     for (int i = 0; i < nbligne; i++) {
         free(mur[i]);
-        free(mur_connu[i]);
-        free(visite[i]);
+        free(distances[i]);
+        free(chemin[i]);
     }
     free(mur);
-    free(mur_connu);
-    free(visite);
+    free(distances);
+    free(chemin);
     libere_graphe_aretes(g);
-
+    
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
+    
+    printf("Programme terminé.\n");
     return 0;
 }
