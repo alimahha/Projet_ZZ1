@@ -1,43 +1,4 @@
-#include <stdlib.h>
-#include <time.h>
-#include <stdio.h>
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
-
-#include "../graphes/partition.h"
-#include "../graphes/graphe_adjacence.h"
-#include "../graphes/graphe_aretes.h"
-#include "../graphes/affichage.h"
-#include "../parcoursgraphe/bfs.h"
-#include "../parcoursgraphe/a_star.h"
-
-#define ANIMATION_FRAMES 5 // Réduction du nombre de frames pour plus de réactivité
-
-typedef struct
-{
-    int x;
-    int y;
-    int orientation; // 0 -> Nord / 1 -> Ouest / 2 -> Sud / 3 -> Est
-    
-    // Système d'animation
-    int is_moving;           // 1 si en mouvement, 0 si statique
-    int target_x, target_y;  // Destination de l'animation
-    int animation_frame;     // Frame actuelle de l'animation (0 à ANIMATION_FRAMES)
-    
-    // Position d'affichage interpolée
-    float display_x, display_y;
-    
-    int speed;
-} car;
-
-// Structure pour gérer l'état des touches
-typedef struct {
-    int up_pressed;
-    int down_pressed;
-    int left_pressed;
-    int right_pressed;
-} input_state;
-
+#include "jeu.h"
 // Fonction pour vérifier si un mouvement est possible
 int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol)
 {
@@ -45,16 +6,20 @@ int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int 
     switch (direction)
     {
     case 0: // Nord (haut)
-        if (from_x <= 0) return 0;
+        if (from_x <= 0)
+            return 0;
         return !(mur[from_x][from_y] & HAUT);
     case 1: // Ouest (gauche)
-        if (from_y <= 0) return 0;
+        if (from_y <= 0)
+            return 0;
         return !(mur[from_x][from_y] & GAUCHE);
     case 2: // Sud (bas)
-        if (from_x >= nbligne - 1) return 0;
+        if (from_x >= nbligne - 1)
+            return 0;
         return !(mur[from_x][from_y] & BAS);
     case 3: // Est (droite)
-        if (from_y >= nbcol - 1) return 0;
+        if (from_y >= nbcol - 1)
+            return 0;
         return !(mur[from_x][from_y] & DROIT);
     }
     return 0;
@@ -64,15 +29,18 @@ int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int 
 void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
 {
     // Ne pas démarrer un nouveau mouvement si déjà en cours
-    if (mycar->is_moving) return;
-    
-    // Vérifier si le mouvement est possible
-    if (!can_move(mur, mycar->x, mycar->y, direction, nbligne, nbcol)) return;
-    
+    if (mycar->is_moving)
+        return;
+
+    if (!can_move(mur, mycar->x, mycar->y, direction, nbligne, nbcol))
+    {
+        return;
+    }
+
     // Définir la destination
     mycar->target_x = mycar->x;
     mycar->target_y = mycar->y;
-    
+
     switch (direction)
     {
     case 0: // Nord
@@ -92,28 +60,28 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
         mycar->orientation = 3;
         break;
     }
-    
+
     // Démarrer l'animation
     mycar->is_moving = 1;
     mycar->animation_frame = 0;
     mycar->display_x = (float)mycar->x;
     mycar->display_y = (float)mycar->y;
-    
 }
 
 // Fonction pour mettre à jour l'animation
 void update_animation(car *mycar)
 {
-    if (!mycar->is_moving) return;
-    
+    if (!mycar->is_moving)
+        return;
+
     mycar->animation_frame++;
-    
+
     // Interpolation linéaire entre position actuelle et destination
     float progress = (float)mycar->animation_frame / (float)ANIMATION_FRAMES;
-    
+
     mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
     mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
-    
+
     // Animation terminée ?
     if (mycar->animation_frame >= ANIMATION_FRAMES)
     {
@@ -123,8 +91,6 @@ void update_animation(car *mycar)
         mycar->display_y = (float)mycar->y;
         mycar->is_moving = 0;
         mycar->animation_frame = 0;
-        
-        
     }
 }
 
@@ -149,83 +115,70 @@ SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer
         center_x - car_width / 2,
         center_y - car_height / 2,
         car_width,
-        car_height
-    };
+        car_height};
 
     SDL_RenderCopy(renderer, texture, NULL, &dest_rect);
     return renderer;
 }
-
-// Fonction pour afficher un point sur la fenêtre de droite
 void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite, int nbcol, int nbligne)
 {
     int cell_w = wdroite / nbcol;
     int cell_h = hdroite / nbligne;
-    
+
     // Position avec animation
     int car_display_x = (int)(mycar->display_y * cell_w + cell_w / 2);
     int car_display_y = (int)(mycar->display_x * cell_h + cell_h / 2);
-    
+
     // Dessiner un petit carré bleu pour la voiture
     SDL_Rect car_rect = {
         car_display_x - 3,
         car_display_y - 3,
         6,
-        6
-    };
-    
+        6};
+
     // Couleur différente selon l'état
-    if (mycar->is_moving) {
+    if (mycar->is_moving)
+    {
         SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255); // Orange si en mouvement
-    } else {
+    }
+    else
+    {
         SDL_SetRenderDrawColor(renderer, 0, 100, 255, 255); // Bleu si statique
     }
-    
+
     SDL_RenderFillRect(renderer, &car_rect);
 }
 
-void affiche_matrice(int **matrice, int nbligne, int nbcol)
-{
-    for (int i = 0; i < nbligne; i++)
-    {
-        for (int j = 0; j < nbcol; j++)
-        {
-            printf("%3d ", matrice[i][j]);
-        }
-        printf("\n");
-    }
-}
-
-int main()
+int play()
 {
     SDL_Init(SDL_INIT_VIDEO);
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
-    
+
     int nbligne = 15;
     int nbcol = 15;
-    
+
     // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
-    
+
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
     Kruskal_p(graphe, &graphe->nb_aretes, 0.5);
     genere_graphe_aretes(graphe);
-    
+
     SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
     if (!windowtiles)
     {
         fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
-    
+
     SDL_Renderer *renderertiles = SDL_CreateRenderer(windowtiles, -1, SDL_RENDERER_SOFTWARE);
     if (!renderertiles)
     {
         fprintf(stderr, "Erreur création renderertiles : %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
-    
+
     SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_SOFTWARE);
     if (!rendererdroite)
@@ -263,11 +216,11 @@ int main()
     SDL_Event event;
     int speedeclaireur = 16;
     int speedcar = 16;
-    
+
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     int *visited = NULL;
     ajouterPoidsTerrain(mur, nbligne, nbcol);
-    
+
     int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
     if (!path || path[eclaireur->x][eclaireur->y] < 0)
     {
@@ -275,7 +228,7 @@ int main()
         printf("\n %d\n", path[eclaireur->x][eclaireur->y]);
         return EXIT_FAILURE;
     }
-    
+
     affiche_matrice(path, nbligne, nbcol);
     afficheMatriceUTF8(graphe, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
 
@@ -286,10 +239,13 @@ int main()
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
         // Mettre à jour le chemin si nécessaire
-        if (!mycar->is_moving && !eclaireur->is_moving) {
-            if (path) {
+        if (!mycar->is_moving && !eclaireur->is_moving)
+        {
+            if (path)
+            {
                 // Libérer l'ancien chemin
-                for (int i = 0; i < nbligne; i++) {
+                for (int i = 0; i < nbligne; i++)
+                {
                     free(path[i]);
                 }
                 free(path);
@@ -412,13 +368,13 @@ int main()
 
         // Afficher les voitures avec animation
         renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                          eclaireur, cartexture[eclaireur->orientation]);
+                                            eclaireur, cartexture[eclaireur->orientation]);
         renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                          mycar, cartexture[mycar->orientation]);
+                                            mycar, cartexture[mycar->orientation]);
 
         // Affichage fenêtre droite
         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
-        
+
         // Dessiner les points des voitures
         draw_car_point(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne);
         draw_car_point(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne);
@@ -429,13 +385,16 @@ int main()
     }
 
     // Nettoyage final
-    if (path) {
-        for (int i = 0; i < nbligne; i++) {
+    if (path)
+    {
+        for (int i = 0; i < nbligne; i++)
+        {
             free(path[i]);
         }
         free(path);
     }
-    if (visited) {
+    if (visited)
+    {
         free(visited);
     }
 

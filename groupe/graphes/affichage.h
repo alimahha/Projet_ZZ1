@@ -8,6 +8,7 @@
 #include <time.h>
 
 #include "graphe_aretes.h"
+#include "../jeu/jeu.h"
 // Définition des directions (murs)
 #define HAUT 2
 #define BAS 4
@@ -32,5 +33,5 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol);
 void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickness);
 SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,
                              int startx, int starty, int endx, int endy, int **path);
-
+void affiche_matrice(int **matrice, int nbligne, int nbcol);
 #endif 

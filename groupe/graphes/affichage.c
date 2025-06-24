@@ -46,6 +46,26 @@ void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne)
     }
 }
 
+int ispilar(int **mur, int i, int j, int which)
+{ // on verifie si on affiche " " ou un coin selon si c'est un pilar ou non
+    switch (which)
+    {
+    case 0: // cas ou on doit print un ┌ en bas a droite d'une case
+        return !(mur[i][j + 1] & BAS) && !(mur[i + 1][j] & DROIT);
+        break;
+    case 1: // cas ou on doit print un ┐ en bas a gauche d'une case
+        return !(mur[i][j - 1] & BAS) && !(mur[i + 1][j] & GAUCHE);
+        break;
+    case 2: // cas ou on doit print un ┘ en haut a gauche d'une case
+        return !(mur[i][j - 1] & HAUT) && !(mur[i - 1][j] & GAUCHE);
+        break;
+    case 3:
+        return !(mur[i][j + 1] & HAUT) && !(mur[i - 1][j] & DROIT);
+        break;
+    }
+    return 0;
+}
+
 void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1, int x2, int y2, int **path)
 {
     int **matrice = Creatematrix(g, nbcol, nbligne);
@@ -87,7 +107,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1
                     }
                     else
                     {
-                        printf("┘");
+                        if (ispilar(matrice, i, j, 2))
+                        {
+                            printf(" ");
+                        }
+                        else
+                        {
+                            printf("┘");
+                        }
                     }
                 }
             } // Premier caractere en haut a gauche de la case
@@ -135,7 +162,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1
                     }
                     else
                     {
-                        printf("└");
+                        if (ispilar(matrice, i, j, 3))
+                        {
+                            printf(" ");
+                        }
+                        else
+                        {
+                            printf("└");
+                        }
                     }
                 }
             }
@@ -216,7 +250,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1
                     }
                     else
                     {
-                        printf("┐");
+                        if (ispilar(matrice, i, j, 1))
+                        {
+                            printf(" ");
+                        }
+                        else
+                        {
+                            printf("┐");
+                        }
                     }
                 }
             } // caractere en bas a gauche
@@ -260,7 +301,14 @@ void afficheMatriceUTF8(graphe_aretes *g, int nbcol, int nbligne, int x1, int y1
                     }
                     else
                     {
-                        printf("┌");
+                        if (ispilar(matrice, i, j, 0))
+                        {
+                            printf(" ");
+                        }
+                        else
+                        {
+                            printf("┌");
+                        }
                     }
                 }
             } // caractere en bas a droite
@@ -575,7 +623,7 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
                 return 45; // pilar partout sauf bas droite
         }
         break;
-        
+
     case 6: // mur haut + mur bas
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
@@ -843,4 +891,16 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
     free(tab);
 
     return renderer;
+}
+
+void affiche_matrice(int **matrice, int nbligne, int nbcol)
+{
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            printf("%3d ", matrice[i][j]);
+        }
+        printf("\n");
+    }
 }
