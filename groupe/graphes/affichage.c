@@ -611,7 +611,6 @@ SDL_Renderer *afficheSDL(int **tab, int nbcol, int nbligne, SDL_Renderer *render
     SDL_Rect *tabrect = getrect();
     int tile_width = w / nbcol;
     int tile_height = h / nbligne;
-    affichemat(tab, nbcol, nbligne);
     // Clear le renderer
     SDL_RenderClear(renderer);
 
