@@ -575,16 +575,21 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
                 return 45; // pilar partout sauf bas droite
         }
         break;
+        
     case 6: // mur haut + mur bas
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
             return 6; // ligne verticale sans pilar
         }
+        break;
+
     case 9:
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
             return 9;
         }
+        break;
+        
     default:
         // Pour les autres combinaisons de murs, utiliser la valeur par défaut
         return val;
@@ -796,15 +801,15 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
 
             if ((i == startx && j == starty) || (i == endx && j == endy))
             {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // ✅ Départ ou arrivée : bleu
+                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);
             }
             else if (path != NULL && path[i][j] != -1)
             {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // ✅ Chemin : noir
+                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
             }
             else
             {
-                SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // ✅ Fond : rouge
+                SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
             }
 
             SDL_RenderFillRect(renderer, &rect);
@@ -812,7 +817,7 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
     }
 
     // Dessin des murs en blanc
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // ✅ Murs : blanc
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
