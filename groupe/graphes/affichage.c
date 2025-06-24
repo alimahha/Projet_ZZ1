@@ -401,7 +401,7 @@ SDL_Rect *getrect()
     r[45] = (SDL_Rect){153, 153, 16, 16}; // pilar partout sauf basdroit
     r[46] = (SDL_Rect){170, 119, 16, 16}; // pilar partout sauf basgauche
 
-    r[47] = (SDL_Rect){68, 85, 16, 16}; // herbe
+    r[47] = (SDL_Rect){68, 85, 16, 16};  // herbe
     r[48] = (SDL_Rect){119, 68, 16, 16}; // eau
     return r;
 }
@@ -582,11 +582,11 @@ int choose(int **matrix, int nbcol, int nbligne, int i, int j)
             return 6; // ligne verticale sans pilar
         }
         break;
-        
-    case 9:  
+
+    case 9:
         if (!has_pilar_hd && !has_pilar_bd && !has_pilar_hg && !has_pilar_bg)
         {
-            return 9; 
+            return 9;
         }
         break;
         
@@ -610,39 +610,13 @@ void affichemat(int **matrice, int nbligne, int nbcol)
         printf("\n");
     }
 }
-SDL_Renderer *afficheSDL(int **tab, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
+SDL_Renderer *affichecar(int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h, int car_x, int car_y, int offset[2], SDL_Texture *current_car)
 {
-    SDL_Texture *map = IMG_LoadTexture(renderer, "tilemap.png");
-    SDL_Rect *tabrect = getrect();
-    int tile_width = w / nbcol;
-    int tile_height = h / nbligne;
-    // Clear le renderer
-    SDL_RenderClear(renderer);
-
-    // Dessin du labyrinthe (tiles)
-    for (int i = 0; i < nbligne; i++)
-    {
-        for (int j = 0; j < nbcol; j++)
-        {
-            SDL_Rect dest = {
-                .x = j * tile_width,
-                .y = i * tile_height,
-                .w = tile_width,
-                .h = tile_height};
-            int k = choose(tab, nbcol, nbligne, i, j);
-            SDL_RenderCopy(renderer, map, &tabrect[k], &dest);
-            if (tab[i][j] & HERBE)
-            {
-                SDL_RenderCopy(renderer, map, &tabrect[47], &dest);
-            }else if(tab[i][j] & EAU){
-                SDL_RenderCopy(renderer, map, &tabrect[48], &dest);
-            }
-        }
-    }
-
     // Taille et position de la voiture
     float scale = 0.001 * w / nbcol + h / nbligne * 0.001;
     int tex_w, tex_h;
+    int tile_width = w / nbcol;
+    int tile_height = h / nbligne;
     SDL_QueryTexture(current_car, NULL, NULL, &tex_w, &tex_h);
     int car_w = (int)(tex_w * scale);
     int car_h = (int)(tex_h * scale);
@@ -658,12 +632,42 @@ SDL_Renderer *afficheSDL(int **tab, int nbcol, int nbligne, SDL_Renderer *render
         .h = car_h};
 
     SDL_RenderCopy(renderer, current_car, NULL, &car_rect);
-    SDL_RenderPresent(renderer);
+    return renderer;
+}
 
+SDL_Renderer *afficheSDL(int **tab, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h)
+{
+    SDL_Texture *map = IMG_LoadTexture(renderer, "../graphes/tilemap.png");
+    SDL_Rect *tabrect = getrect();
+    int tile_width = w / nbcol;
+    int tile_height = h / nbligne;
+    // Clear le renderer
+    SDL_RenderClear(renderer);
+    // Dessin du labyrinthe (tiles)
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            SDL_Rect dest = {
+                .x = j * tile_width,
+                .y = i * tile_height,
+                .w = tile_width,
+                .h = tile_height};
+            int k = choose(tab, nbcol, nbligne, i, j);
+            SDL_RenderCopy(renderer, map, &tabrect[k], &dest);
+            if (tab[i][j] & HERBE)
+            {
+                SDL_RenderCopy(renderer, map, &tabrect[47], &dest);
+            }
+            else if (tab[i][j] & EAU)
+            {
+                SDL_RenderCopy(renderer, map, &tabrect[48], &dest);
+            }
+        }
+    }
     // Libérations
     free(tabrect);
     SDL_DestroyTexture(map);
-
     return renderer;
 }
 
@@ -797,15 +801,15 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
 
             if ((i == startx && j == starty) || (i == endx && j == endy))
             {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // ✅ Départ ou arrivée : bleu
+                SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255);
             }
             else if (path != NULL && path[i][j] != -1)
             {
-                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255); // ✅ Chemin : noir
+                SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
             }
             else
             {
-                SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // ✅ Fond : rouge
+                SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
             }
 
             SDL_RenderFillRect(renderer, &rect);
@@ -813,7 +817,7 @@ SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SD
     }
 
     // Dessin des murs en blanc
-    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // ✅ Murs : blanc
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     for (int i = 0; i < nbligne; i++)
     {
         for (int j = 0; j < nbcol; j++)
