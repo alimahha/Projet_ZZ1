@@ -105,7 +105,7 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
 }
 
 // Fonction pour mettre à jour l'animation
-void update_animation(car *mycar, int vitesse)
+void update_animation_game(car *mycar, int vitesse)
 {
     if (!mycar->is_moving)
         return;
@@ -648,16 +648,16 @@ int main()
         }
 
         // Mettre à jour les animations
-        update_animation(mycar, speedcar);
+        update_animation_game(mycar, speedcar);
 
         // Les éclaireurs ne bougent que s'ils ne sont pas immobilisés
         if (eclaireur1_stun_timer <= 0)
         {
-            update_animation(eclaireur1, speedeclaireur1);
+            update_animation_game(eclaireur1, speedeclaireur1);
         }
         if (eclaireur2_stun_timer <= 0)
         {
-            update_animation(eclaireur2, speedeclaireur2);
+            update_animation_game(eclaireur2, speedeclaireur2);
         }
 
         // Vérifier la collecte d'objets avec effets visuels
