@@ -393,17 +393,17 @@ int main()
 
     // Chargement textures éclaireur 1 (véhicule militaire ou différent)
     SDL_Texture *eclaireur1_texture[4];
-    eclaireur1_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
-    eclaireur1_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
-    eclaireur1_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
-    eclaireur1_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
+    eclaireur1_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north1.png");
+    eclaireur1_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west1.png");
+    eclaireur1_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south1.png");
+    eclaireur1_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east1.png");
 
     // Chargement textures éclaireur 2 (véhicule civil ou différent)
     SDL_Texture *eclaireur2_texture[4];
-    eclaireur2_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
-    eclaireur2_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
-    eclaireur2_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
-    eclaireur2_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
+    eclaireur2_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north2.png");
+    eclaireur2_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west2.png");
+    eclaireur2_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south2.png");
+    eclaireur2_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east2.png");
 
     // Chargement textures objets
     SDL_Texture *bidon_texture = IMG_LoadTexture(renderertiles, "../graphes/bidon.png");
