@@ -283,7 +283,7 @@ int explorer_une_iteration(int **mur_reel, int **mur_connu, int **visite,
                 if (dx[d] == -1) direction = 0;      // Nord
                 else if (dx[d] == 1) direction = 2;  // Sud  
                 else if (dy[d] == -1) direction = 1; // Ouest
-                else if (dy[d] == 1) direction = 3;  // Est
+                else direction = 3;  // Est
                 
                 // Démarrer l'animation de mouvement
                 start_move(mycar, direction, mur_reel, nbligne, nbcol);

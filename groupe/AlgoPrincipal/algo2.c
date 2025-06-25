@@ -260,3 +260,23 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
     }
     SDL_RenderPresent(renderer);
 }
+
+
+int effectuer_mouvement_voiture(int **mur_reel, int **mur_connu, int **visite,
+                                int **compteur_traversees, struct bst **O,
+                                int nbligne, int nbcol, int x_dest, int y_dest,
+                                int *pos_x, int *pos_y, SDL_Renderer *renderer)
+{
+    if (*pos_x == x_dest && *pos_y == y_dest)
+        return 1;
+
+    // Effectue un pas d'exploration adapté
+    int res = dfs_adapte_exploration_abr(mur_reel, mur_connu, visite,
+                                         compteur_traversees, O,
+                                         nbligne, nbcol, x_dest, y_dest,
+                                         pos_x, pos_y, NULL);
+    // 1 : destination atteinte (terminé)
+    // 0 : mouvement effectué
+    // -1 : bloqué (aucun chemin possible)
+    return res;
+}

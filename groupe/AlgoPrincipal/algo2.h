@@ -28,5 +28,8 @@ void afficher_exploration_avec_compteur(int **mur_connu, int **visite, int **com
                                         int nbligne, int nbcol, int x_start, int y_start,
                                         int x_dest, int y_dest, int pos_x, int pos_y,
                                         SDL_Renderer *renderer);
-
+int effectuer_mouvement_voiture(int **mur_reel, int **mur_connu, int **visite,
+                                int **compteur_traversees, struct bst **O,
+                                int nbligne, int nbcol, int x_dest, int y_dest,
+                                int *pos_x, int *pos_y);
 #endif

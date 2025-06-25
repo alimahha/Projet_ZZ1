@@ -149,7 +149,7 @@ void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite
     SDL_RenderFillRect(renderer, &car_rect);
 }
 
-int main()
+int play()
 {
     SDL_Init(SDL_INIT_VIDEO);
     IMG_Init(IMG_INIT_PNG);
