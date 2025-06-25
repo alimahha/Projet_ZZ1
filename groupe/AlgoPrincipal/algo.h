@@ -13,5 +13,8 @@ void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
 int explorer_pour_chemin_optimal(int **mur_reel, int **mur_connu, int **visite,
                                  int nbligne, int nbcol, int x_dest, int y_dest,
                                  int *pos_x, int *pos_y);
+int explorer_une_iteration(int **mur_reel, int **mur_connu, int **visite,
+                          int nbligne, int nbcol, int x_dest, int y_dest,
+                          car *mycar);
 
 #endif
