@@ -13,11 +13,12 @@
 #include "../parcoursgraphe/a_star.h"
 #include "../Transformation/complexes.h" // Pour les transformations visuelles
 
-// Structure pour les objets ramassables
+// Structure pour les objets ramassables avec type
 typedef struct {
     int x, y;          // Position de l'objet
     int active;        // 1 si l'objet est présent, 0 s'il a été ramassé
     SDL_Texture *texture; // Texture de l'objet
+    int type;          // 0=banque, 1=drapeau, 2=objet collectible
 } Item;
 
 // Fonction pour capturer le rendu actuel en surface
@@ -128,17 +129,22 @@ void update_animation(car *mycar, int vitesse)
 }
 
 // Fonction pour initialiser un objet à une position aléatoire
-void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **mur)
+void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **mur, int item_type)
 {
+    (void)mur; // Éviter le warning de paramètre non utilisé
+    
     do {
         item->x = rand() % nbligne;
         item->y = rand() % nbcol;
     } while ((item->x == 0 && item->y == 0) || // Éviter la position de départ du joueur
              (item->x == nbligne-1 && item->y == nbcol-1) || // Éviter la position de départ de l'éclaireur 1
-             (item->x == 0 && item->y == nbcol-1)); // Éviter la position de départ de l'éclaireur 2
+             (item->x == 0 && item->y == nbcol-1) || // Éviter la position de départ de l'éclaireur 2
+             (item->x == 0 && item->y == 1) || // Éviter la banque1
+             (item->x == 1 && item->y == 0)); // Éviter la banque2
     
     item->active = 1;
     item->texture = texture;
+    item->type = item_type;
 }
 
 // Fonction pour vérifier et ramasser un objet
@@ -152,7 +158,7 @@ int collect_item(Item *item, car *mycar)
     return 0; // Pas d'objet ramassé
 }
 
-// Fonction pour afficher un objet
+// Fonction pour afficher un objet avec tailles différentes selon le type
 void render_item(Item *item, SDL_Renderer *renderer, int nbcol, int nbligne, int window_width, int window_height)
 {
     if (!item->active)
@@ -164,9 +170,27 @@ void render_item(Item *item, SDL_Renderer *renderer, int nbcol, int nbligne, int
     int center_x = item->y * cell_width + cell_width / 2;
     int center_y = item->x * cell_height + cell_height / 2;
 
-    // Taille de l'objet (plus petit que la voiture)
-    int item_width = cell_width / 3;
-    int item_height = cell_height / 3;
+    // Taille de l'objet selon le type
+    int item_width, item_height;
+    
+    switch (item->type)
+    {
+        case 0: // Banques - plus grandes (80% de la cellule)
+            item_width = (int)(cell_width * 0.8);
+            item_height = (int)(cell_height * 0.8);
+            break;
+            
+        case 1: // Drapeaux - taille moyenne (50% de la cellule)
+            item_width = cell_width / 2;
+            item_height = cell_height / 2;
+            break;
+            
+        case 2: // Objets collectibles - plus petits (33% de la cellule)
+        default:
+            item_width = cell_width / 3;
+            item_height = cell_height / 3;
+            break;
+    }
 
     SDL_Rect dest_rect = {
         center_x - item_width / 2,
@@ -344,7 +368,6 @@ int main()
     
     // Variables pour les effets visuels
     SDL_Surface *original_surface = NULL;
-    SDL_Surface *effect_surface = NULL;
     SDL_Texture *effect_texture = NULL;
     int visual_effect_timer = 0;
     int visual_effect_duration = 180; // 3 secondes à 60fps
@@ -408,6 +431,14 @@ int main()
     // Chargement textures objets
     SDL_Texture *bidon_texture = IMG_LoadTexture(renderertiles, "../graphes/bidon.png");
     SDL_Texture *cadenas_texture = IMG_LoadTexture(renderertiles, "../graphes/cadenas.png");
+    
+    // Chargement textures drapeaux pour marquer les positions de spawn des éclaireurs
+    SDL_Texture *flag1_texture = IMG_LoadTexture(renderertiles, "../graphes/flag1.png");
+    SDL_Texture *flag2_texture = IMG_LoadTexture(renderertiles, "../graphes/flag2.png");
+    
+    // Chargement textures banques (destinations des éclaireurs)
+    SDL_Texture *banque1_texture = IMG_LoadTexture(renderertiles, "../graphes/banque1.png");
+    SDL_Texture *banque2_texture = IMG_LoadTexture(renderertiles, "../graphes/banque2.png");
 
     // Initialisation de l'éclaireur 1 (coin bas-droite)
     car *eclaireur1 = malloc(sizeof(car));
@@ -439,17 +470,51 @@ int main()
     mycar->is_moving = 0;
     mycar->animation_frame = 0;
 
-    // Initialisation des objets
+    // Initialisation des objets drapeaux pour marquer les spawns
+    Item flag1, flag2;
+    
+    // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
+    flag1.x = nbligne - 1;
+    flag1.y = nbcol - 1;
+    flag1.active = 1;
+    flag1.texture = flag1_texture;
+    flag1.type = 1; // Type drapeau
+    
+    // Flag2 à la position de spawn de l'éclaireur 2 (coin haut-droite)
+    flag2.x = 0;
+    flag2.y = nbcol - 1;
+    flag2.active = 1;
+    flag2.texture = flag2_texture;
+    flag2.type = 1; // Type drapeau
+    
+    // Initialisation des banques (destinations des éclaireurs)
+    Item banque1, banque2;
+    
+    // Banque1 à côté du spawn du joueur (coin haut-gauche) - destination de l'éclaireur 1
+    banque1.x = 0;
+    banque1.y = 1; // Une case à droite du joueur
+    banque1.active = 1;
+    banque1.texture = banque1_texture;
+    banque1.type = 0; // Type banque
+    
+    // Banque2 à côté du spawn du joueur (coin haut-gauche) - destination de l'éclaireur 2  
+    banque2.x = 1; // Une case en bas du joueur
+    banque2.y = 0;
+    banque2.active = 1;
+    banque2.texture = banque2_texture;
+    banque2.type = 0; // Type banque
+
+    // Initialisation des objets collectibles
     Item bidon, cadenas;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     ajouterPoidsTerrain(mur, nbligne, nbcol);
     
-    init_item(&bidon, bidon_texture, nbligne, nbcol, mur);
-    init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur);
+    init_item(&bidon, bidon_texture, nbligne, nbcol, mur, 2); // Type objet collectible
+    init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur, 2); // Type objet collectible
     
     // S'assurer que les deux objets ne sont pas au même endroit
     while (bidon.x == cadenas.x && bidon.y == cadenas.y) {
-        init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur);
+        init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur, 2);
     }
 
     SDL_bool program_on = SDL_TRUE;
@@ -458,11 +523,11 @@ int main()
     int speedeclaireur2 = 18; // ACCÉLÉRÉ : était 35, maintenant 18 (plus rapide)
     int speedcar = 16;
 
-    // Calcul des chemins pour les deux éclaireurs
+    // Calcul des chemins pour les deux éclaireurs vers leurs banques respectives
     int *visited1 = NULL;
     int *visited2 = NULL;
-    int **path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, mycar->x, mycar->y, heuristique_manhattan, &visited1);
-    int **path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, mycar->x, mycar->y, heuristique_manhattan, &visited2);
+    int **path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, banque1.x, banque1.y, heuristique_manhattan, &visited1);
+    int **path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, banque2.x, banque2.y, heuristique_manhattan, &visited2);
 
     if (!path1 || path1[eclaireur1->x][eclaireur1->y] < 0 || !path2 || path2[eclaireur2->x][eclaireur2->y] < 0)
     {
@@ -472,8 +537,8 @@ int main()
 
     printf("Bidon placé en (%d, %d)\n", bidon.x, bidon.y);
     printf("Cadenas placé en (%d, %d)\n", cadenas.x, cadenas.y);
-    printf("Éclaireur 1 en (%d, %d)\n", eclaireur1->x, eclaireur1->y);
-    printf("Éclaireur 2 en (%d, %d)\n", eclaireur2->x, eclaireur2->y);
+    printf("Éclaireur 1 en (%d, %d) → Banque1 en (%d, %d)\n", eclaireur1->x, eclaireur1->y, banque1.x, banque1.y);
+    printf("Éclaireur 2 en (%d, %d) → Banque2 en (%d, %d)\n", eclaireur2->x, eclaireur2->y, banque2.x, banque2.y);
 
     while (program_on)
     {
@@ -481,8 +546,8 @@ int main()
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
-        // Mettre à jour les chemins plus fréquemment pour une poursuite plus fluide
-        if (!mycar->is_moving)  // CONDITION SIMPLIFIÉE : recalcul dès que le joueur s'arrête
+        // Mettre à jour les chemins vers les banques (pas vers le joueur)
+        if (!eclaireur1->is_moving && !eclaireur2->is_moving)  // Recalcul uniquement si les deux éclaireurs sont arrêtés
         {
             // Libérer les anciens chemins
             if (path1)
@@ -506,9 +571,9 @@ int main()
                 visited2 = NULL;
             }
             
-            // Recalculer les chemins
-            path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, mycar->x, mycar->y, heuristique_manhattan, &visited1);
-            path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, mycar->x, mycar->y, heuristique_manhattan, &visited2);
+            // Recalculer les chemins vers les banques
+            path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, banque1.x, banque1.y, heuristique_manhattan, &visited1);
+            path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, banque2.x, banque2.y, heuristique_manhattan, &visited2);
         }
 
         // Gestion des événements
@@ -677,11 +742,25 @@ int main()
         else
             speedcar = (int)(base_speed_normal * speed_multiplier);
 
-        // Vérifier la collision avec les deux éclaireurs
+        // Vérifier si les éclaireurs ont atteint leurs banques
+        if (eclaireur1->x == banque1.x && eclaireur1->y == banque1.y)
+        {
+            printf("ALERTE! L'éclaireur 1 a atteint la banque 1!\n");
+            // Ici vous pouvez ajouter une logique de fin de jeu ou autre action
+        }
+        
+        if (eclaireur2->x == banque2.x && eclaireur2->y == banque2.y)
+        {
+            printf("ALERTE! L'éclaireur 2 a atteint la banque 2!\n");
+            // Ici vous pouvez ajouter une logique de fin de jeu ou autre action
+        }
+
+        // Vérifier la collision avec les deux éclaireurs (optionnel maintenant)
         if (check_collision_with_scouts(mycar, eclaireur1, eclaireur2))
         {
-            printf("PERDU! Attrapé par un éclaireur!\n");
-            exit(0);
+            printf("CONTACT! Rencontré un éclaireur!\n");
+            // Vous pouvez changer cette logique selon vos besoins
+            // exit(0); // Décommentez si vous voulez que le contact soit fatal
         }
 
         // Mouvement automatique de l'éclaireur 1 avec délai
@@ -753,7 +832,13 @@ int main()
         // Affichage normal
         renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
 
-        // Afficher les objets avant les voitures
+        // Afficher d'abord les drapeaux et banques (en arrière-plan)
+        render_item(&flag1, renderertiles, nbcol, nbligne, wtiles, htiles);
+        render_item(&flag2, renderertiles, nbcol, nbligne, wtiles, htiles);
+        render_item(&banque1, renderertiles, nbcol, nbligne, wtiles, htiles);
+        render_item(&banque2, renderertiles, nbcol, nbligne, wtiles, htiles);
+
+        // Afficher les objets collectibles
         render_item(&bidon, renderertiles, nbcol, nbligne, wtiles, htiles);
         render_item(&cadenas, renderertiles, nbcol, nbligne, wtiles, htiles);
 
@@ -841,6 +926,10 @@ int main()
         draw_scout_point(rendererdroite, eclaireur2, wdroite, hdroite, nbcol, nbligne, eclaireur2_stun_timer > 0, 2);
         draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0); // Jaune pour le bidon
         draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255); // Magenta pour le cadenas
+        draw_item_point(rendererdroite, &flag1, wdroite, hdroite, nbcol, nbligne, 255, 150, 150); // Rose pour flag1
+        draw_item_point(rendererdroite, &flag2, wdroite, hdroite, nbcol, nbligne, 150, 255, 150); // Vert clair pour flag2
+        draw_item_point(rendererdroite, &banque1, wdroite, hdroite, nbcol, nbligne, 255, 100, 100); // Rouge pour banque1
+        draw_item_point(rendererdroite, &banque2, wdroite, hdroite, nbcol, nbligne, 100, 255, 100); // Vert pour banque2
 
         SDL_RenderPresent(rendererdroite);
         SDL_RenderPresent(renderertiles);
