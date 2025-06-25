@@ -67,30 +67,30 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
     mycar->display_x = (float)mycar->x;
     mycar->display_y = (float)mycar->y;
 }
-
-// Fonction pour mettre à jour l'animation
-void update_animation(car *mycar,int vitesse)
+void update_animation(car *mycar)
 {
     if (!mycar->is_moving)
         return;
 
-    mycar->animation_frame++;
+    // Utiliser mycar->speed comme incrément
+    mycar->animation_frame += mycar->speed;
 
-    // Interpolation linéaire entre position actuelle et destination
-    float progress = (float)mycar->animation_frame / (float)vitesse;
-
-    mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
-    mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
-
-    // Animation terminée ?
     if (mycar->animation_frame >= ANIMATION_FRAMES)
     {
+        // Animation terminée
         mycar->x = mycar->target_x;
         mycar->y = mycar->target_y;
         mycar->display_x = (float)mycar->x;
         mycar->display_y = (float)mycar->y;
         mycar->is_moving = 0;
         mycar->animation_frame = 0;
+    }
+    else
+    {
+        // Interpolation
+        float progress = (float)mycar->animation_frame / ANIMATION_FRAMES;
+        mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
+        mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
     }
 }
 
@@ -214,8 +214,6 @@ int play()
     mycar->animation_frame = 0;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int speedeclaireur = 100;
-    int speedcar = 16;
 
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     int *visited = NULL;
@@ -230,7 +228,7 @@ int play()
     }
 
     affiche_matrice(path, nbligne, nbcol);
-    afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
+    afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y);
 
     while (program_on)
     {
@@ -316,23 +314,8 @@ int play()
         }
 
         // Mettre à jour les animations
-        update_animation(mycar,speedcar);
-        update_animation(eclaireur,speedeclaireur);
-
-        // Gestion de la vitesse selon le terrain
-        if (mur[eclaireur->x][eclaireur->y] & HERBE)
-            speedeclaireur = 200;
-        else if (mur[eclaireur->x][eclaireur->y] & EAU)
-            speedeclaireur = 200;
-        else
-            speedeclaireur = 200;
-
-        if (mur[mycar->x][mycar->y] & HERBE)
-            speedcar = 8;
-        else if (mur[mycar->x][mycar->y] & EAU)
-            speedcar = 16;
-        else
-            speedcar = 4;
+        update_animation(mycar);
+        update_animation(eclaireur);
 
         // Vérifier la collision
         if (eclaireur->x == mycar->x && eclaireur->y == mycar->y)

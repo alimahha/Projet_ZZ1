@@ -14,20 +14,19 @@
 #include "../parcoursgraphe/bfs.h"
 #include "../parcoursgraphe/a_star.h"
 
-#define ANIMATION_FRAMES 5 // Réduction du nombre de frames pour plus de réactivité
-
+#define ANIMATION_FRAMES 60 // Réduction du nombre de frames pour plus de réactivité
+#define MAXCHEMIN
 typedef struct
 {
     int x;
     int y;
     int orientation; // 0 -> Nord / 1 -> Ouest / 2 -> Sud / 3 -> Est
-    
+    int **chemin; //pour faire le chemin retour
+    int count; //compteur pour chemin retour a la base
     // Système d'animation
     int is_moving;           // 1 si en mouvement, 0 si statique
     int target_x, target_y;  // Destination de l'animation
     int animation_frame;     // Frame actuelle de l'animation (0 à ANIMATION_FRAMES)
-    
-    // Position d'affichage interpolée
     float display_x, display_y;
     
     int speed;
@@ -43,7 +42,7 @@ typedef struct {
 
 int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol);
 void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol);
-void update_animation(car *mycar,int vitesse);
+void update_animation(car *mycar);
 SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer,
                                   int window_width, int window_height,
                                   car *mycar, SDL_Texture *texture);

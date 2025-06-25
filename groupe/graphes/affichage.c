@@ -66,9 +66,8 @@ int ispilar(int **mur, int i, int j, int which)
     return 0;
 }
 
-void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, int x2, int y2, int **path)
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, int x2, int y2)
 {
-    printf("\nAFFICHAGE AVEC CARACTERE UTF8\n");
     for (int i = 0; i < nbligne; i++)
     {
         // Ligne du haut (murs hauts)
@@ -118,7 +117,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
                 }
             } // Premier caractere en haut a gauche de la case
 
-            if (matrice[i][j] & HAUT) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
+            if (matrice[i][j] & HAUT || i==0) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
             {
                 printf("───");
             }
@@ -178,7 +177,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
         // Ligne du milieu (mur gauche, espace, mur droit)
         for (int j = 0; j < nbcol; j++)
         {
-            if (matrice[i][j] & GAUCHE) // SI LE BIT DE POIDS FAIBLE EST A EST A 1 ALORS ON A UN GAUCHE
+            if (matrice[i][j] & GAUCHE || j==0) // SI LE BIT DE POIDS FAIBLE EST A EST A 1 ALORS ON A UN GAUCHE
             {
                 printf("│");
             }
@@ -204,10 +203,6 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
             {
                 printf("p");
             }
-            else if (path[i][j] != -1)
-            {
-                printf(".");
-            }
             else
             {
                 printf(" ");
@@ -220,7 +215,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
                 printf(" ");
             }
 
-            if (matrice[i][j] & DROIT)
+            if (matrice[i][j] & DROIT || j==nbcol-1)
             {
                 printf("│");
             }
@@ -277,7 +272,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
                     }
                 }
             } // caractere en bas a gauche
-            if (matrice[i][j] & BAS)
+            if (matrice[i][j] & BAS || i==nbligne-1)
             {
                 printf("───");
             }
@@ -340,9 +335,8 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 
     int a = 0; // ligne du joueur
     int b = 0; // colonne du joueur
-    int **path = getpath(matrice, nbligne, nbcol, a, b, a, b);
     // Affiche la position initiale
-    afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b, path);
+    afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b);
 
     while (1)
     {
@@ -394,7 +388,7 @@ void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
 
         if (moved)
         {
-            afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b, path);
+            afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b);
         }
     }
 
@@ -825,11 +819,11 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol)
         {
             int r = rand() % 100; // Tire un nombre aléatoire entre 0 et 99
 
-            if (r < 60)
+            if (r < 80)
             {
                 // 60 % des cases : ROUTE (pas besoin d’ajouter car ROUTE = 0)
             }
-            else if (r < 90)
+            else if (r < 95)
             {
                 // 30 % des cases : ajouter le terrain HERBE (bit 16)
                 mur[i][j] += HERBE;

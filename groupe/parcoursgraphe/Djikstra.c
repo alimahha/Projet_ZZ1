@@ -3,6 +3,7 @@
 int getPoids(int val) {
     if (val & EAU) return 5;
     if (val & HERBE) return 2;
+    if (val >= 1000) return 1000;
     return 1;
 }
 
