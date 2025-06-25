@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include <math.h>
 
 #include "../graphes/partition.h"
 #include "../graphes/graphe_adjacence.h"
@@ -10,6 +11,7 @@
 #include "../graphes/affichage.h"
 #include "../parcoursgraphe/bfs.h"
 #include "../parcoursgraphe/a_star.h"
+#include "../Transformation/complexes.h" // Pour les transformations visuelles
 
 // Structure pour les objets ramassables
 typedef struct {
@@ -17,6 +19,18 @@ typedef struct {
     int active;        // 1 si l'objet est présent, 0 s'il a été ramassé
     SDL_Texture *texture; // Texture de l'objet
 } Item;
+
+// Fonction pour capturer le rendu actuel en surface
+SDL_Surface *capture_renderer_to_surface(SDL_Renderer *renderer, int width, int height)
+{
+    SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32, 
+                                               0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+    if (!surface) return NULL;
+    
+    SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, 
+                        surface->pixels, surface->pitch);
+    return surface;
+}
 
 // Fonction pour vérifier si un mouvement est possible
 int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol)
@@ -88,7 +102,7 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
 }
 
 // Fonction pour mettre à jour l'animation
-void update_animation(car *mycar,int vitesse)
+void update_animation(car *mycar, int vitesse)
 {
     if (!mycar->is_moving)
         return;
@@ -102,7 +116,7 @@ void update_animation(car *mycar,int vitesse)
     mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
 
     // Animation terminée ?
-    if (mycar->animation_frame >= ANIMATION_FRAMES)
+    if (mycar->animation_frame >= vitesse)
     {
         mycar->x = mycar->target_x;
         mycar->y = mycar->target_y;
@@ -120,7 +134,8 @@ void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **m
         item->x = rand() % nbligne;
         item->y = rand() % nbcol;
     } while ((item->x == 0 && item->y == 0) || // Éviter la position de départ du joueur
-             (item->x == nbligne-1 && item->y == nbcol-1)); // Éviter la position de départ de l'éclaireur
+             (item->x == nbligne-1 && item->y == nbcol-1) || // Éviter la position de départ de l'éclaireur 1
+             (item->x == 0 && item->y == nbcol-1)); // Éviter la position de départ de l'éclaireur 2
     
     item->active = 1;
     item->texture = texture;
@@ -163,10 +178,10 @@ void render_item(Item *item, SDL_Renderer *renderer, int nbcol, int nbligne, int
     SDL_RenderCopy(renderer, item->texture, NULL, &dest_rect);
 }
 
-// Fonction d'affichage avec animation
-SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer,
+// Fonction d'affichage avec animation (avec type de véhicule)
+SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *renderer,
                                   int window_width, int window_height,
-                                  car *mycar, SDL_Texture *texture)
+                                  car *mycar, SDL_Texture *texture, int vehicle_type)
 {
     int cell_width = window_width / nbcol;
     int cell_height = window_height / nbligne;
@@ -175,9 +190,19 @@ SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer
     int center_x = (int)(mycar->display_y * cell_width + cell_width / 2);
     int center_y = (int)(mycar->display_x * cell_height + cell_height / 2);
 
-    // Taille de la voiture
-    int car_width = cell_width / 2;
-    int car_height = cell_height / 2;
+    // Taille de la voiture selon le type
+    int car_width, car_height;
+    
+    if (vehicle_type == 0) // Police (joueur)
+    {
+        car_width = cell_width / 1.2;   // Division par 1.2 pour la police
+        car_height = cell_height / 1.2;
+    }
+    else // Éclaireurs (militaire et civil)
+    {
+        car_width = cell_width / 2;     // Division par 2 pour les éclaireurs
+        car_height = cell_height / 2;
+    }
 
     // Rectangle de destination
     SDL_Rect dest_rect = {
@@ -227,6 +252,46 @@ void draw_car_point_items(SDL_Renderer *renderer, car *mycar, int wdroite, int h
     SDL_RenderFillRect(renderer, &car_rect);
 }
 
+// Fonction spéciale pour dessiner les éclaireurs sur la mini-carte avec des couleurs différentes
+void draw_scout_point(SDL_Renderer *renderer, car *scout, int wdroite, int hdroite, int nbcol, int nbligne, int is_stunned, int scout_id)
+{
+    int cell_w = wdroite / nbcol;
+    int cell_h = hdroite / nbligne;
+
+    // Position avec animation
+    int scout_display_x = (int)(scout->display_y * cell_w + cell_w / 2);
+    int scout_display_y = (int)(scout->display_x * cell_h + cell_h / 2);
+
+    // Dessiner un petit carré pour l'éclaireur
+    SDL_Rect scout_rect = {
+        scout_display_x - 3,
+        scout_display_y - 3,
+        6,
+        6};
+
+    // Couleur selon l'éclaireur et l'état
+    if (is_stunned)
+    {
+        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255); // Gris si immobilisé
+    }
+    else if (scout->is_moving)
+    {
+        if (scout_id == 1)
+            SDL_SetRenderDrawColor(renderer, 255, 100, 100, 255); // Rouge clair en mouvement (éclaireur 1)
+        else
+            SDL_SetRenderDrawColor(renderer, 100, 255, 100, 255); // Vert clair en mouvement (éclaireur 2)
+    }
+    else
+    {
+        if (scout_id == 1)
+            SDL_SetRenderDrawColor(renderer, 200, 0, 0, 255); // Rouge foncé statique (éclaireur 1)
+        else
+            SDL_SetRenderDrawColor(renderer, 0, 200, 0, 255); // Vert foncé statique (éclaireur 2)
+    }
+
+    SDL_RenderFillRect(renderer, &scout_rect);
+}
+
 // Fonction pour afficher les objets sur la mini-carte
 void draw_item_point(SDL_Renderer *renderer, Item *item, int wdroite, int hdroite, int nbcol, int nbligne, int r, int g, int b)
 {
@@ -250,6 +315,13 @@ void draw_item_point(SDL_Renderer *renderer, Item *item, int wdroite, int hdroit
     SDL_RenderFillRect(renderer, &item_rect);
 }
 
+// Fonction pour vérifier la collision avec n'importe quel éclaireur
+int check_collision_with_scouts(car *mycar, car *eclaireur1, car *eclaireur2)
+{
+    return (eclaireur1->x == mycar->x && eclaireur1->y == mycar->y) ||
+           (eclaireur2->x == mycar->x && eclaireur2->y == mycar->y);
+}
+
 int main()
 {
     SDL_Init(SDL_INIT_VIDEO);
@@ -266,8 +338,22 @@ int main()
     // Variables pour les effets des objets
     int fuel_boost_timer = 0;  // Timer pour l'effet du bidon d'essence
     int fuel_boost_duration = 300; // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
-    int eclaireur_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur
-    int eclaireur_stun_duration = 120; // Durée de l'immobilisation (240 frames = ~4 secondes)
+    int eclaireur1_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur 1
+    int eclaireur2_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur 2
+    int eclaireur_stun_duration = 120; // Durée de l'immobilisation (120 frames = ~2 secondes)
+    
+    // Variables pour les effets visuels
+    SDL_Surface *original_surface = NULL;
+    SDL_Surface *effect_surface = NULL;
+    SDL_Texture *effect_texture = NULL;
+    int visual_effect_timer = 0;
+    int visual_effect_duration = 180; // 3 secondes à 60fps
+    int effect_type = 0; // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
+    
+    // Délai de mouvement pour les éclaireurs
+    int eclaireur1_move_delay = 0;
+    int eclaireur2_move_delay = 0;
+    int eclaireur_delay_max = 5; // RÉDUIT : était 20, maintenant 5 (moins d'attente)
 
     // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
@@ -298,27 +384,52 @@ int main()
         return EXIT_FAILURE;
     }
 
-    // Chargement textures voiture
+    // Chargement textures voiture police (joueur)
     SDL_Texture *cartexture[4];
-    cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
-    cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
-    cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
-    cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
+    cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_north.png");
+    cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_west.png");
+    cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_south.png");
+    cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_east.png");
+
+    // Chargement textures éclaireur 1 (véhicule militaire ou différent)
+    SDL_Texture *eclaireur1_texture[4];
+    eclaireur1_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north1.png");
+    eclaireur1_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west1.png");
+    eclaireur1_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south1.png");
+    eclaireur1_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east1.png");
+
+    // Chargement textures éclaireur 2 (véhicule civil ou différent)
+    SDL_Texture *eclaireur2_texture[4];
+    eclaireur2_texture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north2.png");
+    eclaireur2_texture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west2.png");
+    eclaireur2_texture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south2.png");
+    eclaireur2_texture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east2.png");
 
     // Chargement textures objets
     SDL_Texture *bidon_texture = IMG_LoadTexture(renderertiles, "../graphes/bidon.png");
     SDL_Texture *cadenas_texture = IMG_LoadTexture(renderertiles, "../graphes/cadenas.png");
 
-    // Initialisation des voitures
-    car *eclaireur = malloc(sizeof(car));
-    eclaireur->x = nbligne - 1;
-    eclaireur->y = nbcol - 1;
-    eclaireur->display_x = (float)eclaireur->x;
-    eclaireur->display_y = (float)eclaireur->y;
-    eclaireur->orientation = 0;
-    eclaireur->is_moving = 0;
-    eclaireur->animation_frame = 0;
+    // Initialisation de l'éclaireur 1 (coin bas-droite)
+    car *eclaireur1 = malloc(sizeof(car));
+    eclaireur1->x = nbligne - 1;
+    eclaireur1->y = nbcol - 1;
+    eclaireur1->display_x = (float)eclaireur1->x;
+    eclaireur1->display_y = (float)eclaireur1->y;
+    eclaireur1->orientation = 0;
+    eclaireur1->is_moving = 0;
+    eclaireur1->animation_frame = 0;
 
+    // Initialisation de l'éclaireur 2 (coin haut-droite)
+    car *eclaireur2 = malloc(sizeof(car));
+    eclaireur2->x = 0;
+    eclaireur2->y = nbcol - 1;
+    eclaireur2->display_x = (float)eclaireur2->x;
+    eclaireur2->display_y = (float)eclaireur2->y;
+    eclaireur2->orientation = 0;
+    eclaireur2->is_moving = 0;
+    eclaireur2->animation_frame = 0;
+
+    // Initialisation du joueur (coin haut-gauche)
     car *mycar = malloc(sizeof(car));
     mycar->x = 0;
     mycar->y = 0;
@@ -343,23 +454,26 @@ int main()
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int speedeclaireur = 16;
+    int speedeclaireur1 = 20; // ACCÉLÉRÉ : était 40, maintenant 20 (plus rapide)
+    int speedeclaireur2 = 18; // ACCÉLÉRÉ : était 35, maintenant 18 (plus rapide)
     int speedcar = 16;
 
-    int *visited = NULL;
-    int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
-    if (!path || path[eclaireur->x][eclaireur->y] < 0)
+    // Calcul des chemins pour les deux éclaireurs
+    int *visited1 = NULL;
+    int *visited2 = NULL;
+    int **path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, mycar->x, mycar->y, heuristique_manhattan, &visited1);
+    int **path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, mycar->x, mycar->y, heuristique_manhattan, &visited2);
+
+    if (!path1 || path1[eclaireur1->x][eclaireur1->y] < 0 || !path2 || path2[eclaireur2->x][eclaireur2->y] < 0)
     {
-        affiche_matrice(path, nbligne, nbcol);
-        printf("\n %d\n", path[eclaireur->x][eclaireur->y]);
+        printf("Erreur calcul des chemins A*\n");
         return EXIT_FAILURE;
     }
 
-    affiche_matrice(path, nbligne, nbcol);
-    afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y, path);
-
     printf("Bidon placé en (%d, %d)\n", bidon.x, bidon.y);
     printf("Cadenas placé en (%d, %d)\n", cadenas.x, cadenas.y);
+    printf("Éclaireur 1 en (%d, %d)\n", eclaireur1->x, eclaireur1->y);
+    printf("Éclaireur 2 en (%d, %d)\n", eclaireur2->x, eclaireur2->y);
 
     while (program_on)
     {
@@ -367,21 +481,34 @@ int main()
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
-        // Mettre à jour le chemin si nécessaire
-        if (!mycar->is_moving && !eclaireur->is_moving)
+        // Mettre à jour les chemins plus fréquemment pour une poursuite plus fluide
+        if (!mycar->is_moving)  // CONDITION SIMPLIFIÉE : recalcul dès que le joueur s'arrête
         {
-            if (path)
+            // Libérer les anciens chemins
+            if (path1)
             {
-                // Libérer l'ancien chemin
                 for (int i = 0; i < nbligne; i++)
                 {
-                    free(path[i]);
+                    free(path1[i]);
                 }
-                free(path);
-                free(visited);
-                visited = NULL;
+                free(path1);
+                free(visited1);
+                visited1 = NULL;
             }
-            path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
+            if (path2)
+            {
+                for (int i = 0; i < nbligne; i++)
+                {
+                    free(path2[i]);
+                }
+                free(path2);
+                free(visited2);
+                visited2 = NULL;
+            }
+            
+            // Recalculer les chemins
+            path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, mycar->x, mycar->y, heuristique_manhattan, &visited1);
+            path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, mycar->x, mycar->y, heuristique_manhattan, &visited2);
         }
 
         // Gestion des événements
@@ -446,33 +573,47 @@ int main()
         // Mettre à jour les animations
         update_animation(mycar, speedcar);
         
-        // L'éclaireur ne bouge que s'il n'est pas immobilisé
-        if (eclaireur_stun_timer <= 0)
+        // Les éclaireurs ne bougent que s'ils ne sont pas immobilisés
+        if (eclaireur1_stun_timer <= 0)
         {
-            update_animation(eclaireur, speedeclaireur);
+            update_animation(eclaireur1, speedeclaireur1);
+        }
+        if (eclaireur2_stun_timer <= 0)
+        {
+            update_animation(eclaireur2, speedeclaireur2);
         }
 
-        // Vérifier la collecte d'objets (uniquement quand la voiture ne bouge pas)
+        // Vérifier la collecte d'objets avec effets visuels
         if (!mycar->is_moving)
         {
             if (collect_item(&bidon, mycar) && !bidon_collected)
             {
                 bidon_collected = 1;
                 fuel_boost_timer = fuel_boost_duration; // Activer le boost de vitesse
-                printf("Bidon d'essence ramassé! Boost de vitesse activé!\n");
+                
+                // Effet visuel : rotation partielle
+                visual_effect_timer = visual_effect_duration;
+                effect_type = 1;
+                printf("Bidon d'essence ramassé! Boost de vitesse + effet de rotation!\n");
             }
             if (collect_item(&cadenas, mycar) && !cadenas_collected)
             {
                 cadenas_collected = 1;
-                eclaireur_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur
-                printf("Cadenas ramassé! L'éclaireur est temporairement immobilisé!\n");
+                eclaireur1_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur 1
+                eclaireur2_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur 2
+                
+                // Effet visuel : zoom partiel
+                visual_effect_timer = visual_effect_duration;
+                effect_type = 2;
+                printf("Cadenas ramassé! Les éclaireurs sont immobilisés + effet de zoom!\n");
             }
             
-            // Condition de victoire
-            if (bidon_collected && cadenas_collected)
+            // Condition de victoire avec effet spécial
+            if (bidon_collected && cadenas_collected && effect_type != 3)
             {
-                printf("VICTOIRE! Tous les objets ont été ramassés!\n");
-                // Vous pouvez ajouter ici une condition de fin ou continuer le jeu
+                visual_effect_timer = visual_effect_duration * 2; // Plus long
+                effect_type = 3; // Distorsion complexe
+                printf("VICTOIRE! Effet visuel de victoire activé!\n");
             }
         }
 
@@ -486,22 +627,40 @@ int main()
             }
         }
         
-        if (eclaireur_stun_timer > 0)
+        if (eclaireur1_stun_timer > 0)
         {
-            eclaireur_stun_timer--;
-            if (eclaireur_stun_timer == 0)
+            eclaireur1_stun_timer--;
+            if (eclaireur1_stun_timer == 0)
             {
-                printf("L'éclaireur reprend sa poursuite!\n");
+                printf("L'éclaireur 1 reprend sa poursuite!\n");
+            }
+        }
+        
+        if (eclaireur2_stun_timer > 0)
+        {
+            eclaireur2_stun_timer--;
+            if (eclaireur2_stun_timer == 0)
+            {
+                printf("L'éclaireur 2 reprend sa poursuite!\n");
             }
         }
 
         // Gestion de la vitesse selon le terrain et les effets des objets
-        if (mur[eclaireur->x][eclaireur->y] & HERBE)
-            speedeclaireur = 32;
-        else if (mur[eclaireur->x][eclaireur->y] & EAU)
-            speedeclaireur = 50;
+        // Éclaireur 1 - VITESSES ACCÉLÉRÉES
+        if (mur[eclaireur1->x][eclaireur1->y] & HERBE)
+            speedeclaireur1 = 25; // était 50, maintenant 25
+        else if (mur[eclaireur1->x][eclaireur1->y] & EAU)
+            speedeclaireur1 = 30; // était 60, maintenant 30
         else
-            speedeclaireur = 16;
+            speedeclaireur1 = 20; // était 40, maintenant 20
+
+        // Éclaireur 2 - VITESSES ACCÉLÉRÉES (légèrement différent)
+        if (mur[eclaireur2->x][eclaireur2->y] & HERBE)
+            speedeclaireur2 = 23; // était 45, maintenant 23
+        else if (mur[eclaireur2->x][eclaireur2->y] & EAU)
+            speedeclaireur2 = 28; // était 55, maintenant 28
+        else
+            speedeclaireur2 = 18; // était 35, maintenant 18
 
         // Vitesse du joueur avec effet du bidon d'essence
         int base_speed_normal = 4;
@@ -509,7 +668,7 @@ int main()
         int base_speed_eau = 16;
         
         // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
-        float speed_multiplier = (fuel_boost_timer > 0) ? 0.8f : 1.0f; // Boost = vitesse 2x plus rapide (diviser par 2)
+        float speed_multiplier = (fuel_boost_timer > 0) ? 0.75f : 1.0f; // Boost = vitesse 2x plus rapide
         
         if (mur[mycar->x][mycar->y] & HERBE)
             speedcar = (int)(base_speed_herbe * speed_multiplier);
@@ -518,54 +677,168 @@ int main()
         else
             speedcar = (int)(base_speed_normal * speed_multiplier);
 
-        // Vérifier la collision
-        if (eclaireur->x == mycar->x && eclaireur->y == mycar->y)
+        // Vérifier la collision avec les deux éclaireurs
+        if (check_collision_with_scouts(mycar, eclaireur1, eclaireur2))
         {
-            printf("PERDU!\n");
+            printf("PERDU! Attrapé par un éclaireur!\n");
             exit(0);
         }
 
-        // Mouvement automatique de l'éclaireur (seulement s'il n'est pas en mouvement ET pas immobilisé)
-        if (!eclaireur->is_moving && eclaireur_stun_timer <= 0 && path && path[eclaireur->x] && path[eclaireur->x][eclaireur->y] >= 0)
+        // Mouvement automatique de l'éclaireur 1 avec délai
+        if (!eclaireur1->is_moving && eclaireur1_stun_timer <= 0 && path1 && path1[eclaireur1->x] && path1[eclaireur1->x][eclaireur1->y] >= 0)
         {
-            // Logique de mouvement de l'éclaireur basée sur A*
-            if (eclaireur->x > 0 && path[eclaireur->x - 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x - 1][eclaireur->y] + 1)
+            if (eclaireur1_move_delay <= 0)
             {
-                start_move(eclaireur, 0, mur, nbligne, nbcol); // Nord
+                // Logique de mouvement de l'éclaireur 1 basée sur A*
+                if (eclaireur1->x > 0 && path1[eclaireur1->x - 1] && path1[eclaireur1->x][eclaireur1->y] == path1[eclaireur1->x - 1][eclaireur1->y] + 1)
+                {
+                    start_move(eclaireur1, 0, mur, nbligne, nbcol); // Nord
+                    eclaireur1_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur1->y < nbcol - 1 && path1[eclaireur1->x][eclaireur1->y + 1] >= 0 && path1[eclaireur1->x][eclaireur1->y] == path1[eclaireur1->x][eclaireur1->y + 1] + 1)
+                {
+                    start_move(eclaireur1, 3, mur, nbligne, nbcol); // Est
+                    eclaireur1_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur1->x < nbligne - 1 && path1[eclaireur1->x + 1] && path1[eclaireur1->x][eclaireur1->y] == path1[eclaireur1->x + 1][eclaireur1->y] + 1)
+                {
+                    start_move(eclaireur1, 2, mur, nbligne, nbcol); // Sud
+                    eclaireur1_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur1->y > 0 && path1[eclaireur1->x][eclaireur1->y - 1] >= 0 && path1[eclaireur1->x][eclaireur1->y] == path1[eclaireur1->x][eclaireur1->y - 1] + 1)
+                {
+                    start_move(eclaireur1, 1, mur, nbligne, nbcol); // Ouest
+                    eclaireur1_move_delay = eclaireur_delay_max;
+                }
             }
-            else if (eclaireur->y < nbcol - 1 && path[eclaireur->x][eclaireur->y + 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y + 1] + 1)
+            else
             {
-                start_move(eclaireur, 3, mur, nbligne, nbcol); // Est
-            }
-            else if (eclaireur->x < nbligne - 1 && path[eclaireur->x + 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x + 1][eclaireur->y] + 1)
-            {
-                start_move(eclaireur, 2, mur, nbligne, nbcol); // Sud
-            }
-            else if (eclaireur->y > 0 && path[eclaireur->x][eclaireur->y - 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y - 1] + 1)
-            {
-                start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
+                eclaireur1_move_delay--;
             }
         }
 
-        // Affichage
+        // Mouvement automatique de l'éclaireur 2 avec délai
+        if (!eclaireur2->is_moving && eclaireur2_stun_timer <= 0 && path2 && path2[eclaireur2->x] && path2[eclaireur2->x][eclaireur2->y] >= 0)
+        {
+            if (eclaireur2_move_delay <= 0)
+            {
+                // Logique de mouvement de l'éclaireur 2 basée sur A*
+                if (eclaireur2->x > 0 && path2[eclaireur2->x - 1] && path2[eclaireur2->x][eclaireur2->y] == path2[eclaireur2->x - 1][eclaireur2->y] + 1)
+                {
+                    start_move(eclaireur2, 0, mur, nbligne, nbcol); // Nord
+                    eclaireur2_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur2->y < nbcol - 1 && path2[eclaireur2->x][eclaireur2->y + 1] >= 0 && path2[eclaireur2->x][eclaireur2->y] == path2[eclaireur2->x][eclaireur2->y + 1] + 1)
+                {
+                    start_move(eclaireur2, 3, mur, nbligne, nbcol); // Est
+                    eclaireur2_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur2->x < nbligne - 1 && path2[eclaireur2->x + 1] && path2[eclaireur2->x][eclaireur2->y] == path2[eclaireur2->x + 1][eclaireur2->y] + 1)
+                {
+                    start_move(eclaireur2, 2, mur, nbligne, nbcol); // Sud
+                    eclaireur2_move_delay = eclaireur_delay_max;
+                }
+                else if (eclaireur2->y > 0 && path2[eclaireur2->x][eclaireur2->y - 1] >= 0 && path2[eclaireur2->x][eclaireur2->y] == path2[eclaireur2->x][eclaireur2->y - 1] + 1)
+                {
+                    start_move(eclaireur2, 1, mur, nbligne, nbcol); // Ouest
+                    eclaireur2_move_delay = eclaireur_delay_max;
+                }
+            }
+            else
+            {
+                eclaireur2_move_delay--;
+            }
+        }
+
+        // Affichage normal
         renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
 
         // Afficher les objets avant les voitures
         render_item(&bidon, renderertiles, nbcol, nbligne, wtiles, htiles);
         render_item(&cadenas, renderertiles, nbcol, nbligne, wtiles, htiles);
 
-        // Afficher les voitures avec animation
-        renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            eclaireur, cartexture[eclaireur->orientation]);
-        renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            mycar, cartexture[mycar->orientation]);
+        // Afficher les voitures avec animation (éclaireurs d'abord, puis joueur par-dessus)
+        // vehicle_type: 0=police, 1=éclaireurs
+        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                            eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
+        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                            eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
+        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                            mycar, cartexture[mycar->orientation], 0);
 
-        // Affichage fenêtre droite
-        rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
+        // Appliquer les effets visuels si actifs
+        if (visual_effect_timer > 0)
+        {
+            // Capturer le rendu actuel
+            if (original_surface) SDL_FreeSurface(original_surface);
+            original_surface = capture_renderer_to_surface(renderertiles, wtiles, htiles);
+            
+            if (original_surface)
+            {
+                SDL_Surface *transformed = NULL;
+                int center_x = wtiles / 2;
+                int center_y = htiles / 2;
+                
+                switch (effect_type)
+                {
+                    case 1: // Rotation partielle (bidon)
+                        transformed = rotationpartiel(original_surface, 
+                                                    sin(visual_effect_timer * 0.1) * 15, // Oscillation
+                                                    center_x, center_y, 150);
+                        break;
+                        
+                    case 2: // Zoom partiel (cadenas)
+                        transformed = zoompartiel(original_surface, 
+                                                2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
+                                                center_x, center_y, 200);
+                        break;
+                        
+                    case 3: // Effet de victoire complexe
+                        {
+                            SDL_Surface *temp1 = rotationpartiel(original_surface, 
+                                                               visual_effect_timer * 2, 
+                                                               center_x, center_y, 100);
+                            if (temp1) {
+                                transformed = zoompartiel(temp1, 
+                                                        1.5 + sin(visual_effect_timer * 0.1) * 0.5,
+                                                        center_x, center_y, 250);
+                                SDL_FreeSurface(temp1);
+                            }
+                        }
+                        break;
+                }
+                
+                if (transformed)
+                {
+                    // Convertir la surface transformée en texture et l'afficher
+                    if (effect_texture) SDL_DestroyTexture(effect_texture);
+                    effect_texture = SDL_CreateTextureFromSurface(renderertiles, transformed);
+                    
+                    if (effect_texture)
+                    {
+                        SDL_RenderClear(renderertiles);
+                        SDL_RenderCopy(renderertiles, effect_texture, NULL, NULL);
+                    }
+                    
+                    SDL_FreeSurface(transformed);
+                }
+            }
+            
+            visual_effect_timer--;
+            if (visual_effect_timer <= 0)
+            {
+                effect_type = 0;
+                printf("Effet visuel terminé.\n");
+            }
+        }
+
+        // Affichage fenêtre droite (mini-carte)
+        rendererdroite = affichedroite(mur, path1, nbcol, nbligne, rendererdroite, wdroite, hdroite);
 
         // Dessiner les points des voitures et objets sur la mini-carte
         draw_car_point_items(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne, fuel_boost_timer > 0, 0);
-        draw_car_point_items(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne, 0, eclaireur_stun_timer > 0);
+        draw_scout_point(rendererdroite, eclaireur1, wdroite, hdroite, nbcol, nbligne, eclaireur1_stun_timer > 0, 1);
+        draw_scout_point(rendererdroite, eclaireur2, wdroite, hdroite, nbcol, nbligne, eclaireur2_stun_timer > 0, 2);
         draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0); // Jaune pour le bidon
         draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255); // Magenta pour le cadenas
 
@@ -575,18 +848,34 @@ int main()
     }
 
     // Nettoyage final
-    if (path)
+    if (path1)
     {
         for (int i = 0; i < nbligne; i++)
         {
-            free(path[i]);
+            free(path1[i]);
         }
-        free(path);
+        free(path1);
     }
-    if (visited)
+    if (path2)
     {
-        free(visited);
+        for (int i = 0; i < nbligne; i++)
+        {
+            free(path2[i]);
+        }
+        free(path2);
     }
+    if (visited1)
+    {
+        free(visited1);
+    }
+    if (visited2)
+    {
+        free(visited2);
+    }
+    
+    // Nettoyage des effets visuels
+    if (original_surface) SDL_FreeSurface(original_surface);
+    if (effect_texture) SDL_DestroyTexture(effect_texture);
 
     SDL_DestroyRenderer(renderertiles);
     SDL_DestroyWindow(windowtiles);
@@ -595,7 +884,8 @@ int main()
 
     libere_graphe_aretes(graphe);
     libere_matrice(mur, nbligne);
-    free(eclaireur);
+    free(eclaireur1);
+    free(eclaireur2);
     free(mycar);
     IMG_Quit();
     SDL_Quit();

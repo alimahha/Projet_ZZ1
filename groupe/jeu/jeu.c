@@ -149,7 +149,7 @@ void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite
     SDL_RenderFillRect(renderer, &car_rect);
 }
 
-int play()
+int main()
 {
     SDL_Init(SDL_INIT_VIDEO);
     IMG_Init(IMG_INIT_PNG);
@@ -214,7 +214,7 @@ int play()
     mycar->animation_frame = 0;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int speedeclaireur = 100;
+    int speedeclaireur = 16;
     int speedcar = 16;
 
     int **mur = Creatematrix(graphe, nbcol, nbligne);
@@ -321,11 +321,11 @@ int play()
 
         // Gestion de la vitesse selon le terrain
         if (mur[eclaireur->x][eclaireur->y] & HERBE)
-            speedeclaireur = 200;
+            speedeclaireur = 32;
         else if (mur[eclaireur->x][eclaireur->y] & EAU)
-            speedeclaireur = 200;
+            speedeclaireur = 50;
         else
-            speedeclaireur = 200;
+            speedeclaireur = 16;
 
         if (mur[mycar->x][mycar->y] & HERBE)
             speedcar = 8;
