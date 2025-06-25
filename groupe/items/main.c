@@ -326,10 +326,10 @@ int main()
 
     // Chargement textures voiture
     SDL_Texture *cartexture[4];
-    cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
-    cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
-    cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
-    cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
+    cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_north.png");
+    cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_west.png");
+    cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_south.png");
+    cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/police_east.png");
 
     // Chargement textures objets
     SDL_Texture *bidon_texture = IMG_LoadTexture(renderertiles, "../graphes/bidon.png");
