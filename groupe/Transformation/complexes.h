@@ -3,6 +3,7 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
+#include <math.h>
 
 // Structure pour représenter les coordonnées cartésiennes
 typedef struct {
