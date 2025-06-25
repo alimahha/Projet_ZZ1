@@ -4,7 +4,7 @@ LDFLAGS = -lSDL2 -lSDL2_image -lm
 
 # Fichiers sources
 
-SRCS = main.c ../graphes/partition.c ../graphes/graphe_adjacence.c ../graphes/graphe_aretes.c ../graphes/affichage.c ../parcoursgraphe/a_star.c ../structures/tas_a_star.c ../parcoursgraphe/Djikstra.c ../structures/tas.c ../parcoursgraphe/bfs.c ../structures/file.c ../Transformation/complexes.c
+SRCS = main.c ../graphes/partition.c ../graphes/graphe_adjacence.c ../graphes/graphe_aretes.c ../graphes/affichage.c ../parcoursgraphe/a_star.c ../structures/tas_a_star.c ../parcoursgraphe/Djikstra.c ../structures/tas.c ../parcoursgraphe/bfs.c ../structures/file.c ../Transformation/complexes.c ../AlgoPrincipal/algo.c ../AlgoPrincipal/algo2.c ../structures/abr.c
 
 OBJS = $(SRCS:.c=.o)
 
