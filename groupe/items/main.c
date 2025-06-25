@@ -14,22 +14,24 @@
 #include "../Transformation/complexes.h" // Pour les transformations visuelles
 
 // Structure pour les objets ramassables avec type
-typedef struct {
-    int x, y;          // Position de l'objet
-    int active;        // 1 si l'objet est présent, 0 s'il a été ramassé
+typedef struct
+{
+    int x, y;             // Position de l'objet
+    int active;           // 1 si l'objet est présent, 0 s'il a été ramassé
     SDL_Texture *texture; // Texture de l'objet
-    int type;          // 0=banque, 1=drapeau, 2=objet collectible
+    int type;             // 0=banque, 1=drapeau, 2=objet collectible
 } Item;
 
 // Fonction pour capturer le rendu actuel en surface
 SDL_Surface *capture_renderer_to_surface(SDL_Renderer *renderer, int width, int height)
 {
-    SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32, 
-                                               0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
-    if (!surface) return NULL;
-    
-    SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888, 
-                        surface->pixels, surface->pitch);
+    SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32,
+                                                0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+    if (!surface)
+        return NULL;
+
+    SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888,
+                         surface->pixels, surface->pitch);
     return surface;
 }
 
@@ -132,16 +134,17 @@ void update_animation(car *mycar, int vitesse)
 void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **mur, int item_type)
 {
     (void)mur; // Éviter le warning de paramètre non utilisé
-    
-    do {
+
+    do
+    {
         item->x = rand() % nbligne;
         item->y = rand() % nbcol;
-    } while ((item->x == 0 && item->y == 0) || // Éviter la position de départ du joueur
-             (item->x == nbligne-1 && item->y == nbcol-1) || // Éviter la position de départ de l'éclaireur 1
-             (item->x == 0 && item->y == nbcol-1) || // Éviter la position de départ de l'éclaireur 2
-             (item->x == 0 && item->y == 1) || // Éviter la banque1
+    } while ((item->x == 0 && item->y == 0) ||                   // Éviter la position de départ du joueur
+             (item->x == nbligne - 1 && item->y == nbcol - 1) || // Éviter la position de départ de l'éclaireur 1
+             (item->x == 0 && item->y == nbcol - 1) ||           // Éviter la position de départ de l'éclaireur 2
+             (item->x == 0 && item->y == 1) ||                   // Éviter la banque1
              (item->x == 1 && item->y == 0)); // Éviter la banque2
-    
+
     item->active = 1;
     item->texture = texture;
     item->type = item_type;
@@ -172,40 +175,39 @@ void render_item(Item *item, SDL_Renderer *renderer, int nbcol, int nbligne, int
 
     // Taille de l'objet selon le type
     int item_width, item_height;
-    
+
     switch (item->type)
     {
-        case 0: // Banques - plus grandes (80% de la cellule)
-            item_width = (int)(cell_width * 0.8);
-            item_height = (int)(cell_height * 0.8);
-            break;
-            
-        case 1: // Drapeaux - taille moyenne (50% de la cellule)
-            item_width = cell_width / 2;
-            item_height = cell_height / 2;
-            break;
-            
-        case 2: // Objets collectibles - plus petits (33% de la cellule)
-        default:
-            item_width = cell_width / 3;
-            item_height = cell_height / 3;
-            break;
+    case 0: // Banques - plus grandes (80% de la cellule)
+        item_width = (int)(cell_width * 0.8);
+        item_height = (int)(cell_height * 0.8);
+        break;
+
+    case 1: // Drapeaux - taille moyenne (50% de la cellule)
+        item_width = cell_width / 2;
+        item_height = cell_height / 2;
+        break;
+
+    case 2: // Objets collectibles - plus petits (33% de la cellule)
+    default:
+        item_width = cell_width / 3;
+        item_height = cell_height / 3;
+        break;
     }
 
     SDL_Rect dest_rect = {
         center_x - item_width / 2,
         center_y - item_height / 2,
         item_width,
-        item_height
-    };
+        item_height};
 
     SDL_RenderCopy(renderer, item->texture, NULL, &dest_rect);
 }
 
 // Fonction d'affichage avec animation (avec type de véhicule)
 SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *renderer,
-                                  int window_width, int window_height,
-                                  car *mycar, SDL_Texture *texture, int vehicle_type)
+                                       int window_width, int window_height,
+                                       car *mycar, SDL_Texture *texture, int vehicle_type)
 {
     int cell_width = window_width / nbcol;
     int cell_height = window_height / nbligne;
@@ -216,15 +218,15 @@ SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *ren
 
     // Taille de la voiture selon le type
     int car_width, car_height;
-    
+
     if (vehicle_type == 0) // Police (joueur)
     {
-        car_width = cell_width / 1.2;   // Division par 1.2 pour la police
+        car_width = cell_width / 1.2; // Division par 1.2 pour la police
         car_height = cell_height / 1.2;
     }
     else // Éclaireurs (militaire et civil)
     {
-        car_width = cell_width / 2;     // Division par 2 pour les éclaireurs
+        car_width = cell_width / 2; // Division par 2 pour les éclaireurs
         car_height = cell_height / 2;
     }
 
@@ -332,8 +334,7 @@ void draw_item_point(SDL_Renderer *renderer, Item *item, int wdroite, int hdroit
         item_display_x - 2,
         item_display_y - 2,
         4,
-        4
-    };
+        4};
 
     SDL_SetRenderDrawColor(renderer, r, g, b, 255);
     SDL_RenderFillRect(renderer, &item_rect);
@@ -358,21 +359,21 @@ int main()
     // Variables pour les objets ramassés
     int bidon_collected = 0;
     int cadenas_collected = 0;
-    
+
     // Variables pour les effets des objets
-    int fuel_boost_timer = 0;  // Timer pour l'effet du bidon d'essence
-    int fuel_boost_duration = 300; // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
-    int eclaireur1_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur 1
-    int eclaireur2_stun_timer = 0; // Timer pour l'immobilisation de l'éclaireur 2
+    int fuel_boost_timer = 0;          // Timer pour l'effet du bidon d'essence
+    int fuel_boost_duration = 300;     // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
+    int eclaireur1_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 1
+    int eclaireur2_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 2
     int eclaireur_stun_duration = 120; // Durée de l'immobilisation (120 frames = ~2 secondes)
-    
+
     // Variables pour les effets visuels
     SDL_Surface *original_surface = NULL;
     SDL_Texture *effect_texture = NULL;
     int visual_effect_timer = 0;
     int visual_effect_duration = 180; // 3 secondes à 60fps
-    int effect_type = 0; // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
-    
+    int effect_type = 0;              // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
+
     // Délai de mouvement pour les éclaireurs
     int eclaireur1_move_delay = 0;
     int eclaireur2_move_delay = 0;
@@ -431,11 +432,11 @@ int main()
     // Chargement textures objets
     SDL_Texture *bidon_texture = IMG_LoadTexture(renderertiles, "../graphes/bidon.png");
     SDL_Texture *cadenas_texture = IMG_LoadTexture(renderertiles, "../graphes/cadenas.png");
-    
+
     // Chargement textures drapeaux pour marquer les positions de spawn des éclaireurs
     SDL_Texture *flag1_texture = IMG_LoadTexture(renderertiles, "../graphes/flag1.png");
     SDL_Texture *flag2_texture = IMG_LoadTexture(renderertiles, "../graphes/flag2.png");
-    
+
     // Chargement textures banques (destinations des éclaireurs)
     SDL_Texture *banque1_texture = IMG_LoadTexture(renderertiles, "../graphes/banque1.png");
     SDL_Texture *banque2_texture = IMG_LoadTexture(renderertiles, "../graphes/banque2.png");
@@ -472,34 +473,44 @@ int main()
 
     // Initialisation des objets drapeaux pour marquer les spawns
     Item flag1, flag2;
-    
+
     // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
     flag1.x = nbligne - 1;
     flag1.y = nbcol - 1;
     flag1.active = 1;
     flag1.texture = flag1_texture;
     flag1.type = 1; // Type drapeau
-    
+
     // Flag2 à la position de spawn de l'éclaireur 2 (coin haut-droite)
     flag2.x = 0;
     flag2.y = nbcol - 1;
     flag2.active = 1;
     flag2.texture = flag2_texture;
     flag2.type = 1; // Type drapeau
-    
+
     // Initialisation des banques (destinations des éclaireurs)
     Item banque1, banque2;
-    
-    // Banque1 à côté du spawn du joueur (coin haut-gauche) - destination de l'éclaireur 1
-    banque1.x = 0;
-    banque1.y = 1; // Une case à droite du joueur
+
+    int min_distance = 15; // Distance minimale entre éclaireur et banque
+
+    // Génération aléatoire banque1 (pour éclaireur1)
+    do
+    {
+        banque1.x = rand() % nbligne;
+        banque1.y = rand() % nbcol;
+    } while (abs(banque1.x - eclaireur1->x) + abs(banque1.y - eclaireur1->y) < min_distance);
+
     banque1.active = 1;
     banque1.texture = banque1_texture;
     banque1.type = 0; // Type banque
-    
-    // Banque2 à côté du spawn du joueur (coin haut-gauche) - destination de l'éclaireur 2  
-    banque2.x = 1; // Une case en bas du joueur
-    banque2.y = 0;
+
+    // Génération aléatoire banque2 (pour éclaireur2)
+    do
+    {
+        banque2.x = rand() % nbligne;
+        banque2.y = rand() % nbcol;
+    } while (abs(banque2.x - eclaireur2->x) + abs(banque2.y - eclaireur2->y) < min_distance);
+
     banque2.active = 1;
     banque2.texture = banque2_texture;
     banque2.type = 0; // Type banque
@@ -508,12 +519,13 @@ int main()
     Item bidon, cadenas;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     ajouterPoidsTerrain(mur, nbligne, nbcol);
-    
-    init_item(&bidon, bidon_texture, nbligne, nbcol, mur, 2); // Type objet collectible
+
+    init_item(&bidon, bidon_texture, nbligne, nbcol, mur, 2);     // Type objet collectible
     init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur, 2); // Type objet collectible
-    
+
     // S'assurer que les deux objets ne sont pas au même endroit
-    while (bidon.x == cadenas.x && bidon.y == cadenas.y) {
+    while (bidon.x == cadenas.x && bidon.y == cadenas.y)
+    {
         init_item(&cadenas, cadenas_texture, nbligne, nbcol, mur, 2);
     }
 
@@ -547,7 +559,7 @@ int main()
         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
         // Mettre à jour les chemins vers les banques (pas vers le joueur)
-        if (!eclaireur1->is_moving && !eclaireur2->is_moving)  // Recalcul uniquement si les deux éclaireurs sont arrêtés
+        if (!eclaireur1->is_moving && !eclaireur2->is_moving) // Recalcul uniquement si les deux éclaireurs sont arrêtés
         {
             // Libérer les anciens chemins
             if (path1)
@@ -570,7 +582,7 @@ int main()
                 free(visited2);
                 visited2 = NULL;
             }
-            
+
             // Recalculer les chemins vers les banques
             path1 = a_star(mur, nbligne, nbcol, eclaireur1->x, eclaireur1->y, banque1.x, banque1.y, heuristique_manhattan, &visited1);
             path2 = a_star(mur, nbligne, nbcol, eclaireur2->x, eclaireur2->y, banque2.x, banque2.y, heuristique_manhattan, &visited2);
@@ -637,7 +649,7 @@ int main()
 
         // Mettre à jour les animations
         update_animation(mycar, speedcar);
-        
+
         // Les éclaireurs ne bougent que s'ils ne sont pas immobilisés
         if (eclaireur1_stun_timer <= 0)
         {
@@ -655,7 +667,7 @@ int main()
             {
                 bidon_collected = 1;
                 fuel_boost_timer = fuel_boost_duration; // Activer le boost de vitesse
-                
+
                 // Effet visuel : rotation partielle
                 visual_effect_timer = visual_effect_duration;
                 effect_type = 1;
@@ -666,18 +678,18 @@ int main()
                 cadenas_collected = 1;
                 eclaireur1_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur 1
                 eclaireur2_stun_timer = eclaireur_stun_duration; // Immobiliser l'éclaireur 2
-                
+
                 // Effet visuel : zoom partiel
                 visual_effect_timer = visual_effect_duration;
                 effect_type = 2;
                 printf("Cadenas ramassé! Les éclaireurs sont immobilisés + effet de zoom!\n");
             }
-            
+
             // Condition de victoire avec effet spécial
             if (bidon_collected && cadenas_collected && effect_type != 3)
             {
                 visual_effect_timer = visual_effect_duration * 2; // Plus long
-                effect_type = 3; // Distorsion complexe
+                effect_type = 3;                                  // Distorsion complexe
                 printf("VICTOIRE! Effet visuel de victoire activé!\n");
             }
         }
@@ -691,7 +703,7 @@ int main()
                 printf("Effet du bidon d'essence terminé.\n");
             }
         }
-        
+
         if (eclaireur1_stun_timer > 0)
         {
             eclaireur1_stun_timer--;
@@ -700,7 +712,7 @@ int main()
                 printf("L'éclaireur 1 reprend sa poursuite!\n");
             }
         }
-        
+
         if (eclaireur2_stun_timer > 0)
         {
             eclaireur2_stun_timer--;
@@ -731,10 +743,10 @@ int main()
         int base_speed_normal = 4;
         int base_speed_herbe = 8;
         int base_speed_eau = 16;
-        
+
         // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
         float speed_multiplier = (fuel_boost_timer > 0) ? 0.75f : 1.0f; // Boost = vitesse 2x plus rapide
-        
+
         if (mur[mycar->x][mycar->y] & HERBE)
             speedcar = (int)(base_speed_herbe * speed_multiplier);
         else if (mur[mycar->x][mycar->y] & EAU)
@@ -748,7 +760,7 @@ int main()
             printf("ALERTE! L'éclaireur 1 a atteint la banque 1!\n");
             // Ici vous pouvez ajouter une logique de fin de jeu ou autre action
         }
-        
+
         if (eclaireur2->x == banque2.x && eclaireur2->y == banque2.y)
         {
             printf("ALERTE! L'éclaireur 2 a atteint la banque 2!\n");
@@ -845,70 +857,73 @@ int main()
         // Afficher les voitures avec animation (éclaireurs d'abord, puis joueur par-dessus)
         // vehicle_type: 0=police, 1=éclaireurs
         renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
+                                                 eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
         renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
+                                                 eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
         renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            mycar, cartexture[mycar->orientation], 0);
+                                                 mycar, cartexture[mycar->orientation], 0);
 
         // Appliquer les effets visuels si actifs
         if (visual_effect_timer > 0)
         {
             // Capturer le rendu actuel
-            if (original_surface) SDL_FreeSurface(original_surface);
+            if (original_surface)
+                SDL_FreeSurface(original_surface);
             original_surface = capture_renderer_to_surface(renderertiles, wtiles, htiles);
-            
+
             if (original_surface)
             {
                 SDL_Surface *transformed = NULL;
                 int center_x = wtiles / 2;
                 int center_y = htiles / 2;
-                
+
                 switch (effect_type)
                 {
-                    case 1: // Rotation partielle (bidon)
-                        transformed = rotationpartiel(original_surface, 
-                                                    sin(visual_effect_timer * 0.1) * 15, // Oscillation
-                                                    center_x, center_y, 150);
-                        break;
-                        
-                    case 2: // Zoom partiel (cadenas)
-                        transformed = zoompartiel(original_surface, 
-                                                2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
-                                                center_x, center_y, 200);
-                        break;
-                        
-                    case 3: // Effet de victoire complexe
-                        {
-                            SDL_Surface *temp1 = rotationpartiel(original_surface, 
-                                                               visual_effect_timer * 2, 
-                                                               center_x, center_y, 100);
-                            if (temp1) {
-                                transformed = zoompartiel(temp1, 
-                                                        1.5 + sin(visual_effect_timer * 0.1) * 0.5,
-                                                        center_x, center_y, 250);
-                                SDL_FreeSurface(temp1);
-                            }
-                        }
-                        break;
+                case 1: // Rotation partielle (bidon)
+                    transformed = rotationpartiel(original_surface,
+                                                  sin(visual_effect_timer * 0.1) * 15, // Oscillation
+                                                  center_x, center_y, 150);
+                    break;
+
+                case 2: // Zoom partiel (cadenas)
+                    transformed = zoompartiel(original_surface,
+                                              2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
+                                              center_x, center_y, 200);
+                    break;
+
+                case 3: // Effet de victoire complexe
+                {
+                    SDL_Surface *temp1 = rotationpartiel(original_surface,
+                                                         visual_effect_timer * 2,
+                                                         center_x, center_y, 100);
+                    if (temp1)
+                    {
+                        transformed = zoompartiel(temp1,
+                                                  1.5 + sin(visual_effect_timer * 0.1) * 0.5,
+                                                  center_x, center_y, 250);
+                        SDL_FreeSurface(temp1);
+                    }
                 }
-                
+                break;
+                }
+
                 if (transformed)
                 {
                     // Convertir la surface transformée en texture et l'afficher
-                    if (effect_texture) SDL_DestroyTexture(effect_texture);
+                    if (effect_texture)
+                        SDL_DestroyTexture(effect_texture);
                     effect_texture = SDL_CreateTextureFromSurface(renderertiles, transformed);
-                    
+
                     if (effect_texture)
                     {
                         SDL_RenderClear(renderertiles);
                         SDL_RenderCopy(renderertiles, effect_texture, NULL, NULL);
                     }
-                    
+
                     SDL_FreeSurface(transformed);
                 }
             }
-            
+
             visual_effect_timer--;
             if (visual_effect_timer <= 0)
             {
@@ -924,10 +939,10 @@ int main()
         draw_car_point_items(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne, fuel_boost_timer > 0, 0);
         draw_scout_point(rendererdroite, eclaireur1, wdroite, hdroite, nbcol, nbligne, eclaireur1_stun_timer > 0, 1);
         draw_scout_point(rendererdroite, eclaireur2, wdroite, hdroite, nbcol, nbligne, eclaireur2_stun_timer > 0, 2);
-        draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0); // Jaune pour le bidon
-        draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255); // Magenta pour le cadenas
-        draw_item_point(rendererdroite, &flag1, wdroite, hdroite, nbcol, nbligne, 255, 150, 150); // Rose pour flag1
-        draw_item_point(rendererdroite, &flag2, wdroite, hdroite, nbcol, nbligne, 150, 255, 150); // Vert clair pour flag2
+        draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0);     // Jaune pour le bidon
+        draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255);   // Magenta pour le cadenas
+        draw_item_point(rendererdroite, &flag1, wdroite, hdroite, nbcol, nbligne, 255, 150, 150);   // Rose pour flag1
+        draw_item_point(rendererdroite, &flag2, wdroite, hdroite, nbcol, nbligne, 150, 255, 150);   // Vert clair pour flag2
         draw_item_point(rendererdroite, &banque1, wdroite, hdroite, nbcol, nbligne, 255, 100, 100); // Rouge pour banque1
         draw_item_point(rendererdroite, &banque2, wdroite, hdroite, nbcol, nbligne, 100, 255, 100); // Vert pour banque2
 
@@ -961,10 +976,12 @@ int main()
     {
         free(visited2);
     }
-    
+
     // Nettoyage des effets visuels
-    if (original_surface) SDL_FreeSurface(original_surface);
-    if (effect_texture) SDL_DestroyTexture(effect_texture);
+    if (original_surface)
+        SDL_FreeSurface(original_surface);
+    if (effect_texture)
+        SDL_DestroyTexture(effect_texture);
 
     SDL_DestroyRenderer(renderertiles);
     SDL_DestroyWindow(windowtiles);
