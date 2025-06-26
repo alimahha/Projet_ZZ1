@@ -66,7 +66,7 @@ int ispilar(int **mur, int i, int j, int which)
     return 0;
 }
 
-void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, int x2, int y2)
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,int playerx,int playery)
 {
     for (int i = 0; i < nbligne; i++)
     {
@@ -194,14 +194,14 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
             {
                 printf(" ");
             }
-            if (i == x1 && j == y1)
+            if (playerx==i && playery==j)
             {
 
-                printf("b"); // caractere au milieu
+                printf("o"); // caractere au milieu ou il y a la voiture du joueur
             }
-            else if (i == x2 && j == y2)
+            else if (voleurpos[i][j])
             {
-                printf("p");
+                printf("v");
             }
             else
             {
@@ -327,76 +327,6 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int x1, int y1, i
 
         printf("\n");
     }
-}
-
-void deplacementsUTF8(graphe_aretes *g, int nbcol, int nbligne)
-{
-    int **matrice = Creatematrix(g, nbcol, nbligne);
-
-    int a = 0; // ligne du joueur
-    int b = 0; // colonne du joueur
-    // Affiche la position initiale
-    afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b);
-
-    while (1)
-    {
-        int c = fgetc(stdin);
-        if (c == EOF)
-            break;
-
-        char ch = (char)c;
-
-        int moved = 0;
-
-        if (ch == 'b')
-        { // Sortie
-            printf("Sortie de la boucle.\n");
-            break;
-        }
-        else if (ch == 'z')
-        { // haut
-            if (a > 0 && !(matrice[a][b] & HAUT))
-            {
-                a--;
-                moved = 1;
-            }
-        }
-        else if (ch == 's')
-        { // bas
-            if (a < nbligne - 1 && !(matrice[a][b] & BAS))
-            {
-                a++;
-                moved = 1;
-            }
-        }
-        else if (ch == 'q')
-        { // gauche (attention: 'q' est aussi sortie, ici à changer si besoin)
-            if (b > 0 && !(matrice[a][b] & GAUCHE))
-            {
-                b--;
-                moved = 1;
-            }
-        }
-        else if (ch == 'd')
-        { // droite
-            if (b < nbcol - 1 && !(matrice[a][b] & DROIT))
-            {
-                b++;
-                moved = 1;
-            }
-        }
-
-        if (moved)
-        {
-            afficheMatriceUTF8(matrice, nbcol, nbligne, a, b, a, b);
-        }
-    }
-
-    for (int i = 0; i < nbligne; i++)
-    {
-        free(matrice[i]);
-    }
-    free(matrice);
 }
 
 SDL_Rect *getrect()
