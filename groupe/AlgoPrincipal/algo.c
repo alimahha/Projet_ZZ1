@@ -173,14 +173,6 @@ int explorer_pour_chemin_optimal(int **mur_reel, int **mur_connu, int **visite,
 
     int **path = chemin_dijkstra2(mur_connu, nbligne, nbcol, *pos_x, *pos_y, x_dest, y_dest);
 
-    if (path[x_dest][y_dest] == -1)
-    {
-        for (int i = 0; i < nbligne; i++)
-            free(path[i]);
-        free(path);
-        return -1;
-    }
-
     int current_step = path[*pos_x][*pos_y];
     int next_step = current_step + 1;
 
