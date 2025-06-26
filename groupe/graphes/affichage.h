@@ -21,7 +21,7 @@
 // Fonctions
 int **Creatematrix(graphe_aretes *g, int nbcol, int nbligne);
 void afficheMatrice(graphe_aretes *g, int nbcol, int nbligne);
-void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne,int **voleurpos,int playerx,int playery);
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int playerx, int playery,int botx1,int boty1,int botx2,int boty2,int bankx1,int banky1,int bankx2,int banky2,int basex1,int basey1,int basex2,int basey2);
 void affichemat(int **matrice, int nbligne, int nbcol);
 SDL_Rect *getrect(void);
 

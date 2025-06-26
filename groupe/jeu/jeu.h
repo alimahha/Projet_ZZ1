@@ -10,10 +10,15 @@
 #include "../graphes/partition.h"
 #include "../graphes/graphe_adjacence.h"
 #include "../graphes/graphe_aretes.h"
-#include "../graphes/affichage.h"
 #include "../parcoursgraphe/bfs.h"
 #include "../parcoursgraphe/a_star.h"
-
+#define HAUT 2
+#define BAS 4
+#define DROIT 8
+#define GAUCHE 1
+#define ROUTE 0
+#define HERBE 16
+#define EAU 32
 #define ANIMATION_FRAMES 60 // Réduction du nombre de frames pour plus de réactivité
 #define MAXCHEMIN
 typedef struct

@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include "../structures/tas_a_star.h"
-#include "../graphes/affichage.h"
 #include "../parcoursgraphe/bfs.h"
 #include "../structures/file.h"
 #include "../graphes/partition.h"

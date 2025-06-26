@@ -2,7 +2,6 @@
 #define A_STAR_H
 #include "../structures/tas_a_star.h"
 #include "../graphes/graphe_aretes.h"
-#include "../graphes/affichage.h"
 #include "Djikstra.h"
 
 typedef int (*Heuristique)(int, int, int, int);

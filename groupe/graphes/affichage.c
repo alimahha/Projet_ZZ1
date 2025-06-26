@@ -66,7 +66,7 @@ int ispilar(int **mur, int i, int j, int which)
     return 0;
 }
 
-void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos, int playerx, int playery)
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int playerx, int playery,int botx1,int boty1,int botx2,int boty2,int bankx1,int banky1,int bankx2,int banky2,int basex1,int basey1,int basex2,int basey2)
 {
     for (int i = 0; i < nbligne; i++)
     {
@@ -185,7 +185,12 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos, 
             {
                 printf(" ");
             } // caractere au milieu a gauche
-            if (matrice[i][j] >= 16)
+            if ((i==bankx1 && j==banky1 )|| (i==bankx2 && j==banky2)){
+                printf("🏦");// banque
+            }else if ((i==basex1 && j==basey1 )|| (i==basex2 && j==basey2)){
+                printf("🏠"); //base
+            }
+            else if (matrice[i][j] >= 16)
             {
                 if (matrice[i][j] & HERBE)
                     printf("🍀");
@@ -201,7 +206,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos, 
 
                 printf("o"); // caractere au milieu ou il y a la voiture du joueur
             }
-            else if (voleurpos[i][j])
+            else if ((i==botx1 && j==boty1 )|| (i==botx2 && j==boty2))
             {
                 printf("v");
             }
@@ -209,7 +214,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos, 
             {
                 printf(" ");
             }
-            if ((matrice[i][j] & HERBE) || (matrice[i][j] & EAU))
+            if ((matrice[i][j] & HERBE) || (matrice[i][j] & EAU) || (i==basex1 && j==basey1 )|| (i==basex2 && j==basey2) || (i==bankx1 && j==banky1 )|| (i==bankx2 && j==banky2))
             {
             }
             else

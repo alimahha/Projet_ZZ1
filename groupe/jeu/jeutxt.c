@@ -1,6 +1,98 @@
-#include "jeu.h"
-#include "../AlgoPrincipal/algo.h"
-#include "../AlgoPrincipal/algo2.h"
+#include <stdlib.h>
+#include <time.h>
+#include <stdio.h>
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_image.h>
+#include <math.h>
+
+#include "../graphes/partition.h"
+#include "../graphes/graphe_adjacence.h"
+#include "../graphes/graphe_aretes.h"
+#include "../graphes/affichage.h"
+#include "../parcoursgraphe/bfs.h"
+#include "../parcoursgraphe/a_star.h"
+#include "../Transformation/complexes.h" // Pour les transformations visuelles
+#include "../AlgoPrincipal/algo.h"       // Pour les algorithmes d'exploration
+#include "../AlgoPrincipal/algo2.h"      // Pour l'algorithme 2
+#include "../structures/abr.h"           // Pour l'arbre binaire de recherche
+
+int **chemin_precedent = NULL;
+int **chemin_actuel = NULL;
+int **chemin_optimal = NULL;
+int taille_chemin_precedent = 0;
+int taille_chemin_actuel = 0;
+int chemin_optimal_trouve = 0;
+// Structure pour les objets ramassables avec type
+typedef struct
+{
+    int x, y;             // Position de l'objet
+    int active;           // 1 si l'objet est présent, 0 s'il a été ramassé
+    SDL_Texture *texture; // Texture de l'objet
+    int type;             // 0=banque, 1=drapeau, 2=objet collectible
+} Item;
+
+int distance(int x1, int y1, int x2, int y2)
+{
+    int distx;
+    int disty;
+    if ((x1 - x2) < 0)
+    {
+        distx = -(x1 - x2);
+    }
+    else
+    {
+        distx = x1 - x2;
+    }
+    if ((y1 - y2) < 0)
+    {
+        disty = -(y1 - y2);
+    }
+    else
+    {
+        disty = y1 - y2;
+    }
+    return distx + disty;
+}
+
+// Fonction pour capturer le rendu actuel en surface
+SDL_Surface *capture_renderer_to_surface(SDL_Renderer *renderer, int width, int height)
+{
+    SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32,
+                                                0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+    if (!surface)
+        return NULL;
+
+    SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_ARGB8888,
+                         surface->pixels, surface->pitch);
+    return surface;
+}
+
+// Fonction pour vérifier si un mouvement est possible
+int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol)
+{
+    // Vérifier les limites du labyrinthe
+    switch (direction)
+    {
+    case 0: // Nord (haut)
+        if (from_x <= 0)
+            return 0;
+        return !(mur[from_x][from_y] & HAUT);
+    case 1: // Ouest (gauche)
+        if (from_y <= 0)
+            return 0;
+        return !(mur[from_x][from_y] & GAUCHE);
+    case 2: // Sud (bas)
+        if (from_x >= nbligne - 1)
+            return 0;
+        return !(mur[from_x][from_y] & BAS);
+    case 3: // Est (droite)
+        if (from_y >= nbcol - 1)
+            return 0;
+        return !(mur[from_x][from_y] & DROIT);
+    }
+    return 0;
+}
+
 int **calculcheminretour(int **mur_reel, int **visite, int nbligne, int nbcol, int departx, int departy, int arrivx, int arrivy)
 {
     int **newmur = malloc(nbligne * sizeof(int *));
@@ -20,6 +112,7 @@ int **calculcheminretour(int **mur_reel, int **visite, int nbligne, int nbcol, i
     int **chemin = a_star(newmur, nbligne, nbcol,
                           departx, departy, arrivx, arrivy,
                           heuristique_euclidienne, visite);
+    affiche_matrice(chemin, nbligne, nbcol);
     for (int i = 0; i < nbligne; i++)
     {
         free(newmur[i]);
@@ -183,88 +276,297 @@ car *initcar(int x, int y, int speed)
     return new;
 }
 
+// Fonction pour démarrer un mouvement
+void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
+{
+    // Ne pas démarrer un nouveau mouvement si déjà en cours
+    if (mycar->is_moving)
+        return;
+
+    if (!can_move(mur, mycar->x, mycar->y, direction, nbligne, nbcol))
+    {
+        return;
+    }
+
+    // Définir la destination
+    mycar->target_x = mycar->x;
+    mycar->target_y = mycar->y;
+
+    switch (direction)
+    {
+    case 0: // Nord
+        mycar->target_x = mycar->x - 1;
+        mycar->orientation = 0;
+        break;
+    case 1: // Ouest
+        mycar->target_y = mycar->y - 1;
+        mycar->orientation = 1;
+        break;
+    case 2: // Sud
+        mycar->target_x = mycar->x + 1;
+        mycar->orientation = 2;
+        break;
+    case 3: // Est
+        mycar->target_y = mycar->y + 1;
+        mycar->orientation = 3;
+        break;
+    }
+
+    // Démarrer l'animation
+    mycar->is_moving = 1;
+    mycar->animation_frame = 0;
+    mycar->display_x = (float)mycar->x;
+    mycar->display_y = (float)mycar->y;
+}
+
+// Fonction pour mettre à jour l'animation
+void update_animation_game(car *mycar, int vitesse)
+{
+    if (!mycar->is_moving)
+        return;
+
+    mycar->animation_frame++;
+
+    // Interpolation linéaire entre position actuelle et destination
+    float progress = (float)mycar->animation_frame / (float)vitesse;
+
+    mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
+    mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
+
+    // Animation terminée ?
+    if (mycar->animation_frame >= vitesse)
+    {
+        mycar->x = mycar->target_x;
+        mycar->y = mycar->target_y;
+        mycar->display_x = (float)mycar->x;
+        mycar->display_y = (float)mycar->y;
+        mycar->is_moving = 0;
+        mycar->animation_frame = 0;
+    }
+}
+
+// Version alternative pour compatibilité
+void update_animation(car *mycar)
+{
+    update_animation_game(mycar, mycar->speed);
+}
+
+// Fonction pour initialiser un objet à une position aléatoire
+void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **mur, int item_type)
+{
+    (void)mur; // Éviter le warning de paramètre non utilisé
+
+    do
+    {
+        item->x = rand() % nbligne;
+        item->y = rand() % nbcol;
+    } while ((item->x == 0 && item->y == 0) || // Éviter la position de départ du joueur
+             (item->x == nbligne - 1 && item->y == nbcol - 1)); // Éviter la position de la base
+
+    item->active = 1;
+    item->texture = texture;
+    item->type = item_type;
+}
+
+// Fonction pour vérifier et ramasser un objet
+int collect_item(Item *item, car *mycar)
+{
+    if (item->active && item->x == mycar->x && item->y == mycar->y)
+    {
+        item->active = 0;
+        return 1; // Objet ramassé
+    }
+    return 0; // Pas d'objet ramassé
+}
+
+// Fonction pour vérifier la collision avec n'importe quel éclaireur
+int check_collision_with_scouts(car *mycar, car *eclaireur1, car *eclaireur2)
+{
+    if (eclaireur1 && eclaireur2)
+    {
+        return (eclaireur1->x == mycar->x && eclaireur1->y == mycar->y) ||
+               (eclaireur2->x == mycar->x && eclaireur2->y == mycar->y);
+    }
+    else if (eclaireur1)
+    {
+        return (eclaireur1->x == mycar->x && eclaireur1->y == mycar->y);
+    }
+    return 0;
+}
+
 int main()
 {
-    // unsigned int graine = (unsigned int)time(NULL);
-    // srand(graine);
-
-    // // Ouverture du fichier en mode ajout
-    // FILE *fichier = fopen("graine.txt", "a");
-    // if (fichier == NULL)
-    // {
-    //     perror("Erreur lors de l'ouverture du fichier");
-    //     return 1;
-    // }
-
-    // // Écriture de la graine dans le fichier
-    // fprintf(fichier, "%u\n", graine);
-    // fclose(fichier); //recup graine pour debug
+    SDL_Init(SDL_INIT_VIDEO);
+    IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
-    SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
-
-    SDL_Window *window = SDL_CreateWindow("Jeu", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 100, 100, SDL_WINDOW_RESIZABLE);
-    SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
 
     int nbligne = 10;
-    int nbcol = 10;
+    int nbcol = 20;
+
+    // Variables pour les objets ramassés
+    int bidon_collected = 0;
+    int cadenas_collected = 0;
+
+    // Variables pour les effets des objets
+    int fuel_boost_timer = 0;          // Timer pour l'effet du bidon d'essence
+    int fuel_boost_duration = 300;     // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
+    int eclaireur1_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 1
+    int eclaireur2_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 2
+    int eclaireur_stun_duration = 120; // Durée de l'immobilisation (120 frames = ~2 secondes)
+
+    // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
 
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
-    Kruskal_p(graphe, &graphe->nb_aretes, 0.1);
+    Kruskal_p(graphe, &graphe->nb_aretes, 0.5);
     genere_graphe_aretes(graphe);
 
-    // Initialisation des cartes
+    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 0, 0, 100, 100, SDL_WINDOW_RESIZABLE);
+    if (!windowtiles)
+    {
+        fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
+        return EXIT_FAILURE;
+    }
+
+    // Initialisation des matrices selon version texte
     int **mur_reel = Creatematrix(graphe, nbcol, nbligne);
     ajouterPoidsTerrain(mur_reel, nbligne, nbcol);
 
     // Carte connue par l'éclaireur (initialement vide sauf terrains)
-    int **mur_connu = malloc(nbligne * sizeof(int *));
-    int **visite = malloc(nbligne * sizeof(int *));
-    int **compteur_traversees = malloc(nbligne * sizeof(int *));
-    int **voleurpos=malloc(nbligne*sizeof(int *));
+    int **mur_connu1 = malloc(nbligne * sizeof(int *));
+    int **visite1 = malloc(nbligne * sizeof(int *));
+    int **compteur_traversees1 = malloc(nbligne * sizeof(int *));
     for (int i = 0; i < nbligne; i++)
     {
-        mur_connu[i] = calloc(nbcol, sizeof(int));
-        visite[i] = calloc(nbcol, sizeof(int));
-        compteur_traversees[i] = calloc(nbcol, sizeof(int));
-        voleurpos[i]=calloc(nbcol,sizeof(int));
+        mur_connu1[i] = calloc(nbcol, sizeof(int));
+        visite1[i] = calloc(nbcol, sizeof(int));
+        compteur_traversees1[i] = calloc(nbcol, sizeof(int));
     }
-    copier_terrains(mur_reel, mur_connu, nbligne, nbcol);
+    copier_terrains(mur_reel, mur_connu1, nbligne, nbcol);
 
-    int basex = 9; // base des voleurs
-    int basey = 9;
+    int **mur_connu2 = malloc(nbligne * sizeof(int *));
+    int **visite2 = malloc(nbligne * sizeof(int *));
+    int **compteur_traversees2 = malloc(nbligne * sizeof(int *));
+    for (int i = 0; i < nbligne; i++)
+    {
+        mur_connu2[i] = calloc(nbcol, sizeof(int));
+        visite2[i] = calloc(nbcol, sizeof(int));
+        compteur_traversees2[i] = calloc(nbcol, sizeof(int));
+    }
+    copier_terrains(mur_reel, mur_connu2, nbligne, nbcol);
 
-    // Initialisation de l'éclaireur avec vitesse
+    // Positions selon version texte
+    int base1x = nbligne - 1; // base des voleurs (coin bas-droite)
+    int base1y = nbcol - 1;
 
-    car *eclaireur = initcar(basex, basey, 5);
-    voleurpos[eclaireur->x][eclaireur->y]=1;
-    visite[eclaireur->x][eclaireur->y] = 1;
-    int caralive = 1;
-    int bankx = 0;
-    int banky = 0;
-    int etat = 0; // c'est l'etat lorsqu'on cherche ou est la banque 0 on est en train de la chercher et 1 on l'a trouvé
-    // Initialisation du joueur avec vitesse
+    int base2x = 0; // base des voleurs (coin bas-droite)
+    int base2y = nbcol - 1;
 
-    car *mycar = initcar(0,0,5);
+    // Initialisation de l'éclaireur avec vitesse (commence à la base)
+    car *eclaireur1 = initcar(base1x, base1y, 20);
+    visite1[eclaireur1->x][eclaireur1->y] = 1;
+    int caralive1 = 1;
+    int etat1 = 0; // 0 = cherche la banque, 1 = banque trouvée
+
+    car *eclaireur2 = initcar(base2x, base2y, 20);
+    visite2[eclaireur2->x][eclaireur1->y] = 1;
+    int caralive2 = 1;
+    int etat2 = 0; // 0 = cherche la banque, 1 = banque trouvée
+
+    // Initialisation du joueur avec vitesse (commence au coin haut-gauche)
+    car *mycar = malloc(sizeof(car));
+    mycar->x = 0;
+    mycar->y = 0;
+    mycar->display_x = (float)mycar->x;
+    mycar->display_y = (float)mycar->y;
+    mycar->orientation = 0;
+    mycar->is_moving = 0;
+    mycar->animation_frame = 0;
+    mycar->speed = 16;
+
+    // Variables pour contrôler l'exploration selon version texte
+    int exploration_active1 = 1;
+    int exploration_terminee1 = 0;
+    int iteration_count = 0;
+    int attendre_fin_animation1 = 0;
+    int gobase1 = 0;
+    int gobasealgo1_1 = 0;
+    struct bst *O1 = NULL;
+    O1 = bstInsert(O1, coords_to_key(eclaireur1->x, eclaireur1->y, nbcol));
+
+    int exploration_active2 = 1;
+    int exploration_terminee2 = 0;
+    int attendre_fin_animation2 = 0;
+    int gobase2 = 0;
+    int gobasealgo1_2 = 0;
+    struct bst *O2 = NULL;
+    O2 = bstInsert(O2, coords_to_key(eclaireur2->x, eclaireur2->y, nbcol));
+
+    // Initialisation des objets collectibles
+    Item bidon, cadenas;
+    init_item(&bidon, NULL, nbligne, nbcol, mur_reel, 2);   // Type objet collectible
+    init_item(&cadenas, NULL, nbligne, nbcol, mur_reel, 2); // Type objet collectible
+
+    // S'assurer que les deux objets ne sont pas au même endroit
+    while (bidon.x == cadenas.x && bidon.y == cadenas.y)
+    {
+        init_item(&cadenas, NULL, nbligne, nbcol, mur_reel, 2);
+    }
+
+    // Initialisation de la banque
+    Item banque1;
+    banque1.active = 1;
+    banque1.texture = NULL;
+    banque1.type = 0; // Type banque
+
+    Item banque2;
+    banque2.active = 1;
+    banque2.texture = NULL;
+    banque2.type = 0; // Type banque
+
+    int min_distance = 15; // Distance minimale entre éclaireur et banque
+
+    // Génération aléatoire banque1 (pour éclaireur1)
+    do
+    {
+        banque1.x = rand() % nbligne;
+        banque1.y = rand() % nbcol;
+    } while (abs(banque1.x - eclaireur1->x) + abs(banque1.y - eclaireur1->y) < min_distance);
+
+    int banky1 = banque1.y;
+    int bankx1 = banque1.x;
+
+    do
+    {
+        banque2.x = rand() % nbligne;
+        banque2.y = rand() % nbcol;
+    } while (abs(banque2.x - eclaireur2->x) + abs(banque2.y - eclaireur2->y) < min_distance);
+
+    int banky2 = banque2.y;
+    int bankx2 = banque2.x;
+
+    Item flag1;
+    // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
+    flag1.x = nbligne - 1;
+    flag1.y = nbcol - 1;
+    flag1.active = 1;
+    flag1.texture = NULL;
+    flag1.type = 1; // Type drapeau
+
+    Item flag2;
+    // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
+    flag2.x = nbligne - 1;
+    flag2.y = nbcol - 1;
+    flag2.active = 1;
+    flag2.texture = NULL;
+    flag2.type = 1; // Type drapeau
+    int wtiles, htiles, wdroite, hdroite;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
 
-    // Variables pour contrôler l'exploration
-    int exploration_active = 1;
-    int exploration_terminee = 0;
-    int iteration_count = 0;
-    int attendre_fin_animation = 0;
-    int gobase = 0;
-    int gobasealgo1=0;
-    struct bst *O = NULL;
-    O = bstInsert(O, coords_to_key(eclaireur->x, eclaireur->y, nbcol));
-
-    printf("🚀 DÉBUT JEU: Base=(%d,%d), Joueur=(%d,%d), Éclaireur=(%d,%d)\n",
-           basex, basey, mycar->x, mycar->y, eclaireur->x, eclaireur->y);
     while (program_on)
     {
         iteration_count++;
-
         // Gestion des événements
         while (SDL_PollEvent(&event))
         {
@@ -325,188 +627,414 @@ int main()
         }
 
         // MISE À JOUR DYNAMIQUE DES VITESSES SELON LE TERRAIN
-        if (mur_reel[eclaireur->x][eclaireur->y] & HERBE)
+        if (mur_reel[eclaireur1->x][eclaireur1->y] & HERBE)
         {
-            eclaireur->speed = 3;
+            eclaireur1->speed = 16;
         }
-        else if (mur_reel[eclaireur->x][eclaireur->y] & EAU)
+        else if (mur_reel[eclaireur1->x][eclaireur1->y] & EAU)
         {
-            eclaireur->speed = 1;
+            eclaireur1->speed = 32;
         }
         else
         {
-            eclaireur->speed = 5;
+            eclaireur1->speed = 8;
         }
+
+        if (mur_reel[eclaireur2->x][eclaireur2->y] & HERBE)
+        {
+            eclaireur2->speed = 16;
+        }
+        else if (mur_reel[eclaireur2->x][eclaireur2->y] & EAU)
+        {
+            eclaireur2->speed = 32;
+        }
+        else
+        {
+            eclaireur2->speed = 8;
+        }
+
+        // Vitesse du joueur avec effet du bidon d'essence
+        int base_speed_normal = 8;
+        int base_speed_herbe = 16;
+        int base_speed_eau = 32;
+
+        // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
+        float speed_multiplier = (fuel_boost_timer > 0) ? 1.25f : 1.0f; // Boost = vitesse 2x plus rapide
 
         if (mur_reel[mycar->x][mycar->y] & HERBE)
-        {
-            mycar->speed = 3;
-        }
+            mycar->speed = (int)(base_speed_herbe * speed_multiplier);
         else if (mur_reel[mycar->x][mycar->y] & EAU)
-        {
-            mycar->speed = 1;
-        }
+            mycar->speed = (int)(base_speed_eau * speed_multiplier);
         else
-        {
-            mycar->speed = 5;
-        }
+            mycar->speed = (int)(base_speed_normal * speed_multiplier);
 
         // Mettre à jour les animations
-        update_animation(mycar,NULL);
-        update_animation(eclaireur,voleurpos);
-        if (etat == 0)
+        update_animation_game(mycar, mycar->speed);
+        if (eclaireur1_stun_timer <= 0) // L'éclaireur ne bouge que s'il n'est pas immobilisé
         {
-            int newx = eclaireur->x;
-            int newy = eclaireur->y;
-            etat = effectuer_mouvement_voiture(mur_reel, mur_connu, visite, compteur_traversees, &O, nbligne, nbcol, bankx, banky, &newx, &newy);
-            if (newx - eclaireur->x == 1)
-            { // deplacement bas
-                start_move(eclaireur, 2, mur_reel, nbligne, nbcol);
-            }
-            else if (newx - eclaireur->x == -1)
-            { // deplacement haut
-                start_move(eclaireur, 0, mur_reel, nbligne, nbcol);
-            }
-            else if (newy - eclaireur->y == 1)
-            { // deplacement droit
-                start_move(eclaireur, 3, mur_reel, nbligne, nbcol);
-            }
-            else
+            update_animation_game(eclaireur1, eclaireur1->speed);
+        }
+
+        if (eclaireur2_stun_timer <= 0) // L'éclaireur ne bouge que s'il n'est pas immobilisé
+        {
+            update_animation_game(eclaireur2, eclaireur2->speed);
+        }
+
+        // Gestion de la collecte d'objets
+        if (!mycar->is_moving)
+        {
+            if (collect_item(&bidon, mycar))
             {
-                start_move(eclaireur, 1, mur_reel, nbligne, nbcol);
+                bidon_collected = 1;
+                fuel_boost_timer = fuel_boost_duration;
+
+                // Faire respawn le bidon à un nouvel emplacement
+                init_item(&bidon, NULL, nbligne, nbcol, mur_reel, 2);
+
+                // S'assurer qu'il ne spawn pas sur le cadenas ou le joueur
+                while ((bidon.x == cadenas.x && bidon.y == cadenas.y) ||
+                       (bidon.x == mycar->x && bidon.y == mycar->y))
+                {
+                    init_item(&bidon, NULL, nbligne, nbcol, mur_reel, 2);
+                }
+                printf("Bidon d'essence ramassé! Boost de vitesse + effet de rotation! Nouveau bidon spawn en (%d, %d)\n", bidon.x, bidon.y);
             }
-            if (etat) //on a trouvé la banque
+            if (collect_item(&cadenas, mycar))
             {
-                printf("🏦 BANQUE TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx, banky);
-                visite[bankx][banky]=1;
-                eclaireur->chemin = calculcheminretour(mur_reel, visite, nbligne, nbcol, eclaireur->x, eclaireur->y, basex, basey);
-                gobasealgo1 = 1; // on fait le chemin retour après l'algo 1
-                
-                // NE PAS supprimer les connaissances maintenant - on les garde pour le retour
-                printf("🔄 Début du retour vers la base\n");
+                cadenas_collected = 1;
+                eclaireur1_stun_timer = eclaireur_stun_duration;
+                eclaireur2_stun_timer = eclaireur_stun_duration;
+
+                // Faire respawn le cadenas à un nouvel emplacement
+                init_item(&cadenas, NULL, nbligne, nbcol, mur_reel, 2);
+
+                // S'assurer qu'il ne spawn pas sur le bidon ou le joueur
+                while ((cadenas.x == bidon.x && cadenas.y == bidon.y) ||
+                       (cadenas.x == mycar->x && cadenas.y == mycar->y))
+                {
+                    init_item(&cadenas, NULL, nbligne, nbcol, mur_reel, 2);
+                }
+                printf("Cadenas ramassé! L'éclaireur est immobilisé + effet de zoom! Nouveau cadenas spawn en (%d, %d)\n", cadenas.x, cadenas.y);
             }
         }
-        
-        // RETOUR VERS LA BASE APRÈS ALGORITHME 1
-        if (gobasealgo1 && !eclaireur->is_moving) // AJOUT de la condition !is_moving
+
+        // Gérer les timers des effets
+        if (fuel_boost_timer > 0)
         {
-            if (eclaireur->x == basex && eclaireur->y == basey)
+            fuel_boost_timer--;
+            if (fuel_boost_timer == 0)
             {
-                printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
-                gobasealgo1 = 0;
-                
-                // Maintenant on peut supprimer les connaissances et préparer l'algo 2
-                for (int i = 0; i < nbligne; i++)
+                printf("Effet du bidon d'essence terminé.\n");
+            }
+        }
+
+        if (eclaireur1_stun_timer > 0)
+        {
+            eclaireur1_stun_timer--;
+            if (eclaireur1_stun_timer == 0)
+            {
+                printf("L'éclaireur reprend sa poursuite!\n");
+            }
+        }
+
+        if (eclaireur2_stun_timer > 0)
+        {
+            eclaireur2_stun_timer--;
+            if (eclaireur2_stun_timer == 0)
+            {
+                printf("L'éclaireur reprend sa poursuite!\n");
+            }
+        }
+        if (caralive1)
+        {
+            // ALGORITHME 1 - Recherche de la banque pour éclaireur 1
+            if (etat1 == 0 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
+            {
+                int newx = eclaireur1->x;
+                int newy = eclaireur1->y;
+                etat1 = effectuer_mouvement_voiture(mur_reel, mur_connu1, visite1, compteur_traversees1, &O1, nbligne, nbcol, bankx1, banky1, &newx, &newy);
+
+                if (newx != eclaireur1->x || newy != eclaireur1->y) // Si il y a eu un mouvement
                 {
-                    for (int j = 0; j < nbcol; j++)
-                    {
-                        visite[i][j] = 0;
-                        mur_connu[i][j] = 0;
+                    if (newx - eclaireur1->x == 1)
+                    { // deplacement bas
+                        start_move(eclaireur1, 2, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newx - eclaireur1->x == -1)
+                    { // deplacement haut
+                        start_move(eclaireur1, 0, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur1->y == 1)
+                    { // deplacement droit
+                        start_move(eclaireur1, 3, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur1->y == -1)
+                    { // deplacement gauche
+                        start_move(eclaireur1, 1, mur_reel, nbligne, nbcol);
                     }
                 }
-                
-                // Copier à nouveau les terrains dans mur_connu
-                copier_terrains(mur_reel, mur_connu, nbligne, nbcol);
-                
-                // Réinitialiser les variables pour l'algorithme 2
-                visite[eclaireur->x][eclaireur->y] = 1;
-                exploration_active = 1;
-                exploration_terminee = 0;
-                gobase = 0;
-                attendre_fin_animation = 0;
-                
-                // Libérer l'ancien chemin
-                if (eclaireur->chemin)
+
+                if (etat1) // on a trouvé la banque
                 {
+                    printf("🏦 BANQUE 1 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx1, banky1);
+                    visite1[bankx1][banky1] = 1;
+                    eclaireur1->chemin = calculcheminretour(mur_reel, visite1, nbligne, nbcol, eclaireur1->x, eclaireur1->y, base1x, base1y);
+                    gobasealgo1_1 = 1; // on fait le chemin retour après l'algo 1
+
+                    printf("🔄 Début du retour vers la base pour éclaireur 1\n");
+                }
+            }
+        }
+        if (caralive2)
+        {
+            // ALGORITHME 1 - Recherche de la banque pour éclaireur 2
+            if (etat2 == 0 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
+            {
+                int newx = eclaireur2->x;
+                int newy = eclaireur2->y;
+                etat2 = effectuer_mouvement_voiture(mur_reel, mur_connu2, visite2, compteur_traversees2, &O2, nbligne, nbcol, bankx2, banky2, &newx, &newy);
+
+                if (newx != eclaireur2->x || newy != eclaireur2->y) // Si il y a eu un mouvement
+                {
+                    if (newx - eclaireur2->x == 1)
+                    { // deplacement bas
+                        start_move(eclaireur2, 2, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newx - eclaireur2->x == -1)
+                    { // deplacement haut
+                        start_move(eclaireur2, 0, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == 1)
+                    { // deplacement droit
+                        start_move(eclaireur2, 3, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == -1)
+                    { // deplacement gauche
+                        start_move(eclaireur2, 1, mur_reel, nbligne, nbcol);
+                    }
+                }
+
+                if (etat2) // on a trouvé la banque 2
+                {
+                    printf("🏦 BANQUE 2 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx2, banky2);
+                    visite2[bankx2][banky2] = 1;
+                    eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
+                    gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
+
+                    printf("🔄 Début du retour vers la base pour éclaireur 2\n");
+                }
+            }
+        }
+        if (caralive1)
+        {
+            // RETOUR VERS LA BASE APRÈS ALGORITHME 1
+            if (gobasealgo1_1 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
+            {
+                if (eclaireur1->x == base1x && eclaireur1->y == base1y)
+                {
+                    printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
+                    gobasealgo1_1 = 0;
+
+                    // Maintenant on peut supprimer les connaissances et préparer l'algo 2
                     for (int i = 0; i < nbligne; i++)
                     {
-                        free(eclaireur->chemin[i]);
-                    }
-                    free(eclaireur->chemin);
-                    eclaireur->chemin = NULL;
-                }
-                
-                printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx, banky);
-            }
-            else if (eclaireur->chemin != NULL)
-            {
-                int current_step = eclaireur->chemin[eclaireur->x][eclaireur->y];
-                int next_step = current_step - 1;
-
-                // Directions possibles
-                int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
-                int dy[4] = {0, 0, -1, 1};
-                int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
-
-                // Chercher la prochaine case dans le chemin optimal
-                for (int d = 0; d < 4; d++)
-                {
-                    int nx = eclaireur->x + dx[d];
-                    int ny = eclaireur->y + dy[d];
-
-                    // Vérifier les limites
-                    if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
-                    {
-                        // Si cette case est la suivante dans le chemin
-                        if (eclaireur->chemin[nx][ny] == next_step)
+                        for (int j = 0; j < nbcol; j++)
                         {
-                            start_move(eclaireur, directions[d], mur_reel, nbligne, nbcol);
-                            break;
+                            visite1[i][j] = 0;
+                            mur_connu1[i][j] = 0;
+                        }
+                    }
+
+                    // Copier à nouveau les terrains dans mur_connu
+                    copier_terrains(mur_reel, mur_connu1, nbligne, nbcol);
+
+                    // Réinitialiser les variables pour l'algorithme 2
+                    visite1[eclaireur1->x][eclaireur1->y] = 1;
+                    exploration_active1 = 1;
+                    exploration_terminee1 = 0;
+                    gobase1 = 0;
+                    attendre_fin_animation1 = 0;
+
+                    // Libérer l'ancien chemin
+                    if (eclaireur1->chemin)
+                    {
+                        for (int i = 0; i < nbligne; i++)
+                        {
+                            free(eclaireur1->chemin[i]);
+                        }
+                        free(eclaireur1->chemin);
+                        eclaireur1->chemin = NULL;
+                    }
+
+                    printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx1, banky1);
+                }
+                else if (eclaireur1->chemin != NULL)
+                {
+                    int current_step = eclaireur1->chemin[eclaireur1->x][eclaireur1->y];
+                    int next_step = current_step - 1;
+
+                    // Directions possibles
+                    int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
+                    int dy[4] = {0, 0, -1, 1};
+                    int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
+
+                    // Chercher la prochaine case dans le chemin optimal
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int nx = eclaireur1->x + dx[d];
+                        int ny = eclaireur1->y + dy[d];
+
+                        // Vérifier les limites
+                        if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
+                        {
+                            // Si cette case est la suivante dans le chemin
+                            if (eclaireur1->chemin[nx][ny] == next_step)
+                            {
+                                start_move(eclaireur1, directions[d], mur_reel, nbligne, nbcol);
+                                break;
+                            }
                         }
                     }
                 }
             }
         }
-        
+        if (caralive2)
+        {
+            // RETOUR VERS LA BASE APRÈS ALGORITHME 1
+            if (gobasealgo1_2 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
+            {
+                if (eclaireur2->x == base2x && eclaireur2->y == base2y)
+                {
+                    printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
+                    gobasealgo1_2 = 0;
+
+                    // Maintenant on peut supprimer les connaissances et préparer l'algo 2
+                    for (int i = 0; i < nbligne; i++)
+                    {
+                        for (int j = 0; j < nbcol; j++)
+                        {
+                            visite2[i][j] = 0;
+                            mur_connu2[i][j] = 0;
+                        }
+                    }
+
+                    // Copier à nouveau les terrains dans mur_connu
+                    copier_terrains(mur_reel, mur_connu2, nbligne, nbcol);
+
+                    // Réinitialiser les variables pour l'algorithme 2
+                    visite2[eclaireur2->x][eclaireur2->y] = 1;
+                    exploration_active2 = 1;
+                    exploration_terminee2 = 0;
+                    gobase2 = 0;
+                    attendre_fin_animation2 = 0;
+
+                    // Libérer l'ancien chemin
+                    if (eclaireur2->chemin)
+                    {
+                        for (int i = 0; i < nbligne; i++)
+                        {
+                            free(eclaireur2->chemin[i]);
+                        }
+                        free(eclaireur2->chemin);
+                        eclaireur2->chemin = NULL;
+                    }
+
+                    printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx2, banky2);
+                }
+                else if (eclaireur2->chemin != NULL)
+                {
+                    int current_step = eclaireur2->chemin[eclaireur2->x][eclaireur2->y];
+                    int next_step = current_step - 1;
+
+                    // Directions possibles
+                    int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
+                    int dy[4] = {0, 0, -1, 1};
+                    int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
+
+                    // Chercher la prochaine case dans le chemin optimal
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int nx = eclaireur2->x + dx[d];
+                        int ny = eclaireur2->y + dy[d];
+
+                        // Vérifier les limites
+                        if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
+                        {
+                            // Si cette case est la suivante dans le chemin
+                            if (eclaireur2->chemin[nx][ny] == next_step)
+                            {
+                                start_move(eclaireur2, directions[d], mur_reel, nbligne, nbcol);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ALGORITHME 2 - SEULEMENT si pas de retour en cours
-        if (caralive && etat && !gobasealgo1)  // ← AJOUT de !gobasealgo1
+        if (caralive1 && etat1 && !gobasealgo1_1 && eclaireur1_stun_timer <= 0)
         {
-            moovebotdstknown(mur_connu, mur_reel, visite, eclaireur, nbligne, nbcol, basex, basey, bankx, banky, &gobase, &exploration_active, &exploration_terminee, &attendre_fin_animation);
-        }
-        // Affichage périodique
-        if (iteration_count % 10 == 0)
-        {
-            if (caralive)
-            {
-                afficheMatriceUTF8(mur_reel, nbcol, nbligne,voleurpos, mycar->x, mycar->y);
-            }
-            else
-            {
-                afficheMatriceUTF8(mur_reel, nbcol, nbligne,voleurpos, mycar->x, mycar->y);
-            }
+            moovebotdstknown(mur_connu1, mur_reel, visite1, eclaireur1, nbligne, nbcol, base1x, base1y, bankx1, banky1, &gobase1, &exploration_active1, &exploration_terminee1, &attendre_fin_animation1);
         }
 
-        if (mycar->x == eclaireur->x && mycar->y == eclaireur->y)
+        if (caralive2 && etat2 && !gobasealgo1_2 && eclaireur2_stun_timer <= 0)
         {
-            caralive = 1;
+            moovebotdstknown(mur_connu2, mur_reel, visite2, eclaireur2, nbligne, nbcol, base2x, base2y, bankx2, banky2, &gobase2, &exploration_active2, &exploration_terminee2, &attendre_fin_animation2);
         }
 
-        SDL_Delay(16); // Ralenti pour debug
+        // Vérifier collision avec éclaireur
+        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 8 && distance(bankx1, banky1, mycar->x, mycar->y) > 8)
+        {
+            printf("CONTACT! Collision avec l'éclaireur!\n");
+            caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
+        }
+
+        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && distance(base2x, base2y, mycar->x, mycar->y) > 8 && distance(bankx2, banky2, mycar->x, mycar->y) > 8)
+        {
+            printf("CONTACT! Collision avec l'éclaireur!\n");
+            caralive2 = 0; // Décommentez si vous voulez que le contact soit fatal
+        }
+        if (!caralive1 && !caralive2)
+        {
+            program_on = false;
+        }
+        afficheMatriceUTF8(mur_reel,nbcol,nbligne,mycar->x,mycar->y,eclaireur1->x,eclaireur1->y,eclaireur2->x,eclaireur2->y,bankx1,banky1,bankx2,banky2,base1x,base1y,base2x,base2y);
+        SDL_Delay(16);
     }
-
-    // Nettoyage
-    libere_graphe_aretes(graphe);
-    libere_matrice(mur_reel, nbligne);
-    libere_matrice(mur_connu, nbligne);
-    libere_matrice(visite, nbligne);
-    libere_matrice(compteur_traversees, nbligne);
-
-    // Libérer le chemin s'il existe
-    if (eclaireur->chemin)
+    // Nettoyage final
+    if (eclaireur1->chemin)
     {
         for (int i = 0; i < nbligne; i++)
         {
-            free(eclaireur->chemin[i]);
+            free(eclaireur1->chemin[i]);
         }
-        free(eclaireur->chemin);
+        free(eclaireur1->chemin);
     }
 
-    free(eclaireur);
-    free(mycar);
+    if (eclaireur2->chemin)
+    {
+        for (int i = 0; i < nbligne; i++)
+        {
+            free(eclaireur2->chemin[i]);
+        }
+        free(eclaireur2->chemin);
+    }
+    SDL_DestroyWindow(windowtiles);
 
-    if (renderer)
-        SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    libere_graphe_aretes(graphe);
+    libere_matrice(mur_reel, nbligne);
+    libere_matrice(mur_connu1, nbligne);
+    libere_matrice(visite1, nbligne);
+    libere_matrice(compteur_traversees1, nbligne);
+    free(eclaireur1);
+    libere_matrice(mur_connu2, nbligne);
+    libere_matrice(visite2, nbligne);
+    libere_matrice(compteur_traversees2, nbligne);
+    free(eclaireur2);
+    free(mycar);
+    IMG_Quit();
     SDL_Quit();
+
     return 0;
 }

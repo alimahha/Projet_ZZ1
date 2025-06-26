@@ -31,6 +31,29 @@ typedef struct
     int type;             // 0=banque, 1=drapeau, 2=objet collectible
 } Item;
 
+int distance(int x1, int y1, int x2, int y2)
+{
+    int distx;
+    int disty;
+    if ((x1 - x2) < 0)
+    {
+        distx = -(x1 - x2);
+    }
+    else
+    {
+        distx = x1 - x2;
+    }
+    if ((y1 - y2) < 0)
+    {
+        disty = -(y1 - y2);
+    }
+    else
+    {
+        disty = y1 - y2;
+    }
+    return distx + disty;
+}
+
 // Fonction pour capturer le rendu actuel en surface
 SDL_Surface *capture_renderer_to_surface(SDL_Renderer *renderer, int width, int height)
 {
@@ -575,7 +598,7 @@ int main()
     SDL_Texture *effect_texture = NULL;
     int visual_effect_timer = 0;
     int visual_effect_duration = 50; // 3 secondes à 60fps
-    int effect_type = 0;              // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
+    int effect_type = 0;             // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
 
     // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
@@ -963,218 +986,227 @@ int main()
                 printf("L'éclaireur reprend sa poursuite!\n");
             }
         }
-
-        // ALGORITHME 1 - Recherche de la banque pour éclaireur 1
-        if (etat1 == 0 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
+        if (caralive1)
         {
-            int newx = eclaireur1->x;
-            int newy = eclaireur1->y;
-            etat1 = effectuer_mouvement_voiture(mur_reel, mur_connu1, visite1, compteur_traversees1, &O1, nbligne, nbcol, bankx1, banky1, &newx, &newy);
-
-            if (newx != eclaireur1->x || newy != eclaireur1->y) // Si il y a eu un mouvement
+            // ALGORITHME 1 - Recherche de la banque pour éclaireur 1
+            if (etat1 == 0 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
             {
-                if (newx - eclaireur1->x == 1)
-                { // deplacement bas
-                    start_move(eclaireur1, 2, mur_reel, nbligne, nbcol);
-                }
-                else if (newx - eclaireur1->x == -1)
-                { // deplacement haut
-                    start_move(eclaireur1, 0, mur_reel, nbligne, nbcol);
-                }
-                else if (newy - eclaireur1->y == 1)
-                { // deplacement droit
-                    start_move(eclaireur1, 3, mur_reel, nbligne, nbcol);
-                }
-                else if (newy - eclaireur1->y == -1)
-                { // deplacement gauche
-                    start_move(eclaireur1, 1, mur_reel, nbligne, nbcol);
-                }
-            }
+                int newx = eclaireur1->x;
+                int newy = eclaireur1->y;
+                etat1 = effectuer_mouvement_voiture(mur_reel, mur_connu1, visite1, compteur_traversees1, &O1, nbligne, nbcol, bankx1, banky1, &newx, &newy);
 
-            if (etat1) // on a trouvé la banque
-            {
-                printf("🏦 BANQUE 1 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx1, banky1);
-                visite1[bankx1][banky1] = 1;
-                eclaireur1->chemin = calculcheminretour(mur_reel, visite1, nbligne, nbcol, eclaireur1->x, eclaireur1->y, base1x, base1y);
-                gobasealgo1_1 = 1; // on fait le chemin retour après l'algo 1
-
-                printf("🔄 Début du retour vers la base pour éclaireur 1\n");
-            }
-        }
-
-        // ALGORITHME 1 - Recherche de la banque pour éclaireur 2
-        if (etat2 == 0 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
-        {
-            int newx = eclaireur2->x;
-            int newy = eclaireur2->y;
-            etat2 = effectuer_mouvement_voiture(mur_reel, mur_connu2, visite2, compteur_traversees2, &O2, nbligne, nbcol, bankx2, banky2, &newx, &newy);
-
-            if (newx != eclaireur2->x || newy != eclaireur2->y) // Si il y a eu un mouvement
-            {
-                if (newx - eclaireur2->x == 1)
-                { // deplacement bas
-                    start_move(eclaireur2, 2, mur_reel, nbligne, nbcol);
-                }
-                else if (newx - eclaireur2->x == -1)
-                { // deplacement haut
-                    start_move(eclaireur2, 0, mur_reel, nbligne, nbcol);
-                }
-                else if (newy - eclaireur2->y == 1)
-                { // deplacement droit
-                    start_move(eclaireur2, 3, mur_reel, nbligne, nbcol);
-                }
-                else if (newy - eclaireur2->y == -1)
-                { // deplacement gauche
-                    start_move(eclaireur2, 1, mur_reel, nbligne, nbcol);
-                }
-            }
-
-            if (etat2) // on a trouvé la banque 2
-            {
-                printf("🏦 BANQUE 2 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx2, banky2);
-                visite2[bankx2][banky2] = 1;
-                eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
-                gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
-
-                printf("🔄 Début du retour vers la base pour éclaireur 2\n");
-            }
-        }
-        // RETOUR VERS LA BASE APRÈS ALGORITHME 1
-        if (gobasealgo1_1 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
-        {
-            if (eclaireur1->x == base1x && eclaireur1->y == base1y)
-            {
-                printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
-                gobasealgo1_1 = 0;
-
-                // Maintenant on peut supprimer les connaissances et préparer l'algo 2
-                for (int i = 0; i < nbligne; i++)
+                if (newx != eclaireur1->x || newy != eclaireur1->y) // Si il y a eu un mouvement
                 {
-                    for (int j = 0; j < nbcol; j++)
-                    {
-                        visite1[i][j] = 0;
-                        mur_connu1[i][j] = 0;
+                    if (newx - eclaireur1->x == 1)
+                    { // deplacement bas
+                        start_move(eclaireur1, 2, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newx - eclaireur1->x == -1)
+                    { // deplacement haut
+                        start_move(eclaireur1, 0, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur1->y == 1)
+                    { // deplacement droit
+                        start_move(eclaireur1, 3, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur1->y == -1)
+                    { // deplacement gauche
+                        start_move(eclaireur1, 1, mur_reel, nbligne, nbcol);
                     }
                 }
 
-                // Copier à nouveau les terrains dans mur_connu
-                copier_terrains(mur_reel, mur_connu1, nbligne, nbcol);
-
-                // Réinitialiser les variables pour l'algorithme 2
-                visite1[eclaireur1->x][eclaireur1->y] = 1;
-                exploration_active1 = 1;
-                exploration_terminee1 = 0;
-                gobase1 = 0;
-                attendre_fin_animation1 = 0;
-
-                // Libérer l'ancien chemin
-                if (eclaireur1->chemin)
+                if (etat1) // on a trouvé la banque
                 {
+                    printf("🏦 BANQUE 1 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx1, banky1);
+                    visite1[bankx1][banky1] = 1;
+                    eclaireur1->chemin = calculcheminretour(mur_reel, visite1, nbligne, nbcol, eclaireur1->x, eclaireur1->y, base1x, base1y);
+                    gobasealgo1_1 = 1; // on fait le chemin retour après l'algo 1
+
+                    printf("🔄 Début du retour vers la base pour éclaireur 1\n");
+                }
+            }
+        }
+        if (caralive2)
+        {
+            // ALGORITHME 1 - Recherche de la banque pour éclaireur 2
+            if (etat2 == 0 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
+            {
+                int newx = eclaireur2->x;
+                int newy = eclaireur2->y;
+                etat2 = effectuer_mouvement_voiture(mur_reel, mur_connu2, visite2, compteur_traversees2, &O2, nbligne, nbcol, bankx2, banky2, &newx, &newy);
+
+                if (newx != eclaireur2->x || newy != eclaireur2->y) // Si il y a eu un mouvement
+                {
+                    if (newx - eclaireur2->x == 1)
+                    { // deplacement bas
+                        start_move(eclaireur2, 2, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newx - eclaireur2->x == -1)
+                    { // deplacement haut
+                        start_move(eclaireur2, 0, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == 1)
+                    { // deplacement droit
+                        start_move(eclaireur2, 3, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == -1)
+                    { // deplacement gauche
+                        start_move(eclaireur2, 1, mur_reel, nbligne, nbcol);
+                    }
+                }
+
+                if (etat2) // on a trouvé la banque 2
+                {
+                    printf("🏦 BANQUE 2 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx2, banky2);
+                    visite2[bankx2][banky2] = 1;
+                    eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
+                    gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
+
+                    printf("🔄 Début du retour vers la base pour éclaireur 2\n");
+                }
+            }
+        }
+        if (caralive1)
+        {
+            // RETOUR VERS LA BASE APRÈS ALGORITHME 1
+            if (gobasealgo1_1 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
+            {
+                if (eclaireur1->x == base1x && eclaireur1->y == base1y)
+                {
+                    printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
+                    gobasealgo1_1 = 0;
+
+                    // Maintenant on peut supprimer les connaissances et préparer l'algo 2
                     for (int i = 0; i < nbligne; i++)
                     {
-                        free(eclaireur1->chemin[i]);
-                    }
-                    free(eclaireur1->chemin);
-                    eclaireur1->chemin = NULL;
-                }
-
-                printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx1, banky1);
-            }
-            else if (eclaireur1->chemin != NULL)
-            {
-                int current_step = eclaireur1->chemin[eclaireur1->x][eclaireur1->y];
-                int next_step = current_step - 1;
-
-                // Directions possibles
-                int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
-                int dy[4] = {0, 0, -1, 1};
-                int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
-
-                // Chercher la prochaine case dans le chemin optimal
-                for (int d = 0; d < 4; d++)
-                {
-                    int nx = eclaireur1->x + dx[d];
-                    int ny = eclaireur1->y + dy[d];
-
-                    // Vérifier les limites
-                    if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
-                    {
-                        // Si cette case est la suivante dans le chemin
-                        if (eclaireur1->chemin[nx][ny] == next_step)
+                        for (int j = 0; j < nbcol; j++)
                         {
-                            start_move(eclaireur1, directions[d], mur_reel, nbligne, nbcol);
-                            break;
+                            visite1[i][j] = 0;
+                            mur_connu1[i][j] = 0;
+                        }
+                    }
+
+                    // Copier à nouveau les terrains dans mur_connu
+                    copier_terrains(mur_reel, mur_connu1, nbligne, nbcol);
+
+                    // Réinitialiser les variables pour l'algorithme 2
+                    visite1[eclaireur1->x][eclaireur1->y] = 1;
+                    exploration_active1 = 1;
+                    exploration_terminee1 = 0;
+                    gobase1 = 0;
+                    attendre_fin_animation1 = 0;
+
+                    // Libérer l'ancien chemin
+                    if (eclaireur1->chemin)
+                    {
+                        for (int i = 0; i < nbligne; i++)
+                        {
+                            free(eclaireur1->chemin[i]);
+                        }
+                        free(eclaireur1->chemin);
+                        eclaireur1->chemin = NULL;
+                    }
+
+                    printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx1, banky1);
+                }
+                else if (eclaireur1->chemin != NULL)
+                {
+                    int current_step = eclaireur1->chemin[eclaireur1->x][eclaireur1->y];
+                    int next_step = current_step - 1;
+
+                    // Directions possibles
+                    int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
+                    int dy[4] = {0, 0, -1, 1};
+                    int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
+
+                    // Chercher la prochaine case dans le chemin optimal
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int nx = eclaireur1->x + dx[d];
+                        int ny = eclaireur1->y + dy[d];
+
+                        // Vérifier les limites
+                        if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
+                        {
+                            // Si cette case est la suivante dans le chemin
+                            if (eclaireur1->chemin[nx][ny] == next_step)
+                            {
+                                start_move(eclaireur1, directions[d], mur_reel, nbligne, nbcol);
+                                break;
+                            }
                         }
                     }
                 }
             }
         }
-
-        // RETOUR VERS LA BASE APRÈS ALGORITHME 1
-        if (gobasealgo1_2 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
+        if (caralive2)
         {
-            if (eclaireur2->x == base2x && eclaireur2->y == base2y)
+            // RETOUR VERS LA BASE APRÈS ALGORITHME 1
+            if (gobasealgo1_2 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
             {
-                printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
-                gobasealgo1_2 = 0;
-
-                // Maintenant on peut supprimer les connaissances et préparer l'algo 2
-                for (int i = 0; i < nbligne; i++)
+                if (eclaireur2->x == base2x && eclaireur2->y == base2y)
                 {
-                    for (int j = 0; j < nbcol; j++)
-                    {
-                        visite2[i][j] = 0;
-                        mur_connu2[i][j] = 0;
-                    }
-                }
+                    printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
+                    gobasealgo1_2 = 0;
 
-                // Copier à nouveau les terrains dans mur_connu
-                copier_terrains(mur_reel, mur_connu2, nbligne, nbcol);
-
-                // Réinitialiser les variables pour l'algorithme 2
-                visite2[eclaireur2->x][eclaireur2->y] = 1;
-                exploration_active2 = 1;
-                exploration_terminee2 = 0;
-                gobase2 = 0;
-                attendre_fin_animation2 = 0;
-
-                // Libérer l'ancien chemin
-                if (eclaireur2->chemin)
-                {
+                    // Maintenant on peut supprimer les connaissances et préparer l'algo 2
                     for (int i = 0; i < nbligne; i++)
                     {
-                        free(eclaireur2->chemin[i]);
-                    }
-                    free(eclaireur2->chemin);
-                    eclaireur2->chemin = NULL;
-                }
-
-                printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx2, banky2);
-            }
-            else if (eclaireur2->chemin != NULL)
-            {
-                int current_step = eclaireur2->chemin[eclaireur2->x][eclaireur2->y];
-                int next_step = current_step - 1;
-
-                // Directions possibles
-                int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
-                int dy[4] = {0, 0, -1, 1};
-                int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
-
-                // Chercher la prochaine case dans le chemin optimal
-                for (int d = 0; d < 4; d++)
-                {
-                    int nx = eclaireur2->x + dx[d];
-                    int ny = eclaireur2->y + dy[d];
-
-                    // Vérifier les limites
-                    if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
-                    {
-                        // Si cette case est la suivante dans le chemin
-                        if (eclaireur2->chemin[nx][ny] == next_step)
+                        for (int j = 0; j < nbcol; j++)
                         {
-                            start_move(eclaireur2, directions[d], mur_reel, nbligne, nbcol);
-                            break;
+                            visite2[i][j] = 0;
+                            mur_connu2[i][j] = 0;
+                        }
+                    }
+
+                    // Copier à nouveau les terrains dans mur_connu
+                    copier_terrains(mur_reel, mur_connu2, nbligne, nbcol);
+
+                    // Réinitialiser les variables pour l'algorithme 2
+                    visite2[eclaireur2->x][eclaireur2->y] = 1;
+                    exploration_active2 = 1;
+                    exploration_terminee2 = 0;
+                    gobase2 = 0;
+                    attendre_fin_animation2 = 0;
+
+                    // Libérer l'ancien chemin
+                    if (eclaireur2->chemin)
+                    {
+                        for (int i = 0; i < nbligne; i++)
+                        {
+                            free(eclaireur2->chemin[i]);
+                        }
+                        free(eclaireur2->chemin);
+                        eclaireur2->chemin = NULL;
+                    }
+
+                    printf("🚀 ALGORITHME 2 PRÊT - Exploration vers banque (%d,%d)\n", bankx2, banky2);
+                }
+                else if (eclaireur2->chemin != NULL)
+                {
+                    int current_step = eclaireur2->chemin[eclaireur2->x][eclaireur2->y];
+                    int next_step = current_step - 1;
+
+                    // Directions possibles
+                    int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
+                    int dy[4] = {0, 0, -1, 1};
+                    int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
+
+                    // Chercher la prochaine case dans le chemin optimal
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int nx = eclaireur2->x + dx[d];
+                        int ny = eclaireur2->y + dy[d];
+
+                        // Vérifier les limites
+                        if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
+                        {
+                            // Si cette case est la suivante dans le chemin
+                            if (eclaireur2->chemin[nx][ny] == next_step)
+                            {
+                                start_move(eclaireur2, directions[d], mur_reel, nbligne, nbcol);
+                                break;
+                            }
                         }
                     }
                 }
@@ -1193,16 +1225,16 @@ int main()
         }
 
         // Vérifier collision avec éclaireur
-        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y)
+        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 8 && distance(bankx1, banky1, mycar->x, mycar->y) > 8)
         {
             printf("CONTACT! Collision avec l'éclaireur!\n");
-            // caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
+            caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
         }
 
-        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y)
+        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && distance(base2x, base2y, mycar->x, mycar->y) > 8 && distance(bankx2, banky2, mycar->x, mycar->y) > 8)
         {
             printf("CONTACT! Collision avec l'éclaireur!\n");
-            // caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
+            caralive2 = 0; // Décommentez si vous voulez que le contact soit fatal
         }
 
         // Affichage normal
@@ -1294,6 +1326,9 @@ int main()
         }
         SDL_RenderPresent(rendererdroite);
         SDL_RenderPresent(renderertiles);
+        if (!caralive1 && !caralive2){
+            program_on=false;
+        }
         SDL_Delay(16);
     }
 
