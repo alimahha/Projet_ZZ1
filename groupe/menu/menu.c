@@ -463,20 +463,95 @@ int runMenu() {
             case ACTION_EASY:
               selectedDifficulty = DIFFICULTY_EASY;
               currentMenuState = MENU_GAME;
-              running = false;
-              break;
+              printf("Lancement du jeu en mode Facile...\n");
+              // Nettoyer les ressources avant de lancer le jeu
+              if (backgroundMusic) Mix_FreeMusic(backgroundMusic);
+              if (clickSound) Mix_FreeChunk(clickSound);
+              if (hoverSound) Mix_FreeChunk(hoverSound);
+              if (titleTexture) SDL_DestroyTexture(titleTexture);
+              if (playTex) SDL_DestroyTexture(playTex);
+              if (quitTex) SDL_DestroyTexture(quitTex);
+              if (soundOnTex) SDL_DestroyTexture(soundOnTex);
+              if (soundOffTex) SDL_DestroyTexture(soundOffTex);
+              if (easyTex) SDL_DestroyTexture(easyTex);
+              if (mediumTex) SDL_DestroyTexture(mediumTex);
+              if (expertTex) SDL_DestroyTexture(expertTex);
+              if (backTex) SDL_DestroyTexture(backTex);
+              for (int j = 0; j < LAYER_COUNT; j++)
+                if (layers[j].texture) SDL_DestroyTexture(layers[j].texture);
+              if (buttonFont) TTF_CloseFont(buttonFont);
+              if (titleFont) TTF_CloseFont(titleFont);
+              SDL_DestroyRenderer(renderer);
+              SDL_DestroyWindow(window);
+              Mix_CloseAudio();
+              TTF_Quit();
+              IMG_Quit();
+              SDL_Quit();
+              // Lancer le jeu
+              system("cd ../items && make && ./main 0");
+              return 0;
 
             case ACTION_MEDIUM:
               selectedDifficulty = DIFFICULTY_MEDIUM;
               currentMenuState = MENU_GAME;
-              running = false;
-              break;
+              printf("Lancement du jeu en mode Moyen...\n");
+              // Nettoyer les ressources avant de lancer le jeu
+              if (backgroundMusic) Mix_FreeMusic(backgroundMusic);
+              if (clickSound) Mix_FreeChunk(clickSound);
+              if (hoverSound) Mix_FreeChunk(hoverSound);
+              if (titleTexture) SDL_DestroyTexture(titleTexture);
+              if (playTex) SDL_DestroyTexture(playTex);
+              if (quitTex) SDL_DestroyTexture(quitTex);
+              if (soundOnTex) SDL_DestroyTexture(soundOnTex);
+              if (soundOffTex) SDL_DestroyTexture(soundOffTex);
+              if (easyTex) SDL_DestroyTexture(easyTex);
+              if (mediumTex) SDL_DestroyTexture(mediumTex);
+              if (expertTex) SDL_DestroyTexture(expertTex);
+              if (backTex) SDL_DestroyTexture(backTex);
+              for (int j = 0; j < LAYER_COUNT; j++)
+                if (layers[j].texture) SDL_DestroyTexture(layers[j].texture);
+              if (buttonFont) TTF_CloseFont(buttonFont);
+              if (titleFont) TTF_CloseFont(titleFont);
+              SDL_DestroyRenderer(renderer);
+              SDL_DestroyWindow(window);
+              Mix_CloseAudio();
+              TTF_Quit();
+              IMG_Quit();
+              SDL_Quit();
+              // Lancer le jeu
+              system("cd ../items && make && ./main 1");
+              return 1;
 
             case ACTION_EXPERT:
               selectedDifficulty = DIFFICULTY_EXPERT;
               currentMenuState = MENU_GAME;
-              running = false;
-              break;
+              printf("Lancement du jeu en mode Expert...\n");
+              // Nettoyer les ressources avant de lancer le jeu
+              if (backgroundMusic) Mix_FreeMusic(backgroundMusic);
+              if (clickSound) Mix_FreeChunk(clickSound);
+              if (hoverSound) Mix_FreeChunk(hoverSound);
+              if (titleTexture) SDL_DestroyTexture(titleTexture);
+              if (playTex) SDL_DestroyTexture(playTex);
+              if (quitTex) SDL_DestroyTexture(quitTex);
+              if (soundOnTex) SDL_DestroyTexture(soundOnTex);
+              if (soundOffTex) SDL_DestroyTexture(soundOffTex);
+              if (easyTex) SDL_DestroyTexture(easyTex);
+              if (mediumTex) SDL_DestroyTexture(mediumTex);
+              if (expertTex) SDL_DestroyTexture(expertTex);
+              if (backTex) SDL_DestroyTexture(backTex);
+              for (int j = 0; j < LAYER_COUNT; j++)
+                if (layers[j].texture) SDL_DestroyTexture(layers[j].texture);
+              if (buttonFont) TTF_CloseFont(buttonFont);
+              if (titleFont) TTF_CloseFont(titleFont);
+              SDL_DestroyRenderer(renderer);
+              SDL_DestroyWindow(window);
+              Mix_CloseAudio();
+              TTF_Quit();
+              IMG_Quit();
+              SDL_Quit();
+              // Lancer le jeu
+              system("cd ../items && make && ./main 2");
+              return 2;
 
             case ACTION_BACK:
               currentMenuState = MENU_MAIN;

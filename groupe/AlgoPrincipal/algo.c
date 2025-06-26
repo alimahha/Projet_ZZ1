@@ -1,4 +1,154 @@
 #include "algo.h"
+
+
+// Fonction pour comparer deux chemins
+int chemins_identiques(int **chemin1, int taille1, int **chemin2, int taille2)
+{
+    if (taille1 != taille2)
+        return 0;
+
+    for (int i = 0; i < taille1; i++)
+    {
+        if (chemin1[i][0] != chemin2[i][0] || chemin1[i][1] != chemin2[i][1])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// Fonction pour copier un chemin
+void copier_chemin(int **source, int taille_source, int ***destination, int *taille_dest)
+{
+    // Libérer l'ancien chemin si il existe
+    if (*destination != NULL)
+    {
+        for (int i = 0; i < *taille_dest; i++)
+        {
+            free((*destination)[i]);
+        }
+        free(*destination);
+    }
+
+    // Allouer le nouveau chemin
+    *destination = malloc(taille_source * sizeof(int *));
+    for (int i = 0; i < taille_source; i++)
+    {
+        (*destination)[i] = malloc(2 * sizeof(int));
+        (*destination)[i][0] = source[i][0];
+        (*destination)[i][1] = source[i][1];
+    }
+    *taille_dest = taille_source;
+}
+
+// Fonction pour enregistrer le chemin suivi
+void enregistrer_chemin_suivi(int **mur_reel, int **mur_connu, int nbligne, int nbcol,
+                              int x_start, int y_start, int x_dest, int y_dest)
+{
+    (void)mur_reel;
+    // Calculer le chemin optimal avec les connaissances actuelles
+    int **path = chemin_dijkstra2(mur_connu, nbligne, nbcol, x_start, y_start, x_dest, y_dest);
+
+    if (path[x_dest][y_dest] == -1)
+    {
+        for (int i = 0; i < nbligne; i++)
+            free(path[i]);
+        free(path);
+        return;
+    }
+
+    // Créer un tableau pour marquer les cases du chemin
+    int **chemin_marque = malloc(nbligne * sizeof(int *));
+    for (int i = 0; i < nbligne; i++)
+    {
+        chemin_marque[i] = calloc(nbcol, sizeof(int));
+    }
+
+    // Reconstruire le chemin depuis la destination vers le départ
+    int chemin_temp[nbligne * nbcol][2];
+    int taille_temp = 0;
+
+    int current_x = x_dest, current_y = y_dest;
+    chemin_temp[taille_temp][0] = current_x;
+    chemin_temp[taille_temp][1] = current_y;
+    chemin_marque[current_x][current_y] = 1;
+    taille_temp++;
+
+    int dx[] = {-1, 1, 0, 0};
+    int dy[] = {0, 0, -1, 1};
+    int murs_dir[] = {HAUT, BAS, GAUCHE, DROIT};
+
+    while (!(current_x == x_start && current_y == y_start))
+    {
+        int found = 0;
+        int best_distance = path[current_x][current_y];
+        int next_x = current_x, next_y = current_y;
+
+        // Chercher la case voisine avec la plus petite distance
+        for (int d = 0; d < 4; d++)
+        {
+            int nx = current_x + dx[d];
+            int ny = current_y + dy[d];
+
+            if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
+            {
+                // Vérifier qu'il n'y a pas de mur entre les cases
+                if (!(mur_connu[current_x][current_y] & murs_dir[d]))
+                {
+                    // Cette case doit être sur le chemin optimal
+                    if (path[nx][ny] < best_distance && path[nx][ny] != -1)
+                    {
+                        best_distance = path[nx][ny];
+                        next_x = nx;
+                        next_y = ny;
+                        found = 1;
+                    }
+                }
+            }
+        }
+
+        if (!found)
+        {
+            break;
+        }
+
+        current_x = next_x;
+        current_y = next_y;
+        chemin_temp[taille_temp][0] = current_x;
+        chemin_temp[taille_temp][1] = current_y;
+        chemin_marque[current_x][current_y] = 1;
+        taille_temp++;
+    }
+
+    // Inverser le chemin (pour avoir départ -> destination)
+    if (chemin_actuel != NULL)
+    {
+        for (int i = 0; i < taille_chemin_actuel; i++)
+        {
+            free(chemin_actuel[i]);
+        }
+        free(chemin_actuel);
+    }
+
+    chemin_actuel = malloc(taille_temp * sizeof(int *));
+    for (int i = 0; i < taille_temp; i++)
+    {
+        chemin_actuel[i] = malloc(2 * sizeof(int));
+        chemin_actuel[i][0] = chemin_temp[taille_temp - 1 - i][0];
+        chemin_actuel[i][1] = chemin_temp[taille_temp - 1 - i][1];
+    }
+    taille_chemin_actuel = taille_temp;
+
+    // Libérer la mémoire
+    for (int i = 0; i < nbligne; i++)
+    {
+        free(chemin_marque[i]);
+        free(path[i]);
+    }
+    free(chemin_marque);
+    free(path);
+}
+
 int **chemin_dijkstra2(int **mur, int nbligne, int nbcol, int x1, int y1, int x2, int y2)
 {
     int current_x = x2, current_y = y2, step_number = 0;
@@ -91,9 +241,9 @@ void copier_terrains(int **mur_source, int **mur_dest, int nbligne, int nbcol)
     }
 }
 
-void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
-                          int x_start, int y_start, int x_dest, int y_dest,
-                          int pos_x, int pos_y, SDL_Renderer *renderer)
+void afficher_exploration_avec_optimal(int **mur_connu, int **visite, int nbligne, int nbcol,
+                                       int x_start, int y_start, int x_dest, int y_dest,
+                                       int pos_x, int pos_y, SDL_Renderer *renderer)
 {
     int cell_w = LARGEUR_FENETRE / nbcol;
     int cell_h = HAUTEUR_FENETRE / nbligne;
@@ -109,7 +259,23 @@ void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
     for (int j = 0; j <= nbcol; j++)
         SDL_RenderDrawLine(renderer, j * cell_w, 0, j * cell_w, HAUTEUR_FENETRE);
 
-    // Cases visitées (bleu clair)
+    // Chemin optimal en vert (si trouvé)
+    if (chemin_optimal_trouve && chemin_optimal != NULL)
+    {
+        SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+        for (int i = 0; i < taille_chemin_precedent; i++)
+        {
+            int x = chemin_optimal[i][0];
+            int y = chemin_optimal[i][1];
+            if (x >= 0 && x < nbligne && y >= 0 && y < nbcol)
+            {
+                SDL_Rect r = {y * cell_w + 1, x * cell_h + 1, cell_w - 2, cell_h - 2};
+                SDL_RenderFillRect(renderer, &r);
+            }
+        }
+    }
+
+    // Cases visitées (bleu clair) - seulement si pas dans le chemin optimal
     SDL_SetRenderDrawColor(renderer, 173, 216, 230, 255);
     for (int i = 0; i < nbligne; i++)
     {
@@ -117,13 +283,30 @@ void afficher_exploration(int **mur_connu, int **visite, int nbligne, int nbcol,
         {
             if (visite[i][j])
             {
-                SDL_Rect r = {j * cell_w + 1, i * cell_h + 1, cell_w - 2, cell_h - 2};
-                SDL_RenderFillRect(renderer, &r);
+                // Vérifier si cette case fait partie du chemin optimal
+                int dans_chemin_optimal = 0;
+                if (chemin_optimal_trouve && chemin_optimal != NULL)
+                {
+                    for (int k = 0; k < taille_chemin_precedent; k++)
+                    {
+                        if (chemin_optimal[k][0] == i && chemin_optimal[k][1] == j)
+                        {
+                            dans_chemin_optimal = 1;
+                            break;
+                        }
+                    }
+                }
+
+                if (!dans_chemin_optimal)
+                {
+                    SDL_Rect r = {j * cell_w + 1, i * cell_h + 1, cell_w - 2, cell_h - 2};
+                    SDL_RenderFillRect(renderer, &r);
+                }
             }
         }
     }
 
-    // Point de départ (vert)
+    // Point de départ (vert foncé)
     SDL_SetRenderDrawColor(renderer, 0, 128, 0, 255);
     SDL_Rect rs = {y_start * cell_w + 1, x_start * cell_h + 1, cell_w - 2, cell_h - 2};
     SDL_RenderFillRect(renderer, &rs);
@@ -261,15 +444,13 @@ int explorer_une_iteration(int **mur_reel, int **mur_connu, int **visite,
         // Si cette case est la suivante dans le chemin optimal
         if (path[nx][ny] == next_step)
         {
-            
             // Vérifier s'il y a un mur
             if (mur_reel[mycar->x][mycar->y] & murs_dir[d])
             {
                 // Découvrir le mur
                 mur_connu[mycar->x][mycar->y] |= murs_dir[d];
                 mur_connu[nx][ny] |= opp[d];
-                
-                
+
                 // Libérer la mémoire et retourner
                 for (int i = 0; i < nbligne; i++)
                     free(path[i]);
@@ -278,19 +459,23 @@ int explorer_une_iteration(int **mur_reel, int **mur_connu, int **visite,
             }
             else
             {
-                // CORRECTION: Utilisation correcte de start_move avec les bonnes directions
+                // Utilisation correcte de start_move avec les bonnes directions
                 int direction;
-                if (dx[d] == -1) direction = 0;      // Nord
-                else if (dx[d] == 1) direction = 2;  // Sud  
-                else if (dy[d] == -1) direction = 1; // Ouest
-                else direction = 3;  // Est
-                
+                if (dx[d] == -1)
+                    direction = 0; // Nord
+                else if (dx[d] == 1)
+                    direction = 2; // Sud
+                else if (dy[d] == -1)
+                    direction = 1; // Ouest
+                else
+                    direction = 3; // Est
+
                 // Démarrer l'animation de mouvement
                 start_move(mycar, direction, mur_reel, nbligne, nbcol);
-                
+
                 // Marquer la case de destination comme visitée
                 visite[nx][ny] = 1;
-                
+
                 // Libérer la mémoire et retourner
                 for (int i = 0; i < nbligne; i++)
                     free(path[i]);
@@ -305,5 +490,3 @@ int explorer_une_iteration(int **mur_reel, int **mur_connu, int **visite,
     free(path);
     return -1; // Aucun mouvement possible
 }
-
-
