@@ -2,9 +2,8 @@ CC = gcc
 CFLAGS = -Wall -Wextra -std=c11
 TARGET = main
 TARGET2 = main2
-LIBS = -lSDL2 -lSDL2_image
+LIBS = -lSDL2 -lSDL2_image -lm
 INCLUDES = -I. -I../structures -I../graphes -I../parcoursgraphe
-
 SOURCES = algoMain.c \
 	algo.c \
 	../parcoursgraphe/Djikstra.c \
@@ -13,8 +12,10 @@ SOURCES = algoMain.c \
 	../graphes/affichage.c \
 	../graphes/graphe_aretes.c \
 	../graphes/partition.c \
-	../parcoursgraphe/bfs.c
-
+	../parcoursgraphe/bfs.c \
+	../jeu/jeu.c \
+	../parcoursgraphe/a_star.c \
+	../graphes/graphe_adjacence.c
 SOURCES2 = algoMain2.c \
 	algo2.c \
 	../parcoursgraphe/Djikstra.c \
@@ -25,8 +26,10 @@ SOURCES2 = algoMain2.c \
 	../graphes/graphe_aretes.c \
 	../graphes/partition.c \
 	algo.c \
-	../parcoursgraphe/bfs.c
-
+	../jeu/jeu.c \
+	../parcoursgraphe/bfs.c \
+	../parcoursgraphe/a_star.c \
+	../graphes/graphe_adjacence.c
 OBJECTS = $(SOURCES:.c=.o)
 OBJECTS2 = $(SOURCES2:.c=.o)
 
