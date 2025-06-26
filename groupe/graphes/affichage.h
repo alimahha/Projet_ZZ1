@@ -33,4 +33,5 @@ void drawline(SDL_Renderer *renderer, int x1, int y1, int x2, int y2, int thickn
 SDL_Renderer *affichedroiteDijkstra(graphe_aretes *g, int nbcol, int nbligne, SDL_Renderer *renderer, int w, int h,
                              int startx, int starty, int endx, int endy, int **path);
 void affiche_matrice(int **matrice, int nbligne, int nbcol);
+SDL_Renderer *torche(car *mycar, int dist, SDL_Renderer *renderer, int nbligne, int nbcol, int widthrenderer, int heightrenderer);
 #endif 

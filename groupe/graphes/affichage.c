@@ -66,7 +66,7 @@ int ispilar(int **mur, int i, int j, int which)
     return 0;
 }
 
-void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,int playerx,int playery)
+void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos, int playerx, int playery)
 {
     for (int i = 0; i < nbligne; i++)
     {
@@ -117,7 +117,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,i
                 }
             } // Premier caractere en haut a gauche de la case
 
-            if (matrice[i][j] & HAUT || i==0) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
+            if (matrice[i][j] & HAUT || i == 0) // SI LE BIT 2 A EST A 1 ALORS ON A UN MUR HAUT
             {
                 printf("───");
             }
@@ -177,7 +177,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,i
         // Ligne du milieu (mur gauche, espace, mur droit)
         for (int j = 0; j < nbcol; j++)
         {
-            if (matrice[i][j] & GAUCHE || j==0) // SI LE BIT DE POIDS FAIBLE EST A EST A 1 ALORS ON A UN GAUCHE
+            if (matrice[i][j] & GAUCHE || j == 0) // SI LE BIT DE POIDS FAIBLE EST A EST A 1 ALORS ON A UN GAUCHE
             {
                 printf("│");
             }
@@ -185,16 +185,18 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,i
             {
                 printf(" ");
             } // caractere au milieu a gauche
-            if (matrice[i][j]>=16)
+            if (matrice[i][j] >= 16)
             {
-                if (matrice[i][j] & HERBE)printf("🍀");
-                else printf("💧");
+                if (matrice[i][j] & HERBE)
+                    printf("🍀");
+                else
+                    printf("💧");
             }
             else
             {
                 printf(" ");
             }
-            if (playerx==i && playery==j)
+            if (playerx == i && playery == j)
             {
 
                 printf("o"); // caractere au milieu ou il y a la voiture du joueur
@@ -215,7 +217,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,i
                 printf(" ");
             }
 
-            if (matrice[i][j] & DROIT || j==nbcol-1)
+            if (matrice[i][j] & DROIT || j == nbcol - 1)
             {
                 printf("│");
             }
@@ -272,7 +274,7 @@ void afficheMatriceUTF8(int **matrice, int nbcol, int nbligne, int **voleurpos,i
                     }
                 }
             } // caractere en bas a gauche
-            if (matrice[i][j] & BAS || i==nbligne-1)
+            if (matrice[i][j] & BAS || i == nbligne - 1)
             {
                 printf("───");
             }
@@ -389,8 +391,8 @@ SDL_Rect *getrect()
     r[45] = (SDL_Rect){153, 153, 16, 16}; // pilar partout sauf basdroit
     r[46] = (SDL_Rect){170, 119, 16, 16}; // pilar partout sauf basgauche
 
-    r[47] = (SDL_Rect){68, 85, 16, 16};  // herbe
-    r[48] = (SDL_Rect){119, 68, 16, 16}; // eau
+    r[47] = (SDL_Rect){0, 0, 60, 60};  // herbe
+    r[48] = (SDL_Rect){85, 52, 32, 32}; // eau
     return r;
 }
 
@@ -747,17 +749,17 @@ void ajouterPoidsTerrain(int **mur, int nbligne, int nbcol)
         for (int j = 0; j < nbcol; j++)
         {
             int r = rand() % 100; // Tire un nombre aléatoire entre 0 et 99
-            
-            if (r < 85)  // 85% des cases : ROUTE (terrain normal)
+
+            if (r < 85) // 85% des cases : ROUTE (terrain normal)
             {
                 // ROUTE (pas besoin d'ajouter car ROUTE = 0)
             }
-            else if (r < 95)  // 10% des cases : HERBE (entre 85 et 94)
+            else if (r < 95) // 10% des cases : HERBE (entre 85 et 94)
             {
                 // Ajouter le terrain HERBE (bit 16)
                 mur[i][j] += HERBE;
             }
-            else  // 5% des cases : EAU (entre 95 et 99)
+            else // 5% des cases : EAU (entre 95 et 99)
             {
                 // Ajouter le terrain EAU (bit 32)
                 mur[i][j] += EAU;
@@ -842,4 +844,61 @@ void affiche_matrice(int **matrice, int nbligne, int nbcol)
         }
         printf("\n");
     }
+}
+
+SDL_Renderer *torche(car *mycar, int dist, SDL_Renderer *renderer, int nbligne, int nbcol, int widthrenderer, int heightrenderer)
+{
+    // Créer une texture temporaire pour l'effet de masque
+    SDL_Texture *maskTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888,
+                                                 SDL_TEXTUREACCESS_TARGET, widthrenderer, heightrenderer);
+
+    if (!maskTexture)
+    {
+        return renderer; // Échec de création de texture
+    }
+
+    // Sauvegarder le target actuel
+    SDL_Texture *previousTarget = SDL_GetRenderTarget(renderer);
+
+    // Dessiner sur la texture de masque
+    SDL_SetRenderTarget(renderer, maskTexture);
+
+    // Remplir avec du noir (opaque)
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+
+    // Dessiner un cercle blanc (transparent) autour de la position de la voiture
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 0);
+    int htiles = heightrenderer / nbligne;
+    int wtiles = widthrenderer / nbcol;
+    int cx = mycar->x *htiles;
+    int cy = mycar->y * wtiles;
+    for (int y = -dist; y <= dist; y++)
+    {
+        for (int x = -dist; x <= dist; x++)
+        {
+            if (x * x + y * y <= dist * dist)
+            {
+                int pixelX=cx+x;
+                int pixelY=cy+y;
+                // Vérifier les limites
+                if (pixelX >= 0 && pixelX < heightrenderer && pixelY >= 0 && pixelY < widthrenderer)
+                {
+                    SDL_RenderDrawPoint(renderer, pixelY, pixelX);
+                }
+            }
+        }
+    }
+
+    // Restaurer le target original
+    SDL_SetRenderTarget(renderer, previousTarget);
+
+    // Appliquer le masque avec blend mode
+    SDL_SetTextureBlendMode(maskTexture, SDL_BLENDMODE_MOD);
+    SDL_RenderCopy(renderer, maskTexture, NULL, NULL);
+
+    // Nettoyer
+    SDL_DestroyTexture(maskTexture);
+
+    return renderer;
 }
