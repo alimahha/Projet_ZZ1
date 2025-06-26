@@ -42,7 +42,7 @@ typedef struct {
 
 int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol);
 void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol);
-void update_animation(car *mycar,int **voleurpos);
+void update_animation(car *mycar);
 SDL_Renderer *affichecar_animated(int nbcol, int nbligne, SDL_Renderer *renderer,
                                   int window_width, int window_height,
                                   car *mycar, SDL_Texture *texture);

@@ -762,15 +762,15 @@ int main()
         // MISE À JOUR DYNAMIQUE DES VITESSES SELON LE TERRAIN
         if (mur_reel[eclaireur->x][eclaireur->y] & HERBE)
         {
-            eclaireur->speed = 25;
+            eclaireur->speed = 10;
         }
         else if (mur_reel[eclaireur->x][eclaireur->y] & EAU)
         {
-            eclaireur->speed = 30;
+            eclaireur->speed = 10;
         }
         else
         {
-            eclaireur->speed = 20;
+            eclaireur->speed = 10;
         }
 
         // Vitesse du joueur avec effet du bidon d'essence
@@ -1014,15 +1014,16 @@ int main()
                 case 1: // Rotation partielle (bidon)
                     transformed = rotationpartiel(original_surface,
                                                   sin(visual_effect_timer * 0.1) * 15, // Oscillation
-                                                  center_x, center_y, 150);
+                                                  center_x, center_y, 500);
                     break;
-
+                /*
                 case 2: // Zoom partiel (cadenas)
                     transformed = zoompartiel(original_surface,
                                               2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
-                                              center_x, center_y, 200);
+                                              eclaireur->x, eclaireur->y,500);
                     break;
                 }
+                */
 
                 if (transformed)
                 {
