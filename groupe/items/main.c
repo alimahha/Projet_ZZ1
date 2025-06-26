@@ -593,8 +593,8 @@ int main()
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
 
-    int nbligne = 30;
-    int nbcol = 30;
+    int nbligne = 10;
+    int nbcol = 10;
 
     // Variables pour les objets ramassés
     int bidon_collected = 0;
@@ -1244,13 +1244,13 @@ int main()
                              &exploration_terminee2, &attendre_fin_animation2, &bankmoney);
         }
         // Vérifier collision avec éclaireur
-        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 8 && distance(bankx1, banky1, mycar->x, mycar->y) > 8)
+        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 3 && distance(bankx1, banky1, mycar->x, mycar->y) > 3)
         {
             printf("CONTACT! Collision avec l'éclaireur!\n");
             caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
         }
 
-        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && distance(base2x, base2y, mycar->x, mycar->y) > 8 && distance(bankx2, banky2, mycar->x, mycar->y) > 8)
+        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && distance(base2x, base2y, mycar->x, mycar->y) > 3 && distance(bankx2, banky2, mycar->x, mycar->y) > 3)
         {
             printf("CONTACT! Collision avec l'éclaireur!\n");
             caralive2 = 0; // Décommentez si vous voulez que le contact soit fatal
