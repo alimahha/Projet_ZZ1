@@ -550,8 +550,8 @@ int main()
     IMG_Init(IMG_INIT_PNG);
     srand(time(NULL));
 
-    int nbligne = 15;
-    int nbcol = 15;
+    int nbligne = 30;
+    int nbcol = 30;
 
     // Variables pour les objets ramassés
     int bidon_collected = 0;
@@ -790,24 +790,24 @@ int main()
         // MISE À JOUR DYNAMIQUE DES VITESSES SELON LE TERRAIN
         if (mur_reel[eclaireur1->x][eclaireur1->y] & HERBE)
         {
-            eclaireur1->speed = 10;
+            eclaireur1->speed = 16;
         }
         else if (mur_reel[eclaireur1->x][eclaireur1->y] & EAU)
         {
-            eclaireur1->speed = 10;
+            eclaireur1->speed = 32;
         }
         else
         {
-            eclaireur1->speed = 10;
+            eclaireur1->speed = 8;
         }
 
         // Vitesse du joueur avec effet du bidon d'essence
-        int base_speed_normal = 4;
-        int base_speed_herbe = 8;
-        int base_speed_eau = 16;
+        int base_speed_normal = 8;
+        int base_speed_herbe = 16;
+        int base_speed_eau = 32;
 
         // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
-        float speed_multiplier = (fuel_boost_timer > 0) ? 0.75f : 1.0f; // Boost = vitesse 2x plus rapide
+        float speed_multiplier = (fuel_boost_timer > 0) ? 1.25f : 1.0f; // Boost = vitesse 2x plus rapide
 
         if (mur_reel[mycar->x][mycar->y] & HERBE)
             mycar->speed = (int)(base_speed_herbe * speed_multiplier);

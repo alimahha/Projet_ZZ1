@@ -391,8 +391,8 @@ SDL_Rect *getrect()
     r[45] = (SDL_Rect){153, 153, 16, 16}; // pilar partout sauf basdroit
     r[46] = (SDL_Rect){170, 119, 16, 16}; // pilar partout sauf basgauche
 
-    r[47] = (SDL_Rect){68, 85, 16, 16};  // herbe
-    r[48] = (SDL_Rect){119, 68, 16, 16}; // eau
+    r[47] = (SDL_Rect){0, 0, 60, 60};  // herbe
+    r[48] = (SDL_Rect){85, 52, 32, 32}; // eau
     return r;
 }
 
