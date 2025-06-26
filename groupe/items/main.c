@@ -121,10 +121,21 @@ int **calculcheminretour(int **mur_reel, int **visite, int nbligne, int nbcol, i
     return chemin;
 }
 
-void moovebotdstknown(int **mur_connu, int **mur_reel, int **visite, car *eclaireur, int nbligne, int nbcol, int basex, int basey, int bankx, int banky, int *gobase, int *exploration_active, int *exploration_terminee, int *attendre_fin_animation)
+void moovebotdstknown(int **mur_connu, int **mur_reel, int **visite, car *eclaireur,
+                      int nbligne, int nbcol, int basex, int basey, int bankx, int banky,
+                      int *gobase, int *exploration_active, int *exploration_terminee,
+                      int *attendre_fin_animation, int *bankmoney)
 {
     if (eclaireur->x == bankx && eclaireur->y == banky && !*gobase)
     {
+        // *** AJOUT : Déduire l'argent quand on atteint la banque ***
+        if (*bankmoney > 0)
+        {
+            *bankmoney -= 2500;
+            if (*bankmoney < 0)
+                *bankmoney = 0; // Éviter les valeurs négatives
+            printf("💰 Vol en cours! Argent restant: %d/10000\n", *bankmoney);
+        }
 
         // Libérer l'ancien chemin s'il existe
         if (eclaireur->chemin)
@@ -138,11 +149,6 @@ void moovebotdstknown(int **mur_connu, int **mur_reel, int **visite, car *eclair
         }
 
         eclaireur->chemin = calculcheminretour(mur_reel, visite, nbligne, nbcol, eclaireur->x, eclaireur->y, basex, basey);
-
-        // afficheMatriceUTF8(mur_connu,nbcol,nbligne,basex, basey, eclaireur->x, eclaireur->y); //pour du debug on peut supprimer
-        //  afficheMatriceUTF8(mur_reel,nbcol,nbligne,basex, basey, eclaireur->x, eclaireur->y);
-        // printf("matrice du chemin retour\n");
-        // affiche_matrice(eclaireur->chemin, nbligne, nbcol);
         *gobase = 1;
     }
 
@@ -154,6 +160,16 @@ void moovebotdstknown(int **mur_connu, int **mur_reel, int **visite, car *eclair
         {
             *gobase = 0;
             eclaireur->count = 0;
+
+            // *** VÉRIFICATION : Arrêter si plus d'argent ***
+            if (*bankmoney <= 0)
+            {
+                printf("🏆 BANQUE VIDÉE! Éclaireur arrêté.\n");
+                *exploration_terminee = 1;
+                *exploration_active = 0;
+                return;
+            }
+
             // Libérer le chemin de retour précédent
             if (eclaireur->chemin)
             {
@@ -244,14 +260,12 @@ void moovebotdstknown(int **mur_connu, int **mur_reel, int **visite, car *eclair
             switch (resultat)
             {
             case 1: // Destination atteinte (ne devrait plus arriver ici à cause de la collision)
-
                 *gobase = 1;
                 break;
             case -1:
                 *exploration_terminee = 1;
                 break;
             case 2:
-
                 break;
             }
         }
@@ -756,6 +770,8 @@ int main()
     banque2.texture = banque2_texture;
     banque2.type = 0; // Type banque
 
+    int bankmoney = 10000;
+
     int min_distance = 15; // Distance minimale entre éclaireur et banque
 
     // Génération aléatoire banque1 (pour éclaireur1)
@@ -1021,7 +1037,7 @@ int main()
                     visite1[bankx1][banky1] = 1;
                     eclaireur1->chemin = calculcheminretour(mur_reel, visite1, nbligne, nbcol, eclaireur1->x, eclaireur1->y, base1x, base1y);
                     gobasealgo1_1 = 1; // on fait le chemin retour après l'algo 1
-
+                    bankmoney -= 2500;
                     printf("🔄 Début du retour vers la base pour éclaireur 1\n");
                 }
             }
@@ -1061,7 +1077,7 @@ int main()
                     visite2[bankx2][banky2] = 1;
                     eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
                     gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
-
+                    bankmoney -= 2500;
                     printf("🔄 Début du retour vers la base pour éclaireur 2\n");
                 }
             }
@@ -1216,14 +1232,17 @@ int main()
         // ALGORITHME 2 - SEULEMENT si pas de retour en cours
         if (caralive1 && etat1 && !gobasealgo1_1 && eclaireur1_stun_timer <= 0)
         {
-            moovebotdstknown(mur_connu1, mur_reel, visite1, eclaireur1, nbligne, nbcol, base1x, base1y, bankx1, banky1, &gobase1, &exploration_active1, &exploration_terminee1, &attendre_fin_animation1);
+            moovebotdstknown(mur_connu1, mur_reel, visite1, eclaireur1, nbligne, nbcol,
+                             base1x, base1y, bankx1, banky1, &gobase1, &exploration_active1,
+                             &exploration_terminee1, &attendre_fin_animation1, &bankmoney);
         }
 
         if (caralive2 && etat2 && !gobasealgo1_2 && eclaireur2_stun_timer <= 0)
         {
-            moovebotdstknown(mur_connu2, mur_reel, visite2, eclaireur2, nbligne, nbcol, base2x, base2y, bankx2, banky2, &gobase2, &exploration_active2, &exploration_terminee2, &attendre_fin_animation2);
+            moovebotdstknown(mur_connu2, mur_reel, visite2, eclaireur2, nbligne, nbcol,
+                             base2x, base2y, bankx2, banky2, &gobase2, &exploration_active2,
+                             &exploration_terminee2, &attendre_fin_animation2, &bankmoney);
         }
-
         // Vérifier collision avec éclaireur
         if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 8 && distance(bankx1, banky1, mycar->x, mycar->y) > 8)
         {
@@ -1325,9 +1344,44 @@ int main()
             renderertiles = torche(mycar, 200, renderertiles, nbligne, nbcol, 800, 800);
         }
         SDL_RenderPresent(rendererdroite);
+        {
+            int bar_width = 200;
+            int bar_height = 20;
+            int bar_x = 10;
+            int bar_y = 10;
+
+            // Calculer le pourcentage d'argent restant
+            float money_percentage = (float)bankmoney / 10000.0f;
+            int filled_width = (int)(bar_width * money_percentage);
+
+            // Fond de la barre (rouge)
+            SDL_Rect bg_rect = {bar_x, bar_y, bar_width, bar_height};
+            SDL_SetRenderDrawColor(renderertiles, 100, 0, 0, 255);
+            SDL_RenderFillRect(renderertiles, &bg_rect);
+
+            // Partie remplie de la barre (vert)
+            if (filled_width > 0)
+            {
+                SDL_Rect filled_rect = {bar_x, bar_y, filled_width, bar_height};
+                SDL_SetRenderDrawColor(renderertiles, 0, 255, 0, 255);
+                SDL_RenderFillRect(renderertiles, &filled_rect);
+            }
+
+            // Bordure de la barre (blanc)
+            SDL_SetRenderDrawColor(renderertiles, 255, 255, 255, 255);
+            SDL_RenderDrawRect(renderertiles, &bg_rect);
+
+            // Afficher la valeur dans la console (optionnel)
+            static int last_displayed_money = -1;
+            if (bankmoney != last_displayed_money)
+            {
+                last_displayed_money = bankmoney;
+            }
+        }
         SDL_RenderPresent(renderertiles);
-        if (!caralive1 && !caralive2){
-            program_on=false;
+        if (!caralive1 && !caralive2)
+        {
+            program_on = false;
         }
         SDL_Delay(16);
     }
