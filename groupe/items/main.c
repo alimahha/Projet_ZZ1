@@ -25,7 +25,6 @@ typedef struct
     int type;             // 0=banque, 1=drapeau, 2=objet collectible
 } Item;
 
-
 // Fonction pour capturer le rendu actuel en surface
 SDL_Surface *capture_renderer_to_surface(SDL_Renderer *renderer, int width, int height)
 {
@@ -84,7 +83,7 @@ int **calculcheminretour(int **mur_reel, int **visite, int nbligne, int nbcol, i
     int **chemin = a_star(newmur, nbligne, nbcol,
                           departx, departy, arrivx, arrivy,
                           heuristique_euclidienne, visite);
-    affiche_matrice(chemin,nbligne,nbcol);
+    affiche_matrice(chemin, nbligne, nbcol);
     for (int i = 0; i < nbligne; i++)
     {
         free(newmur[i]);
@@ -332,7 +331,7 @@ void init_item(Item *item, SDL_Texture *texture, int nbligne, int nbcol, int **m
     {
         item->x = rand() % nbligne;
         item->y = rand() % nbcol;
-    } while ((item->x == 0 && item->y == 0) ||                   // Éviter la position de départ du joueur
+    } while ((item->x == 0 && item->y == 0) || // Éviter la position de départ du joueur
              (item->x == nbligne - 1 && item->y == nbcol - 1)); // Éviter la position de la base
 
     item->active = 1;
@@ -533,10 +532,13 @@ void draw_item_point(SDL_Renderer *renderer, Item *item, int wdroite, int hdroit
 // Fonction pour vérifier la collision avec n'importe quel éclaireur
 int check_collision_with_scouts(car *mycar, car *eclaireur1, car *eclaireur2)
 {
-    if (eclaireur1 && eclaireur2) {
+    if (eclaireur1 && eclaireur2)
+    {
         return (eclaireur1->x == mycar->x && eclaireur1->y == mycar->y) ||
                (eclaireur2->x == mycar->x && eclaireur2->y == mycar->y);
-    } else if (eclaireur1) {
+    }
+    else if (eclaireur1)
+    {
         return (eclaireur1->x == mycar->x && eclaireur1->y == mycar->y);
     }
     return 0;
@@ -618,6 +620,7 @@ int main()
 
     // Chargement textures banques (destinations des éclaireurs)
     SDL_Texture *banque1_texture = IMG_LoadTexture(renderertiles, "../graphes/banque1.png");
+    SDL_Texture *flag1_texture = IMG_LoadTexture(renderertiles, "../graphes/flag1.png");
 
     // Initialisation des matrices selon version texte
     int **mur_reel = Creatematrix(graphe, nbcol, nbligne);
@@ -686,6 +689,15 @@ int main()
     banque1.active = 1;
     banque1.texture = banque1_texture;
     banque1.type = 0; // Type banque
+
+    int min_distance = 15; // Distance minimale entre éclaireur et banque
+
+    // Génération aléatoire banque1 (pour éclaireur1)
+    do
+    {
+        banque1.x = rand() % nbligne;
+        banque1.y = rand() % nbcol;
+    } while (abs(banque1.x - eclaireur->x) + abs(banque1.y - eclaireur->y) < min_distance);
 
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
@@ -863,7 +875,7 @@ int main()
             int newx = eclaireur->x;
             int newy = eclaireur->y;
             etat = effectuer_mouvement_voiture(mur_reel, mur_connu, visite, compteur_traversees, &O, nbligne, nbcol, bankx, banky, &newx, &newy);
-            
+
             if (newx != eclaireur->x || newy != eclaireur->y) // Si il y a eu un mouvement
             {
                 if (newx - eclaireur->x == 1)
@@ -883,7 +895,7 @@ int main()
                     start_move(eclaireur, 1, mur_reel, nbligne, nbcol);
                 }
             }
-            
+
             if (etat) // on a trouvé la banque
             {
                 printf("🏦 BANQUE TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx, banky);
@@ -1016,14 +1028,13 @@ int main()
                                                   sin(visual_effect_timer * 0.1) * 15, // Oscillation
                                                   center_x, center_y, 500);
                     break;
-                /*
+
                 case 2: // Zoom partiel (cadenas)
                     transformed = zoompartiel(original_surface,
                                               2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
-                                              eclaireur->x, eclaireur->y,500);
+                                              center_x, center_y, 500);
                     break;
                 }
-                */
 
                 if (transformed)
                 {
@@ -1049,7 +1060,6 @@ int main()
                 printf("Effet visuel terminé.\n");
             }
         }
-
 
         // Dessiner les points des voitures et objets sur la mini-carte
         draw_car_point_items(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne, fuel_boost_timer > 0, 0);
