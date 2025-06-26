@@ -20,7 +20,6 @@ int **calculcheminretour(int **mur_reel, int **visite, int nbligne, int nbcol, i
     int **chemin = a_star(newmur, nbligne, nbcol,
                           departx, departy, arrivx, arrivy,
                           heuristique_euclidienne, visite);
-    affiche_matrice(chemin,nbligne,nbcol);
     for (int i = 0; i < nbligne; i++)
     {
         free(newmur[i]);
@@ -206,8 +205,8 @@ int main()
     SDL_Window *window = SDL_CreateWindow("Jeu", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 100, 100, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
 
-    int nbligne = 6;
-    int nbcol = 6;
+    int nbligne = 10;
+    int nbcol = 10;
     input_state inputs = {0, 0, 0, 0};
 
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
@@ -222,36 +221,31 @@ int main()
     int **mur_connu = malloc(nbligne * sizeof(int *));
     int **visite = malloc(nbligne * sizeof(int *));
     int **compteur_traversees = malloc(nbligne * sizeof(int *));
+    int **voleurpos=malloc(nbligne*sizeof(int *));
     for (int i = 0; i < nbligne; i++)
     {
         mur_connu[i] = calloc(nbcol, sizeof(int));
         visite[i] = calloc(nbcol, sizeof(int));
         compteur_traversees[i] = calloc(nbcol, sizeof(int));
+        voleurpos[i]=calloc(nbcol,sizeof(int));
     }
     copier_terrains(mur_reel, mur_connu, nbligne, nbcol);
 
-    int basex = 5; // base des voleurs
-    int basey = 5;
+    int basex = 9; // base des voleurs
+    int basey = 9;
 
     // Initialisation de l'éclaireur avec vitesse
 
     car *eclaireur = initcar(basex, basey, 5);
+    voleurpos[eclaireur->x][eclaireur->y]=1;
     visite[eclaireur->x][eclaireur->y] = 1;
     int caralive = 1;
     int bankx = 0;
     int banky = 0;
     int etat = 0; // c'est l'etat lorsqu'on cherche ou est la banque 0 on est en train de la chercher et 1 on l'a trouvé
     // Initialisation du joueur avec vitesse
-    car *mycar = malloc(sizeof(car));
-    mycar->x = 0;
-    mycar->y = 0;
-    mycar->display_x = (float)mycar->x;
-    mycar->display_y = (float)mycar->y;
-    mycar->orientation = 0;
-    mycar->is_moving = 0;
-    mycar->animation_frame = 0;
-    mycar->speed = 10;
 
+    car *mycar = initcar(0,0,5);
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
 
@@ -346,20 +340,20 @@ int main()
 
         if (mur_reel[mycar->x][mycar->y] & HERBE)
         {
-            mycar->speed = 8;
+            mycar->speed = 3;
         }
         else if (mur_reel[mycar->x][mycar->y] & EAU)
         {
-            mycar->speed = 16;
+            mycar->speed = 1;
         }
         else
         {
-            mycar->speed = 4;
+            mycar->speed = 5;
         }
 
         // Mettre à jour les animations
-        update_animation(mycar);
-        update_animation(eclaireur);
+        update_animation(mycar,NULL);
+        update_animation(eclaireur,voleurpos);
         if (etat == 0)
         {
             int newx = eclaireur->x;
@@ -474,11 +468,11 @@ int main()
         {
             if (caralive)
             {
-                afficheMatriceUTF8(mur_connu, nbcol, nbligne, mycar->x, banky, eclaireur->x, eclaireur->y);
+                afficheMatriceUTF8(mur_reel, nbcol, nbligne,voleurpos, mycar->x, mycar->y);
             }
             else
             {
-                afficheMatriceUTF8(mur_reel, nbcol, nbligne, mycar->x, mycar->y, -1,-1);
+                afficheMatriceUTF8(mur_reel, nbcol, nbligne,voleurpos, mycar->x, mycar->y);
             }
         }
 

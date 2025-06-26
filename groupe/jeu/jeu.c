@@ -36,7 +36,6 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
     {
         return;
     }
-
     // Définir la destination
     mycar->target_x = mycar->x;
     mycar->target_y = mycar->y;
@@ -60,14 +59,13 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
         mycar->orientation = 3;
         break;
     }
-
     // Démarrer l'animation
     mycar->is_moving = 1;
     mycar->animation_frame = 0;
     mycar->display_x = (float)mycar->x;
     mycar->display_y = (float)mycar->y;
 }
-void update_animation(car *mycar)
+void update_animation(car *mycar, int **voleurpos)
 {
     if (!mycar->is_moving)
         return;
@@ -76,10 +74,18 @@ void update_animation(car *mycar)
     mycar->animation_frame += mycar->speed;
 
     if (mycar->animation_frame >= ANIMATION_FRAMES)
+
     {
-        // Animation terminée
+        if (voleurpos != NULL)
+        {
+            voleurpos[mycar->x][mycar->y] = 0;
+        }
         mycar->x = mycar->target_x;
         mycar->y = mycar->target_y;
+        if (voleurpos != NULL)
+        {
+            voleurpos[mycar->x][mycar->y] = 1;
+        }
         mycar->display_x = (float)mycar->x;
         mycar->display_y = (float)mycar->y;
         mycar->is_moving = 0;
@@ -91,6 +97,10 @@ void update_animation(car *mycar)
         float progress = (float)mycar->animation_frame / ANIMATION_FRAMES;
         mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
         mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
+        if (voleurpos != NULL)
+        {
+            voleurpos[mycar->x][mycar->y] = 1;
+        }
     }
 }
 
@@ -149,249 +159,249 @@ void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite
     SDL_RenderFillRect(renderer, &car_rect);
 }
 
-int play()
-{
-    SDL_Init(SDL_INIT_VIDEO);
-    IMG_Init(IMG_INIT_PNG);
-    srand(time(NULL));
+// int play()
+// {
+//     SDL_Init(SDL_INIT_VIDEO);
+//     IMG_Init(IMG_INIT_PNG);
+//     srand(time(NULL));
 
-    int nbligne = 15;
-    int nbcol = 15;
+//     int nbligne = 15;
+//     int nbcol = 15;
 
-    // Initialisation de l'état des touches
-    input_state inputs = {0, 0, 0, 0};
+//     // Initialisation de l'état des touches
+//     input_state inputs = {0, 0, 0, 0};
 
-    graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
-    Kruskal_p(graphe, &graphe->nb_aretes, 0.5);
-    genere_graphe_aretes(graphe);
+//     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
+//     Kruskal_p(graphe, &graphe->nb_aretes, 0.5);
+//     genere_graphe_aretes(graphe);
 
-    SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
-    if (!windowtiles)
-    {
-        fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
-        return EXIT_FAILURE;
-    }
+//     SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
+//     if (!windowtiles)
+//     {
+//         fprintf(stderr, "Erreur SDL_CreateWindow (tiles): %s\n", SDL_GetError());
+//         return EXIT_FAILURE;
+//     }
 
-    SDL_Renderer *renderertiles = SDL_CreateRenderer(windowtiles, -1, SDL_RENDERER_SOFTWARE);
-    if (!renderertiles)
-    {
-        fprintf(stderr, "Erreur création renderertiles : %s\n", SDL_GetError());
-        return EXIT_FAILURE;
-    }
+//     SDL_Renderer *renderertiles = SDL_CreateRenderer(windowtiles, -1, SDL_RENDERER_SOFTWARE);
+//     if (!renderertiles)
+//     {
+//         fprintf(stderr, "Erreur création renderertiles : %s\n", SDL_GetError());
+//         return EXIT_FAILURE;
+//     }
 
-    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
-    SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_SOFTWARE);
-    if (!rendererdroite)
-    {
-        fprintf(stderr, "Erreur création rendererdroite: %s\n", SDL_GetError());
-        return EXIT_FAILURE;
-    }
+//     SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
+//     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_SOFTWARE);
+//     if (!rendererdroite)
+//     {
+//         fprintf(stderr, "Erreur création rendererdroite: %s\n", SDL_GetError());
+//         return EXIT_FAILURE;
+//     }
 
-    // Chargement textures voiture
-    SDL_Texture *cartexture[4];
-    cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
-    cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
-    cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
-    cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
+//     // Chargement textures voiture
+//     SDL_Texture *cartexture[4];
+//     cartexture[0] = IMG_LoadTexture(renderertiles, "../graphes/voiture/north.png");
+//     cartexture[1] = IMG_LoadTexture(renderertiles, "../graphes/voiture/west.png");
+//     cartexture[2] = IMG_LoadTexture(renderertiles, "../graphes/voiture/south.png");
+//     cartexture[3] = IMG_LoadTexture(renderertiles, "../graphes/voiture/east.png");
 
-    // Initialisation des voitures
-    car *eclaireur = malloc(sizeof(car));
-    eclaireur->x = nbligne - 1;
-    eclaireur->y = nbcol - 1;
-    eclaireur->display_x = (float)eclaireur->x;
-    eclaireur->display_y = (float)eclaireur->y;
-    eclaireur->orientation = 0;
-    eclaireur->is_moving = 0;
-    eclaireur->animation_frame = 0;
+//     // Initialisation des voitures
+//     car *eclaireur = malloc(sizeof(car));
+//     eclaireur->x = nbligne - 1;
+//     eclaireur->y = nbcol - 1;
+//     eclaireur->display_x = (float)eclaireur->x;
+//     eclaireur->display_y = (float)eclaireur->y;
+//     eclaireur->orientation = 0;
+//     eclaireur->is_moving = 0;
+//     eclaireur->animation_frame = 0;
 
-    car *mycar = malloc(sizeof(car));
-    mycar->x = 0;
-    mycar->y = 0;
-    mycar->display_x = (float)mycar->x;
-    mycar->display_y = (float)mycar->y;
-    mycar->orientation = 0;
-    mycar->is_moving = 0;
-    mycar->animation_frame = 0;
-    SDL_bool program_on = SDL_TRUE;
-    SDL_Event event;
+//     car *mycar = malloc(sizeof(car));
+//     mycar->x = 0;
+//     mycar->y = 0;
+//     mycar->display_x = (float)mycar->x;
+//     mycar->display_y = (float)mycar->y;
+//     mycar->orientation = 0;
+//     mycar->is_moving = 0;
+//     mycar->animation_frame = 0;
+//     SDL_bool program_on = SDL_TRUE;
+//     SDL_Event event;
 
-    int **mur = Creatematrix(graphe, nbcol, nbligne);
-    int *visited = NULL;
-    ajouterPoidsTerrain(mur, nbligne, nbcol);
+//     int **mur = Creatematrix(graphe, nbcol, nbligne);
+//     int *visited = NULL;
+//     ajouterPoidsTerrain(mur, nbligne, nbcol);
 
-    int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
-    if (!path || path[eclaireur->x][eclaireur->y] < 0)
-    {
-        affiche_matrice(path, nbligne, nbcol);
-        printf("\n %d\n", path[eclaireur->x][eclaireur->y]);
-        return EXIT_FAILURE;
-    }
+//     int **path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
+//     if (!path || path[eclaireur->x][eclaireur->y] < 0)
+//     {
+//         affiche_matrice(path, nbligne, nbcol);
+//         printf("\n %d\n", path[eclaireur->x][eclaireur->y]);
+//         return EXIT_FAILURE;
+//     }
 
-    affiche_matrice(path, nbligne, nbcol);
-    afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y);
+//     affiche_matrice(path, nbligne, nbcol);
+//     afficheMatriceUTF8(mur, nbcol, nbligne, eclaireur->x, eclaireur->y, mycar->x, mycar->y);
 
-    while (program_on)
-    {
-        int wtiles, htiles, wdroite, hdroite;
-        SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
-        SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
+//     while (program_on)
+//     {
+//         int wtiles, htiles, wdroite, hdroite;
+//         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
+//         SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
-        // Mettre à jour le chemin si nécessaire
-        if (!mycar->is_moving && !eclaireur->is_moving)
-        {
-            if (path)
-            {
-                // Libérer l'ancien chemin
-                for (int i = 0; i < nbligne; i++)
-                {
-                    free(path[i]);
-                }
-                free(path);
-                free(visited);
-                visited = NULL;
-            }
-            path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
-        }
+//         // Mettre à jour le chemin si nécessaire
+//         if (!mycar->is_moving && !eclaireur->is_moving)
+//         {
+//             if (path)
+//             {
+//                 // Libérer l'ancien chemin
+//                 for (int i = 0; i < nbligne; i++)
+//                 {
+//                     free(path[i]);
+//                 }
+//                 free(path);
+//                 free(visited);
+//                 visited = NULL;
+//             }
+//             path = a_star(mur, nbligne, nbcol, eclaireur->x, eclaireur->y, mycar->x, mycar->y, heuristique_manhattan, &visited);
+//         }
 
-        // Gestion des événements
-        while (SDL_PollEvent(&event))
-        {
-            if (event.type == SDL_QUIT)
-                program_on = SDL_FALSE;
-            else if (event.type == SDL_KEYDOWN)
-            {
-                switch (event.key.keysym.sym)
-                {
-                case SDLK_ESCAPE:
-                    program_on = SDL_FALSE;
-                    break;
-                case SDLK_RIGHT:
-                    inputs.right_pressed = 1;
-                    break;
-                case SDLK_UP:
-                    inputs.up_pressed = 1;
-                    break;
-                case SDLK_LEFT:
-                    inputs.left_pressed = 1;
-                    break;
-                case SDLK_DOWN:
-                    inputs.down_pressed = 1;
-                    break;
-                }
-            }
-            else if (event.type == SDL_KEYUP)
-            {
-                switch (event.key.keysym.sym)
-                {
-                case SDLK_RIGHT:
-                    inputs.right_pressed = 0;
-                    break;
-                case SDLK_UP:
-                    inputs.up_pressed = 0;
-                    break;
-                case SDLK_LEFT:
-                    inputs.left_pressed = 0;
-                    break;
-                case SDLK_DOWN:
-                    inputs.down_pressed = 0;
-                    break;
-                }
-            }
-        }
+//         // Gestion des événements
+//         while (SDL_PollEvent(&event))
+//         {
+//             if (event.type == SDL_QUIT)
+//                 program_on = SDL_FALSE;
+//             else if (event.type == SDL_KEYDOWN)
+//             {
+//                 switch (event.key.keysym.sym)
+//                 {
+//                 case SDLK_ESCAPE:
+//                     program_on = SDL_FALSE;
+//                     break;
+//                 case SDLK_RIGHT:
+//                     inputs.right_pressed = 1;
+//                     break;
+//                 case SDLK_UP:
+//                     inputs.up_pressed = 1;
+//                     break;
+//                 case SDLK_LEFT:
+//                     inputs.left_pressed = 1;
+//                     break;
+//                 case SDLK_DOWN:
+//                     inputs.down_pressed = 1;
+//                     break;
+//                 }
+//             }
+//             else if (event.type == SDL_KEYUP)
+//             {
+//                 switch (event.key.keysym.sym)
+//                 {
+//                 case SDLK_RIGHT:
+//                     inputs.right_pressed = 0;
+//                     break;
+//                 case SDLK_UP:
+//                     inputs.up_pressed = 0;
+//                     break;
+//                 case SDLK_LEFT:
+//                     inputs.left_pressed = 0;
+//                     break;
+//                 case SDLK_DOWN:
+//                     inputs.down_pressed = 0;
+//                     break;
+//                 }
+//             }
+//         }
 
-        // Traitement des mouvements basé sur l'état des touches
-        // Seulement si la voiture n'est pas déjà en mouvement
-        if (!mycar->is_moving)
-        {
-            if (inputs.right_pressed)
-                start_move(mycar, 3, mur, nbligne, nbcol); // Est
-            else if (inputs.up_pressed)
-                start_move(mycar, 0, mur, nbligne, nbcol); // Nord
-            else if (inputs.left_pressed)
-                start_move(mycar, 1, mur, nbligne, nbcol); // Ouest
-            else if (inputs.down_pressed)
-                start_move(mycar, 2, mur, nbligne, nbcol); // Sud
-        }
+//         // Traitement des mouvements basé sur l'état des touches
+//         // Seulement si la voiture n'est pas déjà en mouvement
+//         if (!mycar->is_moving)
+//         {
+//             if (inputs.right_pressed)
+//                 start_move(mycar, 3, mur, nbligne, nbcol); // Est
+//             else if (inputs.up_pressed)
+//                 start_move(mycar, 0, mur, nbligne, nbcol); // Nord
+//             else if (inputs.left_pressed)
+//                 start_move(mycar, 1, mur, nbligne, nbcol); // Ouest
+//             else if (inputs.down_pressed)
+//                 start_move(mycar, 2, mur, nbligne, nbcol); // Sud
+//         }
 
-        // Mettre à jour les animations
-        update_animation(mycar);
-        update_animation(eclaireur);
+//         // Mettre à jour les animations
+//         update_animation(mycar);
+//         update_animation(eclaireur);
 
-        // Vérifier la collision
-        if (eclaireur->x == mycar->x && eclaireur->y == mycar->y)
-        {
-            printf("PERDU!\n");
-            exit(0);
-        }
+//         // Vérifier la collision
+//         if (eclaireur->x == mycar->x && eclaireur->y == mycar->y)
+//         {
+//             printf("PERDU!\n");
+//             exit(0);
+//         }
 
-        // Mouvement automatique de l'éclaireur (seulement s'il n'est pas en mouvement)
-        if (!eclaireur->is_moving && path && path[eclaireur->x] && path[eclaireur->x][eclaireur->y] >= 0)
-        {
-            // Logique de mouvement de l'éclaireur basée sur A*
-            if (eclaireur->x > 0 && path[eclaireur->x - 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x - 1][eclaireur->y] + 1)
-            {
-                start_move(eclaireur, 0, mur, nbligne, nbcol); // Nord
-            }
-            else if (eclaireur->y < nbcol - 1 && path[eclaireur->x][eclaireur->y + 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y + 1] + 1)
-            {
-                start_move(eclaireur, 3, mur, nbligne, nbcol); // Est
-            }
-            else if (eclaireur->x < nbligne - 1 && path[eclaireur->x + 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x + 1][eclaireur->y] + 1)
-            {
-                start_move(eclaireur, 2, mur, nbligne, nbcol); // Sud
-            }
-            else if (eclaireur->y > 0 && path[eclaireur->x][eclaireur->y - 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y - 1] + 1)
-            {
-                start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
-            }
-        }
+//         // Mouvement automatique de l'éclaireur (seulement s'il n'est pas en mouvement)
+//         if (!eclaireur->is_moving && path && path[eclaireur->x] && path[eclaireur->x][eclaireur->y] >= 0)
+//         {
+//             // Logique de mouvement de l'éclaireur basée sur A*
+//             if (eclaireur->x > 0 && path[eclaireur->x - 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x - 1][eclaireur->y] + 1)
+//             {
+//                 start_move(eclaireur, 0, mur, nbligne, nbcol); // Nord
+//             }
+//             else if (eclaireur->y < nbcol - 1 && path[eclaireur->x][eclaireur->y + 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y + 1] + 1)
+//             {
+//                 start_move(eclaireur, 3, mur, nbligne, nbcol); // Est
+//             }
+//             else if (eclaireur->x < nbligne - 1 && path[eclaireur->x + 1] && path[eclaireur->x][eclaireur->y] == path[eclaireur->x + 1][eclaireur->y] + 1)
+//             {
+//                 start_move(eclaireur, 2, mur, nbligne, nbcol); // Sud
+//             }
+//             else if (eclaireur->y > 0 && path[eclaireur->x][eclaireur->y - 1] >= 0 && path[eclaireur->x][eclaireur->y] == path[eclaireur->x][eclaireur->y - 1] + 1)
+//             {
+//                 start_move(eclaireur, 1, mur, nbligne, nbcol); // Ouest
+//             }
+//         }
 
-        // Affichage
-        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
+//         // Affichage
+//         renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
 
-        // Afficher les voitures avec animation
-        renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            eclaireur, cartexture[eclaireur->orientation]);
-        renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                            mycar, cartexture[mycar->orientation]);
+//         // Afficher les voitures avec animation
+//         renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
+//                                             eclaireur, cartexture[eclaireur->orientation]);
+//         renderertiles = affichecar_animated(nbcol, nbligne, renderertiles, wtiles, htiles,
+//                                             mycar, cartexture[mycar->orientation]);
 
-        // Affichage fenêtre droite
-        rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
+//         // Affichage fenêtre droite
+//         rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
 
-        // Dessiner les points des voitures
-        draw_car_point(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne);
-        draw_car_point(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne);
+//         // Dessiner les points des voitures
+//         draw_car_point(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne);
+//         draw_car_point(rendererdroite, eclaireur, wdroite, hdroite, nbcol, nbligne);
 
-        SDL_RenderPresent(rendererdroite);
-        SDL_RenderPresent(renderertiles);
-        SDL_Delay(16);
-    }
+//         SDL_RenderPresent(rendererdroite);
+//         SDL_RenderPresent(renderertiles);
+//         SDL_Delay(16);
+//     }
 
-    // Nettoyage final
-    if (path)
-    {
-        for (int i = 0; i < nbligne; i++)
-        {
-            free(path[i]);
-        }
-        free(path);
-    }
-    if (visited)
-    {
-        free(visited);
-    }
+//     // Nettoyage final
+//     if (path)
+//     {
+//         for (int i = 0; i < nbligne; i++)
+//         {
+//             free(path[i]);
+//         }
+//         free(path);
+//     }
+//     if (visited)
+//     {
+//         free(visited);
+//     }
 
-    SDL_DestroyRenderer(renderertiles);
-    SDL_DestroyWindow(windowtiles);
-    SDL_DestroyRenderer(rendererdroite);
-    SDL_DestroyWindow(windowdroite);
+//     SDL_DestroyRenderer(renderertiles);
+//     SDL_DestroyWindow(windowtiles);
+//     SDL_DestroyRenderer(rendererdroite);
+//     SDL_DestroyWindow(windowdroite);
 
-    libere_graphe_aretes(graphe);
-    libere_matrice(mur, nbligne);
-    free(eclaireur);
-    free(mycar);
-    IMG_Quit();
-    SDL_Quit();
+//     libere_graphe_aretes(graphe);
+//     libere_matrice(mur, nbligne);
+//     free(eclaireur);
+//     free(mycar);
+//     IMG_Quit();
+//     SDL_Quit();
 
-    return 0;
-}
+    //return 0;
+//}
