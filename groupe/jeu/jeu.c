@@ -65,7 +65,7 @@ void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
     mycar->display_x = (float)mycar->x;
     mycar->display_y = (float)mycar->y;
 }
-void update_animation(car *mycar, int **voleurpos)
+void update_animation(car *mycar)
 {
     if (!mycar->is_moving)
         return;
@@ -76,16 +76,10 @@ void update_animation(car *mycar, int **voleurpos)
     if (mycar->animation_frame >= ANIMATION_FRAMES)
 
     {
-        if (voleurpos != NULL)
-        {
-            voleurpos[mycar->x][mycar->y] = 0;
-        }
+
         mycar->x = mycar->target_x;
         mycar->y = mycar->target_y;
-        if (voleurpos != NULL)
-        {
-            voleurpos[mycar->x][mycar->y] = 1;
-        }
+
         mycar->display_x = (float)mycar->x;
         mycar->display_y = (float)mycar->y;
         mycar->is_moving = 0;
@@ -97,10 +91,6 @@ void update_animation(car *mycar, int **voleurpos)
         float progress = (float)mycar->animation_frame / ANIMATION_FRAMES;
         mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
         mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
-        if (voleurpos != NULL)
-        {
-            voleurpos[mycar->x][mycar->y] = 1;
-        }
     }
 }
 
@@ -403,5 +393,5 @@ void draw_car_point(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite
 //     IMG_Quit();
 //     SDL_Quit();
 
-    //return 0;
+// return 0;
 //}
