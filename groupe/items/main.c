@@ -568,7 +568,7 @@ int main()
     SDL_Surface *original_surface = NULL;
     SDL_Texture *effect_texture = NULL;
     int visual_effect_timer = 0;
-    int visual_effect_duration = 180; // 3 secondes à 60fps
+    int visual_effect_duration = 50; // 3 secondes à 60fps
     int effect_type = 0;              // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
 
     // Initialisation de l'état des touches
@@ -1085,7 +1085,10 @@ int main()
         draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255);   // Magenta pour le cadenas
         draw_item_point(rendererdroite, &banque1, wdroite, hdroite, nbcol, nbligne, 255, 100, 100); // Rouge pour banque1
         draw_item_point(rendererdroite, &flag1, wdroite, hdroite, nbcol, nbligne, 255, 150, 150);   // Rose pour flag1
-
+        if (!visual_effect_timer > 0)
+        {
+            renderertiles = torche(mycar, 200, renderertiles, nbligne, nbcol, 800, 800);
+        }
         SDL_RenderPresent(rendererdroite);
         SDL_RenderPresent(renderertiles);
         SDL_Delay(16);
