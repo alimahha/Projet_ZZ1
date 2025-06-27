@@ -876,8 +876,8 @@ SDL_Renderer *torche(car *mycar, int dist, SDL_Renderer *renderer, int nbligne, 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 0);
     int htiles = heightrenderer / nbligne;
     int wtiles = widthrenderer / nbcol;
-    int cx = mycar->x *htiles;
-    int cy = mycar->y * wtiles;
+    int cx = mycar->display_x*htiles+htiles/2;
+    int cy = mycar->display_y*htiles+wtiles/2;
     for (int y = -dist; y <= dist; y++)
     {
         for (int x = -dist; x <= dist; x++)

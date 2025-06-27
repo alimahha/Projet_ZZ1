@@ -473,105 +473,6 @@ SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *ren
     return renderer;
 }
 
-void draw_car_point_items(SDL_Renderer *renderer, car *mycar, int wdroite, int hdroite, int nbcol, int nbligne, int fuel_boost_active, int is_stunned)
-{
-    int cell_w = wdroite / nbcol;
-    int cell_h = hdroite / nbligne;
-
-    // Position avec animation
-    int car_display_x = (int)(mycar->display_y * cell_w + cell_w / 2);
-    int car_display_y = (int)(mycar->display_x * cell_h + cell_h / 2);
-
-    // Dessiner un petit carré pour la voiture
-    SDL_Rect car_rect = {
-        car_display_x - 3,
-        car_display_y - 3,
-        6,
-        6};
-
-    // Couleur selon l'état et les effets
-    if (is_stunned)
-    {
-        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255); // Gris si immobilisé
-    }
-    else if (fuel_boost_active)
-    {
-        SDL_SetRenderDrawColor(renderer, 255, 255, 0, 255); // Jaune si boost actif
-    }
-    else if (mycar->is_moving)
-    {
-        SDL_SetRenderDrawColor(renderer, 255, 165, 0, 255); // Orange si en mouvement
-    }
-    else
-    {
-        SDL_SetRenderDrawColor(renderer, 0, 100, 255, 255); // Bleu si statique
-    }
-
-    SDL_RenderFillRect(renderer, &car_rect);
-}
-
-// Fonction spéciale pour dessiner les éclaireurs sur la mini-carte avec des couleurs différentes
-void draw_scout_point(SDL_Renderer *renderer, car *scout, int wdroite, int hdroite, int nbcol, int nbligne, int is_stunned, int scout_id)
-{
-    int cell_w = wdroite / nbcol;
-    int cell_h = hdroite / nbligne;
-
-    // Position avec animation
-    int scout_display_x = (int)(scout->display_y * cell_w + cell_w / 2);
-    int scout_display_y = (int)(scout->display_x * cell_h + cell_h / 2);
-
-    // Dessiner un petit carré pour l'éclaireur
-    SDL_Rect scout_rect = {
-        scout_display_x - 3,
-        scout_display_y - 3,
-        6,
-        6};
-
-    // Couleur selon l'éclaireur et l'état
-    if (is_stunned)
-    {
-        SDL_SetRenderDrawColor(renderer, 128, 128, 128, 255); // Gris si immobilisé
-    }
-    else if (scout->is_moving)
-    {
-        if (scout_id == 1)
-            SDL_SetRenderDrawColor(renderer, 255, 100, 100, 255); // Rouge clair en mouvement (éclaireur 1)
-        else
-            SDL_SetRenderDrawColor(renderer, 100, 255, 100, 255); // Vert clair en mouvement (éclaireur 2)
-    }
-    else
-    {
-        if (scout_id == 1)
-            SDL_SetRenderDrawColor(renderer, 200, 0, 0, 255); // Rouge foncé statique (éclaireur 1)
-        else
-            SDL_SetRenderDrawColor(renderer, 0, 200, 0, 255); // Vert foncé statique (éclaireur 2)
-    }
-
-    SDL_RenderFillRect(renderer, &scout_rect);
-}
-
-// Fonction pour afficher les objets sur la mini-carte
-void draw_item_point(SDL_Renderer *renderer, Item *item, int wdroite, int hdroite, int nbcol, int nbligne, int r, int g, int b)
-{
-    if (!item->active)
-        return;
-
-    int cell_w = wdroite / nbcol;
-    int cell_h = hdroite / nbligne;
-
-    int item_display_x = item->y * cell_w + cell_w / 2;
-    int item_display_y = item->x * cell_h + cell_h / 2;
-
-    SDL_Rect item_rect = {
-        item_display_x - 2,
-        item_display_y - 2,
-        4,
-        4};
-
-    SDL_SetRenderDrawColor(renderer, r, g, b, 255);
-    SDL_RenderFillRect(renderer, &item_rect);
-}
-
 // Fonction pour vérifier la collision avec n'importe quel éclaireur
 int check_collision_with_scouts(car *mycar, car *eclaireur1, car *eclaireur2)
 {
@@ -605,7 +506,7 @@ int main()
     int fuel_boost_duration = 300;     // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
     int eclaireur1_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 1
     int eclaireur2_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 2
-    int eclaireur_stun_duration = 120; // Durée de l'immobilisation (120 frames = ~2 secondes)
+    int eclaireur_stun_duration = 60; // Durée de l'immobilisation (120 frames = ~2 secondes)
 
     // Variables pour les effets visuels
     SDL_Surface *original_surface = NULL;
@@ -632,14 +533,6 @@ int main()
     if (!renderertiles)
     {
         fprintf(stderr, "Erreur création renderertiles : %s\n", SDL_GetError());
-        return EXIT_FAILURE;
-    }
-
-    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
-    SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_SOFTWARE);
-    if (!rendererdroite)
-    {
-        fprintf(stderr, "Erreur création rendererdroite: %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
 
@@ -803,12 +696,12 @@ int main()
 
     Item flag2;
     // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
-    flag2.x = nbligne - 1;
+    flag2.x = 0;
     flag2.y = nbcol - 1;
     flag2.active = 1;
-    flag2.texture = flag1_texture;
+    flag2.texture = flag2_texture;
     flag2.type = 1; // Type drapeau
-    int wtiles, htiles, wdroite, hdroite;
+    int wtiles, htiles;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
 
@@ -816,7 +709,6 @@ int main()
     {
         iteration_count++;
         SDL_GetWindowSize(windowtiles, &wtiles, &htiles);
-        SDL_GetWindowSize(windowdroite, &wdroite, &hdroite);
 
         // Gestion des événements
         while (SDL_PollEvent(&event))
@@ -1270,10 +1162,16 @@ int main()
         render_item(&flag2, renderertiles, nbcol, nbligne, wtiles, htiles);
 
         // Afficher les voitures avec animation
-        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                                 eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
-        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                                 eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
+        if (caralive1)
+        {
+            renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                                     eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
+        }
+        if (caralive2)
+        {
+            renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                                     eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
+        }
         renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
                                                  mycar, cartexture[mycar->orientation], 0);
 
@@ -1293,16 +1191,10 @@ int main()
 
                 switch (effect_type)
                 {
-                case 1: // Rotation partielle (bidon)
+                case 2: // Rotation partielle (cadenas)
                     transformed = rotationpartiel(original_surface,
                                                   sin(visual_effect_timer * 0.1) * 15, // Oscillation
                                                   center_x, center_y, 500);
-                    break;
-
-                case 2: // Zoom partiel (cadenas)
-                    transformed = zoompartiel(original_surface,
-                                              2 + sin(visual_effect_timer * 0.15), // Zoom oscillant
-                                              center_x, center_y, 500);
                     break;
                 }
 
@@ -1331,19 +1223,10 @@ int main()
             }
         }
 
-        // Dessiner les points des voitures et objets sur la mini-carte
-        draw_car_point_items(rendererdroite, mycar, wdroite, hdroite, nbcol, nbligne, fuel_boost_timer > 0, 0);
-        draw_scout_point(rendererdroite, eclaireur1, wdroite, hdroite, nbcol, nbligne, eclaireur1_stun_timer > 0, 1);
-        draw_scout_point(rendererdroite, eclaireur2, wdroite, hdroite, nbcol, nbligne, eclaireur2_stun_timer > 0, 1);
-        draw_item_point(rendererdroite, &bidon, wdroite, hdroite, nbcol, nbligne, 255, 255, 0);     // Jaune pour le bidon
-        draw_item_point(rendererdroite, &cadenas, wdroite, hdroite, nbcol, nbligne, 255, 0, 255);   // Magenta pour le cadenas
-        draw_item_point(rendererdroite, &banque1, wdroite, hdroite, nbcol, nbligne, 255, 100, 100); // Rouge pour banque1
-        draw_item_point(rendererdroite, &flag1, wdroite, hdroite, nbcol, nbligne, 255, 150, 150);   // Rose pour flag1
         if (!visual_effect_timer > 0)
         {
-            renderertiles = torche(mycar, 200, renderertiles, nbligne, nbcol, 800, 800);
+            // renderertiles = torche(mycar, 200, renderertiles, nbligne, nbcol, 800, 800);
         }
-        SDL_RenderPresent(rendererdroite);
         {
             int bar_width = 200;
             int bar_height = 20;
@@ -1412,8 +1295,6 @@ int main()
 
     SDL_DestroyRenderer(renderertiles);
     SDL_DestroyWindow(windowtiles);
-    SDL_DestroyRenderer(rendererdroite);
-    SDL_DestroyWindow(windowdroite);
 
     libere_graphe_aretes(graphe);
     libere_matrice(mur_reel, nbligne);

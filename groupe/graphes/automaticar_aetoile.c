@@ -9,28 +9,137 @@
 #include "graphe_aretes.h"
 #include "affichage.h"
 #include "../parcoursgraphe/bfs.h"
-#include "../parcoursgraphe/a_star.h"
 
+#define SPEED 16
 #define OFFSET_EPSILON 15
-typedef struct
-{
-    int x;
-    int y;
-    int orientation; // indice 0 -> Nord / 1 -> est / 2 -> sud / 3 -> west
-    int offset[2];   // axe haut bas / axe droite gauche
-} car;
 
-void affiche_matrice(int **matrice, int nbligne, int nbcol)
+SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *renderer,
+                                       int window_width, int window_height,
+                                       car *mycar, SDL_Texture *texture, int vehicle_type)
 {
-    for (int i = 0; i < nbligne; i++)
+    int cell_width = window_width / nbcol;
+    int cell_height = window_height / nbligne;
+
+    // Utiliser la position d'affichage interpolée
+    int center_x = (int)(mycar->display_y * cell_width + cell_width / 2);
+    int center_y = (int)(mycar->display_x * cell_height + cell_height / 2);
+
+    // Taille de la voiture selon le type
+    int car_width, car_height;
+
+    if (vehicle_type == 0) // Police (joueur)
     {
-        for (int j = 0; j < nbcol; j++)
-        {
-            printf("%3d ", matrice[i][j]); // formaté pour aligner
-        }
-        printf("\n");
+        car_width = cell_width / 1.2; // Division par 1.2 pour la police
+        car_height = cell_height / 1.2;
+    }
+    else // Éclaireurs (militaire et civil)
+    {
+        car_width = cell_width / 2; // Division par 2 pour les éclaireurs
+        car_height = cell_height / 2;
+    }
+
+    // Rectangle de destination
+    SDL_Rect dest_rect = {
+        center_x - car_width / 2,
+        center_y - car_height / 2,
+        car_width,
+        car_height};
+
+    SDL_RenderCopy(renderer, texture, NULL, &dest_rect);
+    return renderer;
+}
+void start_move(car *mycar, int direction, int **mur, int nbligne, int nbcol)
+{
+    // Ne pas démarrer un nouveau mouvement si déjà en cours
+    if (mycar->is_moving)
+        return;
+
+    if (!can_move(mur, mycar->x, mycar->y, direction, nbligne, nbcol))
+    {
+        return;
+    }
+
+    // Définir la destination
+    mycar->target_x = mycar->x;
+    mycar->target_y = mycar->y;
+
+    switch (direction)
+    {
+    case 0: // Nord
+        mycar->target_x = mycar->x - 1;
+        mycar->orientation = 0;
+        break;
+    case 1: // Ouest
+        mycar->target_y = mycar->y - 1;
+        mycar->orientation = 1;
+        break;
+    case 2: // Sud
+        mycar->target_x = mycar->x + 1;
+        mycar->orientation = 2;
+        break;
+    case 3: // Est
+        mycar->target_y = mycar->y + 1;
+        mycar->orientation = 3;
+        break;
+    }
+
+    // Démarrer l'animation
+    mycar->is_moving = 1;
+    mycar->animation_frame = 0;
+    mycar->display_x = (float)mycar->x;
+    mycar->display_y = (float)mycar->y;
+}
+
+// Fonction pour mettre à jour l'animation
+void update_animation_game(car *mycar, int vitesse)
+{
+    if (!mycar->is_moving)
+        return;
+
+    mycar->animation_frame++;
+
+    // Interpolation linéaire entre position actuelle et destination
+    float progress = (float)mycar->animation_frame / (float)vitesse;
+
+    mycar->display_x = mycar->x + (mycar->target_x - mycar->x) * progress;
+    mycar->display_y = mycar->y + (mycar->target_y - mycar->y) * progress;
+
+    // Animation terminée ?
+    if (mycar->animation_frame >= vitesse)
+    {
+        mycar->x = mycar->target_x;
+        mycar->y = mycar->target_y;
+        mycar->display_x = (float)mycar->x;
+        mycar->display_y = (float)mycar->y;
+        mycar->is_moving = 0;
+        mycar->animation_frame = 0;
     }
 }
+int can_move(int **mur, int from_x, int from_y, int direction, int nbligne, int nbcol)
+{
+    // Vérifier les limites du labyrinthe
+    switch (direction)
+    {
+    case 0: // Nord (haut)
+        if (from_x <= 0)
+            return 0;
+        return !(mur[from_x][from_y] & HAUT);
+    case 1: // Ouest (gauche)
+        if (from_y <= 0)
+            return 0;
+        return !(mur[from_x][from_y] & GAUCHE);
+    case 2: // Sud (bas)
+        if (from_x >= nbligne - 1)
+            return 0;
+        return !(mur[from_x][from_y] & BAS);
+    case 3: // Est (droite)
+        if (from_y >= nbcol - 1)
+            return 0;
+        return !(mur[from_x][from_y] & DROIT);
+    }
+    return 0;
+}
+
 int main()
 {
     SDL_Init(SDL_INIT_VIDEO);
@@ -39,7 +148,7 @@ int main()
     int nbligne = 10;
     int nbcol = 10;
     graphe_aretes *graphe = genere_graphe_laby(nbcol, nbligne);
-    Kruskal_p(graphe, &graphe->nb_aretes,0.5);
+    Kruskal_p(graphe, &graphe->nb_aretes, 0.5);
     genere_graphe_aretes(graphe);
     SDL_Window *windowtiles = SDL_CreateWindow("labyrinthe_tuiles", 100, 100, 800, 800, SDL_WINDOW_RESIZABLE);
     if (!windowtiles)
@@ -53,7 +162,7 @@ int main()
         fprintf(stderr, "Erreur création renderertiles : %s\n", SDL_GetError());
         return EXIT_FAILURE;
     }
-    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 400, 400, SDL_WINDOW_RESIZABLE);
+    SDL_Window *windowdroite = SDL_CreateWindow("labyrinthe_droites", 650, 100, 800, 800, SDL_WINDOW_RESIZABLE);
     SDL_Renderer *rendererdroite = SDL_CreateRenderer(windowdroite, -1, SDL_RENDERER_SOFTWARE);
     if (!rendererdroite)
     {
@@ -62,42 +171,36 @@ int main()
     }
     // Chargement textures voiture
     SDL_Texture *cartexture[4];
-    cartexture[0] = IMG_LoadTexture(renderertiles, "voiture/north.png");
-    cartexture[1] = IMG_LoadTexture(renderertiles, "voiture/west.png");
-    cartexture[2] = IMG_LoadTexture(renderertiles, "voiture/south.png");
-    cartexture[3] = IMG_LoadTexture(renderertiles, "voiture/east.png");
+    cartexture[0] = IMG_LoadTexture(renderertiles, "voiture/north1.png");
+    cartexture[1] = IMG_LoadTexture(renderertiles, "voiture/west1.png");
+    cartexture[2] = IMG_LoadTexture(renderertiles, "voiture/south1.png");
+    cartexture[3] = IMG_LoadTexture(renderertiles, "voiture/east1.png");
 
-    car *mycar;
-    mycar = malloc(sizeof(car));
+    car *mycar = malloc(sizeof(car));
     mycar->x = rand() % nbligne;
     mycar->y = rand() % nbcol;
-
-    for (int i = 0; i < 2; i++)
-    {
-        mycar->offset[i] = 0;
-    }
+    mycar->display_x = (float)mycar->x;
+    mycar->display_y = (float)mycar->y;
     mycar->orientation = 0;
+    mycar->is_moving = 0;
+    mycar->animation_frame = 0;
+    mycar->speed = 16;
 
     int destx = rand() % nbligne;
     int desty = rand() % nbcol;
     printf("mycarx %d\nmycary %d\ndestx %d\ndesty %d\n", mycar->x, mycar->y, destx, desty);
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
-    int speed=16;
     int **mur = Creatematrix(graphe, nbcol, nbligne);
     int *visited=NULL;
     ajouterPoidsTerrain(mur,nbligne,nbcol);
     int **path = a_star(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty,heuristique_manhattan,&visited);
-    if (!path || path[mycar->x][mycar->y] < 0)
-    {
-        affiche_matrice(path,nbligne,nbcol);
-        printf("\n %d\n",path[mycar->x][mycar->y]);
-        return EXIT_FAILURE;
-    }
-    affiche_matrice(path, nbligne, nbcol);
-    afficheMatriceUTF8(graphe, nbcol, nbligne, mycar->x, mycar->y, destx, desty, path);
+    // afficheMatriceUTF8(mur, nbcol, nbligne, mycar->x, mycar->y, -1, -1, -1, -1, destx, desty, );
     while (program_on)
+
     {
+        int **path = getpath(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty);
+        mycar->chemin =getpath(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty);
         while (SDL_PollEvent(&event))
         {
             if (event.type == SDL_QUIT)
@@ -120,11 +223,11 @@ int main()
         int cell_width = wtiles / nbcol;
         int cell_height = htiles / nbligne;
         if(mur[mycar->x][mycar->y] & HERBE){
-            speed=32;
+            mycar->speed=32;
         }else if( mur[mycar->x][mycar->y] & EAU){
-            speed=64;
+            mycar->speed=64;
         }else{
-            speed=16;
+            mycar->speed=16;
         }
         if (mycar->x == destx && mycar->y == desty)
         {
@@ -137,144 +240,52 @@ int main()
                 return EXIT_FAILURE;
             }
         }
+        update_animation_game(mycar, mycar->speed);
+        if (mycar->x == destx && mycar->y == desty)
+        {
+            destx = rand() % nbcol;
+            desty = rand() % nbligne;
+            path = getpath(mur, nbligne, nbcol, mycar->x, mycar->y, destx, desty);
+            if (!path || path[mycar->x][mycar->y] < 0)
+            {
+                fprintf(stderr, "Erreur : aucun chemi n trouvé.\n");
+                return EXIT_FAILURE;
+            }
+        }
         else // partie offset pour un rendu + fluide
         {
-            if (mycar->x > 0 && path[mycar->x][mycar->y] == path[mycar->x - 1][mycar->y] + 1)
-            {
-                if (mycar->offset[0] + (cell_height / speed) > cell_height / 2)
-                {
-                    path[mycar->x][mycar->y] = -1;
-                    mycar->x -= 1;
-                    mycar->offset[0] = -cell_height / 2;
-                }
-                else
-                {
-                    if (abs(mycar->offset[1]) > OFFSET_EPSILON)
-                    {
-                        if (mycar->offset[1] < 0)
-                        {
-                            mycar->offset[1] += cell_width / speed;
-                            mycar->orientation = 3;
-                        }
-                        else
-                        {
-                            mycar->offset[1] -= cell_width / speed;
-                            mycar->orientation = 1;
-                        }
-                    }
-                    else
-                    {
-                        mycar->offset[1] = 0;
-                        mycar->offset[0] += cell_height / speed;
-                        mycar->orientation = 0;
-                    }
-                }
-            }
+            int current_step = mycar->chemin[mycar->x][mycar->y];
+            int next_step = current_step + 1;
 
-            else if (mycar->y < nbcol - 1 && path[mycar->x][mycar->y] == path[mycar->x][mycar->y + 1] + 1)
-            {
-                if (mycar->offset[1] + (cell_width / speed) > cell_width / 2)
-                {
-                    path[mycar->x][mycar->y] = -1;
-                    mycar->y += 1;
-                    mycar->offset[1] = -cell_width / 2;
-                }
-                else
-                {
-                    if (abs(mycar->offset[0]) > OFFSET_EPSILON)
-                    {
-                        if (mycar->offset[0] < 0)
-                        {
-                            mycar->offset[0] += cell_height / speed;
-                            mycar->orientation = 0;
-                        }
-                        else
-                        {
-                            mycar->offset[0] -= cell_height / speed;
-                            mycar->orientation = 2;
-                        }
-                    }
-                    else
-                    {
-                        mycar->offset[0] = 0;
-                        mycar->offset[1] += cell_width / speed;
-                        mycar->orientation = 3;
-                    }
-                }
-            }
+            // Directions possibles
+            int dx[4] = {-1, 1, 0, 0}; // Nord, Sud, Ouest, Est
+            int dy[4] = {0, 0, -1, 1};
+            int directions[4] = {0, 2, 1, 3}; // Correspondance avec start_move
 
-            else if (mycar->x < nbligne - 1 && path[mycar->x][mycar->y] == path[mycar->x + 1][mycar->y] + 1)
+            // Chercher la prochaine case dans le chemin optimal
+            for (int d = 0; d < 4; d++)
             {
-                if (mycar->offset[0] - (cell_height / speed) < -cell_height / 2)
-                {
-                    path[mycar->x][mycar->y] = -1;
-                    mycar->x += 1;
-                    mycar->offset[0] = cell_height / 2;
-                }
-                else
-                {
-                    if (abs(mycar->offset[1]) > OFFSET_EPSILON)
-                    {
-                        if (mycar->offset[1] < 0)
-                        {
-                            mycar->offset[1] += cell_width / speed;
-                            mycar->orientation = 3;
-                        }
-                        else
-                        {
-                            mycar->offset[1] -= cell_width / speed;
-                            mycar->orientation = 1;
-                        }
-                    }
-                    else
-                    {
-                        mycar->offset[1] = 0;
-                        mycar->offset[0] -= cell_height / speed;
-                        mycar->orientation = 2;
-                    }
-                }
-            }
+                int nx = mycar->x + dx[d];
+                int ny = mycar->y + dy[d];
 
-            else
-            {
-                if (mycar->offset[1] - (cell_width / speed) < -cell_width / 2)
+                // Vérifier les limites
+                if (nx >= 0 && nx < nbligne && ny >= 0 && ny < nbcol)
                 {
-                    path[mycar->x][mycar->y] = -1;
-                    mycar->y -= 1;
-                    mycar->offset[1] = cell_width / 2;
-                }
-                else
-                {
-                    if (abs(mycar->offset[0]) > OFFSET_EPSILON)
+                    // Si cette case est la suivante dans le chemin
+                    if (mycar->chemin[nx][ny] == next_step)
                     {
-                        if (mycar->offset[0] < 0)
-                        {
-                            mycar->offset[0] += cell_height / speed;
-                            mycar->orientation = 0;
-                        }
-                        else
-                        {
-                            mycar->offset[0] -= cell_height / speed;
-                            mycar->orientation = 2;
-                        }
-                    }
-                    else
-                    {
-                        mycar->offset[0] = 0;
-                        mycar->offset[1] -= cell_width / speed;
-                        mycar->orientation = 1;
+                        start_move(mycar, directions[d], mur, nbligne, nbcol);
+                        break;
                     }
                 }
             }
         }
         // Affichage labyrinthe tuiles
-        
-        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles, mycar->y, mycar->x, mycar->offset, cartexture[mycar->orientation]);
-
-        // Affichage mur + carré rouge dans fenêtre droite
-        rendererdroite = affichedroite(mur, path, nbcol, nbligne, rendererdroite, wdroite, hdroite);
+        renderertiles = afficheSDL(mur, nbcol, nbligne, renderertiles, wtiles, htiles);
+        rendererdroite=affichedroite(mur,path,nbcol,nbligne,rendererdroite,wtiles,htiles);
+        renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles, mycar, cartexture[mycar->orientation], 1);
+        SDL_RenderPresent(renderertiles);
         SDL_RenderPresent(rendererdroite);
-
         SDL_Delay(16);
     }
 
