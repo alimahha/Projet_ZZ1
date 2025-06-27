@@ -16,12 +16,18 @@
 #include "../AlgoPrincipal/algo2.h"      // Pour l'algorithme 2
 #include "../structures/abr.h"           // Pour l'arbre binaire de recherche
 
+SDL_Renderer *affichecar_animated_game(int nbcol, int nbligne, SDL_Renderer *renderer,
+                                       int window_width, int window_height,
+                                       car *mycar, SDL_Texture *texture, int vehicle_type);
+
+
 int **chemin_precedent = NULL;
 int **chemin_actuel = NULL;
 int **chemin_optimal = NULL;
 int taille_chemin_precedent = 0;
 int taille_chemin_actuel = 0;
 int chemin_optimal_trouve = 0;
+
 // Structure pour les objets ramassables avec type
 typedef struct
 {
@@ -30,6 +36,225 @@ typedef struct
     SDL_Texture *texture; // Texture de l'objet
     int type;             // 0=banque, 1=drapeau, 2=objet collectible
 } Item;
+
+// Structure pour gérer les vies des éclaireurs
+typedef struct
+{
+    int vies_eclaireur1;
+    int vies_eclaireur2;
+    int max_vies;
+    int invulnerabilite_timer1; // Timer d'invulnérabilité après respawn
+    int invulnerabilite_timer2;
+    int invulnerabilite_duration; // Durée d'invulnérabilité
+} VieSystem;
+
+// Fonction pour réinitialiser un éclaireur après avoir perdu une vie
+void reset_eclaireur_after_death(car *eclaireur, int **mur_connu, int **visite, int **compteur_traversees, 
+                                  struct bst **O, int nbligne, int nbcol, int base_x, int base_y, 
+                                  int *etat, int *exploration_active, int *exploration_terminee, 
+                                  int *gobase, int *gobasealgo1, int *attendre_fin_animation,
+                                  int **mur_reel)  // AJOUT du paramètre mur_reel
+{
+    printf("🔄 Réinitialisation de l'éclaireur après perte d'une vie\n");
+    
+    // Replacer l'éclaireur à sa base
+    eclaireur->x = base_x;
+    eclaireur->y = base_y;
+    eclaireur->target_x = base_x;
+    eclaireur->target_y = base_y;
+    eclaireur->display_x = (float)base_x;
+    eclaireur->display_y = (float)base_y;
+    eclaireur->is_moving = 0;
+    eclaireur->animation_frame = 0;
+    eclaireur->orientation = 0;
+    
+    // Libérer l'ancien chemin s'il existe
+    if (eclaireur->chemin)
+    {
+        for (int i = 0; i < nbligne; i++)
+        {
+            free(eclaireur->chemin[i]);
+        }
+        free(eclaireur->chemin);
+        eclaireur->chemin = NULL;
+    }
+    
+    // Réinitialiser les connaissances
+    for (int i = 0; i < nbligne; i++)
+    {
+        for (int j = 0; j < nbcol; j++)
+        {
+            visite[i][j] = 0;
+            mur_connu[i][j] = 0;
+            compteur_traversees[i][j] = 0;
+        }
+    }
+    
+    // Copier à nouveau les terrains dans mur_connu
+    copier_terrains(mur_reel, mur_connu, nbligne, nbcol);
+    
+    // Réinitialiser les variables d'état
+    visite[eclaireur->x][eclaireur->y] = 1;
+    *etat = 0;  // Recommencer la recherche de la banque
+    *exploration_active = 1;
+    *exploration_terminee = 0;
+    *gobase = 0;
+    *gobasealgo1 = 0;
+    *attendre_fin_animation = 0;
+    
+    // Réinitialiser l'arbre BST
+    if (*O) {
+        // Libérer l'ancien arbre (fonction à implémenter selon votre structure BST)
+        // bstFree(*O);
+        *O = NULL;
+    }
+    *O = bstInsert(*O, coords_to_key(eclaireur->x, eclaireur->y, nbcol));
+}
+
+// Fonction pour afficher les vies restantes
+void render_lives_display(SDL_Renderer *renderer, VieSystem *vie_system, int window_width)
+{
+    // Affichage des vies de l'éclaireur 1 (en haut à droite)
+    int heart_size = 20;
+    int spacing = 25;
+    int start_x1 = window_width - (vie_system->max_vies * spacing) - 10;
+    int start_y1 = 10;
+
+    // Dessiner les cœurs pour l'éclaireur 1
+    for (int i = 0; i < vie_system->max_vies; i++)
+    {
+        SDL_Rect heart_rect = {start_x1 + i * spacing, start_y1, heart_size, heart_size};
+
+        if (i < vie_system->vies_eclaireur1)
+        {
+            SDL_SetRenderDrawColor(renderer, 0, 0, 255, 255); // Rouge pour les vies restantes
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 100, 100, 100, 255); // Gris pour les vies perdues
+        }
+
+        SDL_RenderFillRect(renderer, &heart_rect);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // Bordure blanche
+        SDL_RenderDrawRect(renderer, &heart_rect);
+    }
+
+    // Affichage des vies de l'éclaireur 2 (en bas à droite)
+    int start_y2 = 40;
+
+    for (int i = 0; i < vie_system->max_vies; i++)
+    {
+        SDL_Rect heart_rect = {start_x1 + i * spacing, start_y2, heart_size, heart_size};
+
+        if (i < vie_system->vies_eclaireur2)
+        {
+            SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255); // Bleu pour les vies restantes
+        }
+        else
+        {
+            SDL_SetRenderDrawColor(renderer, 100, 100, 100, 255); // Gris pour les vies perdues
+        }
+
+        SDL_RenderFillRect(renderer, &heart_rect);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255); // Bordure blanche
+        SDL_RenderDrawRect(renderer, &heart_rect);
+    }
+}
+
+// Fonction pour gérer la perte d'une vie
+int handle_life_loss(VieSystem *vie_system, int eclaireur_id, car *eclaireur, int **mur_connu, 
+                     int **visite, int **compteur_traversees, struct bst **O, int nbligne, int nbcol, 
+                     int base_x, int base_y, int *etat, int *exploration_active, int *exploration_terminee, 
+                     int *gobase, int *gobasealgo1, int *attendre_fin_animation, int **mur_reel)  // AJOUT du paramètre mur_reel
+{
+    if (eclaireur_id == 1)
+    {
+        if (vie_system->invulnerabilite_timer1 > 0) return 0; // Invulnérable
+        
+        vie_system->vies_eclaireur1--;
+        vie_system->invulnerabilite_timer1 = vie_system->invulnerabilite_duration;
+        
+        printf("💀 Éclaireur 1 capturé! Vies restantes: %d/%d\n", 
+               vie_system->vies_eclaireur1, vie_system->max_vies);
+        
+        if (vie_system->vies_eclaireur1 > 0)
+        {
+            reset_eclaireur_after_death(eclaireur, mur_connu, visite, compteur_traversees, O, 
+                                       nbligne, nbcol, base_x, base_y, etat, exploration_active, 
+                                       exploration_terminee, gobase, gobasealgo1, attendre_fin_animation, mur_reel);
+            return 1; // Vie perdue mais pas mort
+        }
+        else
+        {
+            printf("☠️ Éclaireur 1 éliminé définitivement!\n");
+            return 2; // Mort définitive
+        }
+    }
+    else if (eclaireur_id == 2)
+    {
+        if (vie_system->invulnerabilite_timer2 > 0) return 0; // Invulnérable
+        
+        vie_system->vies_eclaireur2--;
+        vie_system->invulnerabilite_timer2 = vie_system->invulnerabilite_duration;
+        
+        printf("💀 Éclaireur 2 capturé! Vies restantes: %d/%d\n", 
+               vie_system->vies_eclaireur2, vie_system->max_vies);
+        
+        if (vie_system->vies_eclaireur2 > 0)
+        {
+            reset_eclaireur_after_death(eclaireur, mur_connu, visite, compteur_traversees, O, 
+                                       nbligne, nbcol, base_x, base_y, etat, exploration_active, 
+                                       exploration_terminee, gobase, gobasealgo1, attendre_fin_animation, mur_reel);
+            return 1; // Vie perdue mais pas mort
+        }
+        else
+        {
+            printf("☠️ Éclaireur 2 éliminé définitivement!\n");
+            return 2; // Mort définitive
+        }
+    }
+    
+    return 0;
+}
+
+// Fonction pour mettre à jour les timers d'invulnérabilité
+void update_invulnerability_timers(VieSystem *vie_system)
+{
+    if (vie_system->invulnerabilite_timer1 > 0)
+    {
+        vie_system->invulnerabilite_timer1--;
+        if (vie_system->invulnerabilite_timer1 == 0)
+        {
+            printf("🛡️ Éclaireur 1 n'est plus invulnérable\n");
+        }
+    }
+
+    if (vie_system->invulnerabilite_timer2 > 0)
+    {
+        vie_system->invulnerabilite_timer2--;
+        if (vie_system->invulnerabilite_timer2 == 0)
+        {
+            printf("🛡️ Éclaireur 2 n'est plus invulnérable\n");
+        }
+    }
+}
+
+// Fonction modifiée pour afficher les éclaireurs avec effet de clignotement quand invulnérables
+SDL_Renderer *render_eclaireur_with_invulnerability(int nbcol, int nbligne, SDL_Renderer *renderer,
+                                                    int window_width, int window_height,
+                                                    car *eclaireur, SDL_Texture *texture, int vehicle_type,
+                                                    int invulnerability_timer)
+{
+    // Si invulnérable, faire clignoter (afficher seulement une frame sur deux)
+    if (invulnerability_timer > 0 && (invulnerability_timer % 10) < 5)
+    {
+        return renderer; // Ne pas afficher cette frame
+    }
+
+    // Affichage normal
+    return affichecar_animated_game(nbcol, nbligne, renderer, window_width, window_height,
+                                    eclaireur, texture, vehicle_type);
+}
 
 int distance(int x1, int y1, int x2, int y2)
 {
@@ -496,16 +721,11 @@ int main()
 
     int nbligne = 10;
     int nbcol = 10;
-
-    // Variables pour les objets ramassés
-    int bidon_collected = 0;
-    int cadenas_collected = 0;
-
     // Variables pour les effets des objets
-    int fuel_boost_timer = 0;          // Timer pour l'effet du bidon d'essence
-    int fuel_boost_duration = 300;     // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
-    int eclaireur1_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 1
-    int eclaireur2_stun_timer = 0;     // Timer pour l'immobilisation de l'éclaireur 2
+    int fuel_boost_timer = 0;         // Timer pour l'effet du bidon d'essence
+    int fuel_boost_duration = 300;    // Durée du boost en frames (300 frames = ~5 secondes à 60fps)
+    int eclaireur1_stun_timer = 0;    // Timer pour l'immobilisation de l'éclaireur 1
+    int eclaireur2_stun_timer = 0;    // Timer pour l'immobilisation de l'éclaireur 2
     int eclaireur_stun_duration = 60; // Durée de l'immobilisation (120 frames = ~2 secondes)
 
     // Variables pour les effets visuels
@@ -514,6 +734,15 @@ int main()
     int visual_effect_timer = 0;
     int visual_effect_duration = 50; // 3 secondes à 60fps
     int effect_type = 0;             // 0=aucun, 1=rotation, 2=zoom, 3=distorsion victoire
+
+    // *** NOUVEAU : Système de vies ***
+    VieSystem vie_system;
+    vie_system.max_vies = 3; // 3 vies par éclaireur
+    vie_system.vies_eclaireur1 = vie_system.max_vies;
+    vie_system.vies_eclaireur2 = vie_system.max_vies;
+    vie_system.invulnerabilite_duration = 120; // 2 secondes d'invulnérabilité
+    vie_system.invulnerabilite_timer1 = 0;
+    vie_system.invulnerabilite_timer2 = 0;
 
     // Initialisation de l'état des touches
     input_state inputs = {0, 0, 0, 0};
@@ -598,7 +827,7 @@ int main()
     int base1x = nbligne - 1; // base des voleurs (coin bas-droite)
     int base1y = nbcol - 1;
 
-    int base2x = 0; // base des voleurs (coin bas-droite)
+    int base2x = 0; // base des voleurs (coin haut-droite)
     int base2y = nbcol - 1;
 
     // Initialisation de l'éclaireur avec vitesse (commence à la base)
@@ -608,7 +837,7 @@ int main()
     int etat1 = 0; // 0 = cherche la banque, 1 = banque trouvée
 
     car *eclaireur2 = initcar(base2x, base2y, 20);
-    visite2[eclaireur2->x][eclaireur1->y] = 1;
+    visite2[eclaireur2->x][eclaireur2->y] = 1;
     int caralive2 = 1;
     int etat2 = 0; // 0 = cherche la banque, 1 = banque trouvée
 
@@ -695,15 +924,18 @@ int main()
     flag1.type = 1; // Type drapeau
 
     Item flag2;
-    // Flag1 à la position de spawn de l'éclaireur 1 (coin bas-droite)
+    // Flag2 à la position de spawn de l'éclaireur 2 (coin haut-droite)
     flag2.x = 0;
     flag2.y = nbcol - 1;
     flag2.active = 1;
     flag2.texture = flag2_texture;
     flag2.type = 1; // Type drapeau
+
     int wtiles, htiles;
     SDL_bool program_on = SDL_TRUE;
     SDL_Event event;
+
+    printf("🎮 DÉBUT DU JEU - Éclaireurs avec %d vies chacun\n", vie_system.max_vies);
 
     while (program_on)
     {
@@ -756,6 +988,9 @@ int main()
             }
         }
 
+        // *** MISE À JOUR DES TIMERS D'INVULNÉRABILITÉ ***
+        update_invulnerability_timers(&vie_system);
+
         // Traitement des mouvements du joueur
         if (!mycar->is_moving)
         {
@@ -802,7 +1037,7 @@ int main()
         int base_speed_eau = 32;
 
         // Appliquer le boost si le bidon a été ramassé et que l'effet est actif
-        float speed_multiplier = (fuel_boost_timer > 0) ? 1.25f : 1.0f; // Boost = vitesse 2x plus rapide
+        float speed_multiplier = (fuel_boost_timer > 0) ? 1.25f : 1.0f; // Boost = vitesse 25% plus rapide
 
         if (mur_reel[mycar->x][mycar->y] & HERBE)
             mycar->speed = (int)(base_speed_herbe * speed_multiplier);
@@ -824,11 +1059,11 @@ int main()
         }
 
         // Gestion de la collecte d'objets
-        if (!mycar->is_moving)
+if (!mycar->is_moving)
         {
             if (collect_item(&bidon, mycar))
             {
-                bidon_collected = 1;
+                // bidon_collected = 1;  // SUPPRIMER cette ligne
                 fuel_boost_timer = fuel_boost_duration;
 
                 // Faire respawn le bidon à un nouvel emplacement
@@ -843,11 +1078,10 @@ int main()
 
                 visual_effect_timer = visual_effect_duration;
                 effect_type = 1;
-                printf("Bidon d'essence ramassé! Boost de vitesse + effet de rotation! Nouveau bidon spawn en (%d, %d)\n", bidon.x, bidon.y);
             }
             if (collect_item(&cadenas, mycar))
             {
-                cadenas_collected = 1;
+                // cadenas_collected = 1;  // SUPPRIMER cette ligne
                 eclaireur1_stun_timer = eclaireur_stun_duration;
                 eclaireur2_stun_timer = eclaireur_stun_duration;
 
@@ -863,37 +1097,27 @@ int main()
 
                 visual_effect_timer = visual_effect_duration;
                 effect_type = 2;
-                printf("Cadenas ramassé! L'éclaireur est immobilisé + effet de zoom! Nouveau cadenas spawn en (%d, %d)\n", cadenas.x, cadenas.y);
             }
         }
-
         // Gérer les timers des effets
         if (fuel_boost_timer > 0)
         {
             fuel_boost_timer--;
-            if (fuel_boost_timer == 0)
-            {
-                printf("Effet du bidon d'essence terminé.\n");
-            }
+            
         }
 
         if (eclaireur1_stun_timer > 0)
         {
             eclaireur1_stun_timer--;
-            if (eclaireur1_stun_timer == 0)
-            {
-                printf("L'éclaireur reprend sa poursuite!\n");
-            }
         }
 
         if (eclaireur2_stun_timer > 0)
         {
             eclaireur2_stun_timer--;
-            if (eclaireur2_stun_timer == 0)
-            {
-                printf("L'éclaireur reprend sa poursuite!\n");
-            }
+
         }
+
+        // ALGORITHMES DES ÉCLAIREURS (seulement s'ils sont vivants)
         if (caralive1)
         {
             // ALGORITHME 1 - Recherche de la banque pour éclaireur 1
@@ -925,63 +1149,18 @@ int main()
 
                 if (etat1) // on a trouvé la banque
                 {
-                    printf("🏦 BANQUE 1 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx1, banky1);
                     visite1[bankx1][banky1] = 1;
                     eclaireur1->chemin = calculcheminretour(mur_reel, visite1, nbligne, nbcol, eclaireur1->x, eclaireur1->y, base1x, base1y);
                     gobasealgo1_1 = 1; // on fait le chemin retour après l'algo 1
                     bankmoney -= 2500;
-                    printf("🔄 Début du retour vers la base pour éclaireur 1\n");
                 }
             }
-        }
-        if (caralive2)
-        {
-            // ALGORITHME 1 - Recherche de la banque pour éclaireur 2
-            if (etat2 == 0 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
-            {
-                int newx = eclaireur2->x;
-                int newy = eclaireur2->y;
-                etat2 = effectuer_mouvement_voiture(mur_reel, mur_connu2, visite2, compteur_traversees2, &O2, nbligne, nbcol, bankx2, banky2, &newx, &newy);
 
-                if (newx != eclaireur2->x || newy != eclaireur2->y) // Si il y a eu un mouvement
-                {
-                    if (newx - eclaireur2->x == 1)
-                    { // deplacement bas
-                        start_move(eclaireur2, 2, mur_reel, nbligne, nbcol);
-                    }
-                    else if (newx - eclaireur2->x == -1)
-                    { // deplacement haut
-                        start_move(eclaireur2, 0, mur_reel, nbligne, nbcol);
-                    }
-                    else if (newy - eclaireur2->y == 1)
-                    { // deplacement droit
-                        start_move(eclaireur2, 3, mur_reel, nbligne, nbcol);
-                    }
-                    else if (newy - eclaireur2->y == -1)
-                    { // deplacement gauche
-                        start_move(eclaireur2, 1, mur_reel, nbligne, nbcol);
-                    }
-                }
-
-                if (etat2) // on a trouvé la banque 2
-                {
-                    printf("🏦 BANQUE 2 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx2, banky2);
-                    visite2[bankx2][banky2] = 1;
-                    eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
-                    gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
-                    bankmoney -= 2500;
-                    printf("🔄 Début du retour vers la base pour éclaireur 2\n");
-                }
-            }
-        }
-        if (caralive1)
-        {
             // RETOUR VERS LA BASE APRÈS ALGORITHME 1
             if (gobasealgo1_1 && !eclaireur1->is_moving && eclaireur1_stun_timer <= 0)
             {
                 if (eclaireur1->x == base1x && eclaireur1->y == base1y)
                 {
-                    printf("🏠 RETOUR À LA BASE TERMINÉ - Préparation algorithme 2\n");
                     gobasealgo1_1 = 0;
 
                     // Maintenant on peut supprimer les connaissances et préparer l'algo 2
@@ -1046,9 +1225,57 @@ int main()
                     }
                 }
             }
+
+            // ALGORITHME 2 - SEULEMENT si pas de retour en cours
+            if (etat1 && !gobasealgo1_1 && eclaireur1_stun_timer <= 0)
+            {
+                moovebotdstknown(mur_connu1, mur_reel, visite1, eclaireur1, nbligne, nbcol,
+                                 base1x, base1y, bankx1, banky1, &gobase1, &exploration_active1,
+                                 &exploration_terminee1, &attendre_fin_animation1, &bankmoney);
+            }
         }
+
+        // Répéter pour l'éclaireur 2
         if (caralive2)
         {
+            // ALGORITHME 1 - Recherche de la banque pour éclaireur 2
+            if (etat2 == 0 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
+            {
+                int newx = eclaireur2->x;
+                int newy = eclaireur2->y;
+                etat2 = effectuer_mouvement_voiture(mur_reel, mur_connu2, visite2, compteur_traversees2, &O2, nbligne, nbcol, bankx2, banky2, &newx, &newy);
+
+                if (newx != eclaireur2->x || newy != eclaireur2->y) // Si il y a eu un mouvement
+                {
+                    if (newx - eclaireur2->x == 1)
+                    { // deplacement bas
+                        start_move(eclaireur2, 2, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newx - eclaireur2->x == -1)
+                    { // deplacement haut
+                        start_move(eclaireur2, 0, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == 1)
+                    { // deplacement droit
+                        start_move(eclaireur2, 3, mur_reel, nbligne, nbcol);
+                    }
+                    else if (newy - eclaireur2->y == -1)
+                    { // deplacement gauche
+                        start_move(eclaireur2, 1, mur_reel, nbligne, nbcol);
+                    }
+                }
+
+                if (etat2) // on a trouvé la banque 2
+                {
+                    printf("🏦 BANQUE 2 TROUVÉE à (%d,%d) - Calcul du chemin retour\n", bankx2, banky2);
+                    visite2[bankx2][banky2] = 1;
+                    eclaireur2->chemin = calculcheminretour(mur_reel, visite2, nbligne, nbcol, eclaireur2->x, eclaireur2->y, base2x, base2y);
+                    gobasealgo1_2 = 1; // on fait le chemin retour après l'algo 1
+                    bankmoney -= 2500;
+                    printf("🔄 Début du retour vers la base pour éclaireur 2\n");
+                }
+            }
+
             // RETOUR VERS LA BASE APRÈS ALGORITHME 1
             if (gobasealgo1_2 && !eclaireur2->is_moving && eclaireur2_stun_timer <= 0)
             {
@@ -1119,39 +1346,110 @@ int main()
                     }
                 }
             }
+
+            // ALGORITHME 2 - SEULEMENT si pas de retour en cours
+            if (etat2 && !gobasealgo1_2 && eclaireur2_stun_timer <= 0)
+            {
+                moovebotdstknown(mur_connu2, mur_reel, visite2, eclaireur2, nbligne, nbcol,
+                                 base2x, base2y, bankx2, banky2, &gobase2, &exploration_active2,
+                                 &exploration_terminee2, &attendre_fin_animation2, &bankmoney);
+            }
         }
 
-        // ALGORITHME 2 - SEULEMENT si pas de retour en cours
-        if (caralive1 && etat1 && !gobasealgo1_1 && eclaireur1_stun_timer <= 0)
+        // *** NOUVELLE GESTION DES COLLISIONS AVEC SYSTÈME DE VIES ***
+
+        // Vérifier collision avec éclaireur 1
+        if (caralive1 && mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && 
+            distance(base1x, base1y, mycar->x, mycar->y) > 3 && 
+            distance(bankx1, banky1, mycar->x, mycar->y) > 3)
         {
-            moovebotdstknown(mur_connu1, mur_reel, visite1, eclaireur1, nbligne, nbcol,
-                             base1x, base1y, bankx1, banky1, &gobase1, &exploration_active1,
-                             &exploration_terminee1, &attendre_fin_animation1, &bankmoney);
+            int result = handle_life_loss(&vie_system, 1, eclaireur1, mur_connu1, visite1, 
+                                        compteur_traversees1, &O1, nbligne, nbcol, base1x, base1y, 
+                                        &etat1, &exploration_active1, &exploration_terminee1, 
+                                        &gobase1, &gobasealgo1_1, &attendre_fin_animation1, mur_reel); // AJOUT mur_reel
+            
+            if (result == 2) // Mort définitive
+            {
+                caralive1 = 0;
+                printf("💀 ÉCLAIREUR 1 ÉLIMINÉ DÉFINITIVEMENT!\n");
+            }
+            else if (result == 1) // Vie perdue mais pas mort
+            {
+                printf("🔄 Éclaireur 1 respawn à sa base\n");
+            }
         }
 
-        if (caralive2 && etat2 && !gobasealgo1_2 && eclaireur2_stun_timer <= 0)
+        // Vérifier collision avec éclaireur 2
+        if (caralive2 && mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && 
+            distance(base2x, base2y, mycar->x, mycar->y) > 3 && 
+            distance(bankx2, banky2, mycar->x, mycar->y) > 3)
         {
-            moovebotdstknown(mur_connu2, mur_reel, visite2, eclaireur2, nbligne, nbcol,
-                             base2x, base2y, bankx2, banky2, &gobase2, &exploration_active2,
-                             &exploration_terminee2, &attendre_fin_animation2, &bankmoney);
-        }
-        // Vérifier collision avec éclaireur
-        if (mycar->x == eclaireur1->x && mycar->y == eclaireur1->y && distance(base1x, base1y, mycar->x, mycar->y) > 3 && distance(bankx1, banky1, mycar->x, mycar->y) > 3)
-        {
-            printf("CONTACT! Collision avec l'éclaireur!\n");
-            caralive1 = 0; // Décommentez si vous voulez que le contact soit fatal
+            int result = handle_life_loss(&vie_system, 2, eclaireur2, mur_connu2, visite2, 
+                                        compteur_traversees2, &O2, nbligne, nbcol, base2x, base2y, 
+                                        &etat2, &exploration_active2, &exploration_terminee2, 
+                                        &gobase2, &gobasealgo1_2, &attendre_fin_animation2, mur_reel); // AJOUT mur_reel
+            
+            if (result == 2) // Mort définitive
+            {
+                caralive2 = 0;
+                printf("💀 ÉCLAIREUR 2 ÉLIMINÉ DÉFINITIVEMENT!\n");
+            }
+            else if (result == 1) // Vie perdue mais pas mort
+            {
+                printf("🔄 Éclaireur 2 respawn à sa base\n");
+            }
         }
 
-        if (mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && distance(base2x, base2y, mycar->x, mycar->y) > 3 && distance(bankx2, banky2, mycar->x, mycar->y) > 3)
+
+if (caralive2 && mycar->x == eclaireur2->x && mycar->y == eclaireur2->y && 
+            distance(base2x, base2y, mycar->x, mycar->y) > 3 && 
+            distance(bankx2, banky2, mycar->x, mycar->y) > 3)
         {
-            printf("CONTACT! Collision avec l'éclaireur!\n");
-            caralive2 = 0; // Décommentez si vous voulez que le contact soit fatal
+            int result = handle_life_loss(&vie_system, 2, eclaireur2, mur_connu2, visite2, 
+                                        compteur_traversees2, &O2, nbligne, nbcol, base2x, base2y, 
+                                        &etat2, &exploration_active2, &exploration_terminee2, 
+                                        &gobase2, &gobasealgo1_2, &attendre_fin_animation2, mur_reel); // AJOUT mur_reel
+            
+            if (result == 2) // Mort définitive
+            {
+                caralive2 = 0;
+                printf("💀 ÉCLAIREUR 2 ÉLIMINÉ DÉFINITIVEMENT!\n");
+            }
+            else if (result == 1) // Vie perdue mais pas mort
+            {
+                printf("🔄 Éclaireur 2 respawn à sa base\n");
+            }
         }
 
-        // Affichage normal
+
+        // *** CONDITION DE FIN DE JEU ***
+        if (!caralive1 && !caralive2)
+        {
+            printf("🏆 VICTOIRE! Tous les éclaireurs ont été éliminés!\n");
+            printf("🎉 FÉLICITATIONS! Vous avez gagné la partie!\n");
+
+            // Petit délai pour laisser le temps de voir le message
+            SDL_Delay(3000);
+            program_on = SDL_FALSE;
+        }
+
+        // Vérifier si la banque est vide (condition de défaite)
+        if (bankmoney <= 0)
+        {
+            printf("💸 DÉFAITE! La banque a été complètement vidée!\n");
+            printf("💰 Les éclaireurs ont réussi leur mission!\n");
+
+            // Petit délai pour laisser le temps de voir le message
+            SDL_Delay(3000);
+            program_on = SDL_FALSE;
+        }
+
+        // === AFFICHAGE ===
+
+        // Affichage normal du labyrinthe
         renderertiles = afficheSDL(mur_reel, nbcol, nbligne, renderertiles, wtiles, htiles);
 
-        // Afficher la banque
+        // Afficher les banques
         render_item(&banque1, renderertiles, nbcol, nbligne, wtiles, htiles);
         render_item(&banque2, renderertiles, nbcol, nbligne, wtiles, htiles);
 
@@ -1161,17 +1459,22 @@ int main()
         render_item(&flag1, renderertiles, nbcol, nbligne, wtiles, htiles);
         render_item(&flag2, renderertiles, nbcol, nbligne, wtiles, htiles);
 
-        // Afficher les voitures avec animation
+        // Afficher les voitures avec animation ET effet de clignotement pour l'invulnérabilité
         if (caralive1)
         {
-            renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                                     eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1);
+            renderertiles = render_eclaireur_with_invulnerability(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                                                  eclaireur1, eclaireur1_texture[eclaireur1->orientation], 1,
+                                                                  vie_system.invulnerabilite_timer1);
         }
+
         if (caralive2)
         {
-            renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
-                                                     eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1);
+            renderertiles = render_eclaireur_with_invulnerability(nbcol, nbligne, renderertiles, wtiles, htiles,
+                                                                  eclaireur2, eclaireur2_texture[eclaireur2->orientation], 1,
+                                                                  vie_system.invulnerabilite_timer2);
         }
+
+        // Afficher le joueur (police)
         renderertiles = affichecar_animated_game(nbcol, nbligne, renderertiles, wtiles, htiles,
                                                  mycar, cartexture[mycar->orientation], 0);
 
@@ -1191,9 +1494,14 @@ int main()
 
                 switch (effect_type)
                 {
-                case 2: // Rotation partielle (cadenas)
+                case 1: // Rotation partielle (bidon)
                     transformed = rotationpartiel(original_surface,
                                                   sin(visual_effect_timer * 0.1) * 15, // Oscillation
+                                                  center_x, center_y, 500);
+                    break;
+                case 2: // Zoom (cadenas)
+                    transformed = rotationpartiel(original_surface,
+                                                  sin(visual_effect_timer * 0.2) * 10, // Oscillation plus rapide
                                                   center_x, center_y, 500);
                     break;
                 }
@@ -1219,14 +1527,11 @@ int main()
             if (visual_effect_timer <= 0)
             {
                 effect_type = 0;
-                printf("Effet visuel terminé.\n");
+                printf("✨ Effet visuel terminé.\n");
             }
         }
 
-        if (!visual_effect_timer > 0)
-        {
-            // renderertiles = torche(mycar, 200, renderertiles, nbligne, nbcol, 800, 800);
-        }
+        // Afficher la barre d'argent de la banque
         {
             int bar_width = 200;
             int bar_height = 20;
@@ -1253,23 +1558,38 @@ int main()
             // Bordure de la barre (blanc)
             SDL_SetRenderDrawColor(renderertiles, 255, 255, 255, 255);
             SDL_RenderDrawRect(renderertiles, &bg_rect);
+        }
 
-            // Afficher la valeur dans la console (optionnel)
-            static int last_displayed_money = -1;
-            if (bankmoney != last_displayed_money)
-            {
-                last_displayed_money = bankmoney;
-            }
-        }
-        SDL_RenderPresent(renderertiles);
-        if (!caralive1 && !caralive2)
+        // *** AFFICHER LE SYSTÈME DE VIES ***
+        render_lives_display(renderertiles, &vie_system, wtiles);
+
+        // Afficher les informations de statut dans la console
+        static int last_displayed_money = -1;
+        static int last_lives1 = -1;
+        static int last_lives2 = -1;
+
+        if (bankmoney != last_displayed_money ||
+            vie_system.vies_eclaireur1 != last_lives1 ||
+            vie_system.vies_eclaireur2 != last_lives2)
         {
-            program_on = false;
+            last_displayed_money = bankmoney;
+            last_lives1 = vie_system.vies_eclaireur1;
+            last_lives2 = vie_system.vies_eclaireur2;
+
+            printf("💰 Argent: %d/10000 | 🔴 Vies Éclaireur 1: %d/%d | 🔵 Vies Éclaireur 2: %d/%d\n",
+                   bankmoney, vie_system.vies_eclaireur1, vie_system.max_vies,
+                   vie_system.vies_eclaireur2, vie_system.max_vies);
         }
-        SDL_Delay(16);
+
+        SDL_RenderPresent(renderertiles);
+        SDL_Delay(16); // ~60 FPS
     }
 
-    // Nettoyage final
+    // === NETTOYAGE FINAL ===
+
+    printf("🧹 Nettoyage des ressources...\n");
+
+    // Nettoyage des chemins des éclaireurs
     if (eclaireur1->chemin)
     {
         for (int i = 0; i < nbligne; i++)
@@ -1287,28 +1607,71 @@ int main()
         }
         free(eclaireur2->chemin);
     }
+
     // Nettoyage des effets visuels
     if (original_surface)
         SDL_FreeSurface(original_surface);
     if (effect_texture)
         SDL_DestroyTexture(effect_texture);
 
+    // Nettoyage des textures
+    for (int i = 0; i < 4; i++)
+    {
+        if (cartexture[i])
+            SDL_DestroyTexture(cartexture[i]);
+        if (eclaireur1_texture[i])
+            SDL_DestroyTexture(eclaireur1_texture[i]);
+        if (eclaireur2_texture[i])
+            SDL_DestroyTexture(eclaireur2_texture[i]);
+    }
+
+    if (bidon_texture)
+        SDL_DestroyTexture(bidon_texture);
+    if (cadenas_texture)
+        SDL_DestroyTexture(cadenas_texture);
+    if (banque1_texture)
+        SDL_DestroyTexture(banque1_texture);
+    if (banque2_texture)
+        SDL_DestroyTexture(banque2_texture);
+    if (flag1_texture)
+        SDL_DestroyTexture(flag1_texture);
+    if (flag2_texture)
+        SDL_DestroyTexture(flag2_texture);
+
+    // Nettoyage SDL
     SDL_DestroyRenderer(renderertiles);
     SDL_DestroyWindow(windowtiles);
 
+    // Nettoyage des structures de données
     libere_graphe_aretes(graphe);
     libere_matrice(mur_reel, nbligne);
+
     libere_matrice(mur_connu1, nbligne);
     libere_matrice(visite1, nbligne);
     libere_matrice(compteur_traversees1, nbligne);
-    free(eclaireur1);
+
     libere_matrice(mur_connu2, nbligne);
     libere_matrice(visite2, nbligne);
     libere_matrice(compteur_traversees2, nbligne);
+
+    // Nettoyage des voitures
+    free(eclaireur1);
     free(eclaireur2);
     free(mycar);
+
+    // Nettoyage des arbres BST (si nécessaire)
+    if (O1)
+    {
+        // bstFree(O1); // Décommentez si vous avez une fonction de libération BST
+    }
+    if (O2)
+    {
+        // bstFree(O2); // Décommentez si vous avez une fonction de libération BST
+    }
+
     IMG_Quit();
     SDL_Quit();
 
+    printf("🎮 Fin du jeu. Merci d'avoir joué!\n");
     return 0;
 }
